@@ -1,7 +1,7 @@
 # HRAG — Hierarchical, access-controlled RAG (offline)
 
-Status: **Phases 1-2 done** — architecture, DB schema, policy engine, auth, org/user admin API,
-demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage). See `docs/ARCHITECTURE.md`.
+Status: **Phases 1-3 done** — architecture, DB schema, policy engine, auth, org/user admin API,
+demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage), and the access-controlled chat endpoint. See `docs/ARCHITECTURE.md`.
 
 ## Layout
 - `docs/` architecture and decisions
@@ -46,6 +46,13 @@ demo seed (5 branches x 7 departments), projects API, document ingestion (parse,
 `doc_type`). Supported: txt, md, csv, log, pdf, docx. Paragraphs can be labelled inline:
 `[[CONFIDENTIAL]]...[[/CONFIDENTIAL]]`, `[[INTERNAL]]`, `[[PUBLIC]]`, `[[DEPT-ONLY]]` (markers are stripped;
 nested markers can only raise the level). See `/docs` for projects and documents endpoints.
+
+## Chatting
+`POST /chat` with `{"message": "...", "session_id": optional}` returns `status` (`answered`, `restricted`,
+`no_match` or `guard_blocked`), `answer`, `citations` and, for `restricted`, the owning department names. The
+bot only ever sees content the caller may read; if relevant content exists but is off-limits it replies that it is
+restricted. Config: `HRAG_CHAT_MODEL` (default `llama3.1:8b`, use `llama3.2` on CPU-only servers), `HRAG_TOP_K`,
+`HRAG_MIN_SIMILARITY`, `HRAG_NUM_CTX`, `HRAG_LLM_TIMEOUT`. History: `GET /chat/sessions[/{id}]` (own sessions only).
 
 ## Tests
 First `pip install -r backend\requirements-dev.txt` (Python 3.12).

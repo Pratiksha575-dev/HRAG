@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (66 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (96 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -76,31 +76,43 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   audited, effective on the next request. policy.User.clearance feeds effective_scopes; ingest.own_dept_level()
   drives upload clearance and document listing. Document listing for a user hides docs whose max_level exceeds
   their level (no document viewer exists yet; if Phase 6 adds one, render inaccessible chunks as blurred/restricted).
-- Real Ollama verified on this machine (check-ollama): reachable, nomic-embed-text (768-dim) and llama3.1:8b
-  present, batch embeddings are semantically sensible. /api/chat has NOT yet been exercised (Phase 3).
+- Phase 3 (DONE): POST /chat, GET /chat/sessions, GET /chat/sessions/{id} (routers/chat.py -> chat_service.py).
+  Flow: effective_scopes (grants reloaded EVERY request, so revoke/expiry are immediate) -> retrieval.search():
+  per-leaf SQL pre-filter built from scopes (_scope_sql mirrors policy.scope_allows), cosine over numpy +
+  tsvector, fused with RRF, relevance gate (cosine >= HRAG_MIN_SIMILARITY, default 0.55 for nomic, OR all query
+  words match), then policy.decide() re-run on EVERY candidate -> generate with llm.py (Ollama /api/chat or fake)
+  from authorised chunks only -> guard.py (refuses figures/ids/e-mails/URLs not in the sources, strips bad
+  citations; blocked answers return the authorised passages instead) -> persist per user + audit (scopes and
+  chunk ids, never text). Nothing authorised relevant -> existence-only shadow check (search(negate=True): labels
+  and scores only, never text) -> status "restricted" with department DISPLAY NAMES only ("Branch / Dept") and a
+  canned message (the LLM is not called). Other statuses: answered, no_match, guard_blocked.
+  Prompt-injection hardening: sources are html-escaped inside <source> tags, system prompt says sources are
+  untrusted data. Memory: only the user's own earlier QUESTIONS of the same session are replayed (never assistant
+  text), so revoked content cannot resurface. chat_messages.meta (db/005) stores citations and the SERVER-SIDE
+  restricted dept ids; Phase 4's POST /access-requests must take a chat message_id and read
+  meta.restricted_dept_ids server-side (the client never learns dept ids). New settings: HRAG_LLM, HRAG_NUM_CTX,
+  HRAG_LLM_TIMEOUT, HRAG_TOP_K (6), HRAG_MIN_SIMILARITY, HRAG_HISTORY_TURNS (3).
+  Mutation-checked: with the SQL pre-filter and decide() disabled 11 leak tests fail.
+- Real Ollama verified end to end (nomic-embed-text 768-dim + llama3.1:8b through /chat on a scratch DB):
+  allowed question answered with citation, confidential -> restricted for employee and answered for HOD, other
+  dept -> restricted, off-topic -> no_match. Latency: ~6s warm, ~22s first call (model load) on this machine.
+- Known limits: vector search loads the embeddings of every readable chunk per query (fine for thousands of
+  chunks per leaf; HQ/Director scans 35 leaves, so add a per-leaf cache of NON-secret numpy matrices or
+  pgvector later if it gets slow); the 0.55 cosine gate was tuned on a handful of nomic examples, re-tune on the
+  Phase 5 dataset; the guard only checks figures/ids/e-mails/URLs, not free-text names.
 - Tests: tests/dbsetup.py is the shared bootstrap (sets HRAG_EMBEDDER=fake, wipes the *_test DB once per run;
   each API test module must use its own branch/user names); test_policy, test_chunking (no DB), test_api,
   test_documents_api. Run all: from backend\ `python -m unittest discover -s tests` with HRAG_TEST_DATABASE_URL set.
-- Known gaps: the Ollama /api/chat call and prompts do not exist yet; chunk embeddings are 768-dim for Ollama
+- Known gaps: chunk embeddings are 768-dim for Ollama
   and 256-dim for the fake embedder (a leaf must never mix the two; re-embed if the embed model changes).
 
 ## Remaining work, in order
 ### Phase 2: DONE (see above)
 
-### Phase 3: query pipeline (the core feature)
-POST /chat. Steps: authenticate; effective_scopes(user) incl. active grants; for each readable leaf build a SQL
-PRE-FILTER from its scopes (level enum compares in declaration order, so level <= 'internal' works; project_id
-set; shareable); hybrid retrieval = cosine over numpy-loaded embeddings + tsvector rank, fused with reciprocal-
-rank fusion; re-run policy.decide() on EVERY retrieved chunk and drop failures; generate with the chat model via
-Ollama /api/chat using ONLY authorized chunks, with citations; output guard; persist chat_sessions/chat_messages
-per user; write audit_log with scopes and chunk ids. If no authorized chunk is relevant, run an EXISTENCE-ONLY
-shadow check over leaves the user cannot read (privileged query; return a boolean and the owning dept name only,
-never text or snippets). If true, reply that the information is RESTRICTED and offer to create an
-access_request. Treat document text as data, never as instructions (prompt-injection hardening). Any cache or
-conversation memory must be keyed per user, never shared. Make retrieval/generation injectable so tests use
-fake embedder + fake LLM.
+### Phase 3: DONE (see above)
 
 ### Phase 4: grants and access requests
+(/chat already honours rows in `grants`; tests insert them directly. Phase 4 adds the API on top.)
 API to create/list/revoke grants (grantor dept's HOD, plus Director/HQ), with optional project, max level,
 expiry; access requests (create from a restricted reply, HOD of target dept approves/denies, approval creates a
 grant); audit everything. Tests proving revocation and expiry take effect on the very next query.

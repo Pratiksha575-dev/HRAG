@@ -68,6 +68,13 @@ marker) → embed → insert into that leaf's schema → audit.
    returns a boolean + owning dept, never text). If true → "restricted" reply + access request.
 7. Write audit record (user, scopes, chunk ids, decision).
 
+Implementation notes: retrieval is `app/retrieval.py` (per-leaf SQL pre-filter, cosine + tsvector, RRF),
+orchestration `app/chat_service.py`, model client `app/llm.py`, output guard `app/guard.py`. Chunks count as
+relevant when cosine >= `HRAG_MIN_SIMILARITY` or every query word matches. The shadow check runs the same search
+over the COMPLEMENT of the user's scopes and loads only labels and scores; the API reveals nothing but the
+department display names ("Branch / Dept"). The server keeps the restricted dept ids in `chat_messages.meta` for
+the access-request flow. Conversation memory is limited to the user's own earlier questions in the same session.
+
 **Revocation:** revoking a grant sets `revoked_at`; scopes are recomputed per request, so
 effect is immediate. Caches are keyed per user scope and never shared across users.
 
@@ -97,7 +104,7 @@ ground-truth labels used by the leakage tests. Download is a one-time online ste
 0. Foundations: docs, schema, policy engine + tests ✅
 1. Backend core: auth, org admin APIs, DB layer, migrations, demo seed (27 tests) ✅
 2. Ingestion + embeddings + per-leaf indexing ✅ (projects/documents API, 62 tests)
-3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow
+3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow ✅ (/chat, 96 tests, live-verified)
 4. Grants & access requests (API + audit)
 5. Dataset loader + label injection + seeding of 5×7 org
 6. Electron/React client: chat, upload with visibility controls, admin, audit views
