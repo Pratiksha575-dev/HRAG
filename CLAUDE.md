@@ -17,7 +17,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 ## Locked decisions
 - Scale: 5 branches x 7 departments = 35 isolated leaf RAGs, ~5 projects per leaf. Branches/departments must
   be addable at runtime (creating a department auto-provisions its schema via a DB trigger).
-- Roles: employee, hod, director (branch), hq. HQ is ONE role and sees everything. Director sees everything in
+- Roles: employee, hod, director (branch), hq (employee level can be raised to confidential per user by an admin). HQ is ONE role and sees everything. Director sees everything in
   their branch (no secrets from the management chain). HOD sees everything in own dept. Employee sees own
   dept up to INTERNAL.
 - Levels: public < internal < confidential. Content flag shareable=false means "dept-only": never exposed via
@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (62 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (66 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -70,6 +70,12 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   txn: documents row + chunks in the dept's own leaf schema; 502 and nothing stored if the embedder fails; reuse
   it for the Phase 5 seeder); routers/projects.py; routers/documents.py (POST/GET/GET one/DELETE; employees do
   not see documents whose max_level is confidential; docs the caller may not see return 404).
+- Per-user clearance override (db/004_user_clearance.sql, users.clearance, PATCH /org/users/{id}/clearance):
+  admin-editable, raises an EMPLOYEE's own-dept level to confidential (never lowers, never crosses depts; other
+  depts still need grants). Authority = same as deactivation (HQ any, Director branch, HOD own dept employees),
+  audited, effective on the next request. policy.User.clearance feeds effective_scopes; ingest.own_dept_level()
+  drives upload clearance and document listing. Document listing for a user hides docs whose max_level exceeds
+  their level (no document viewer exists yet; if Phase 6 adds one, render inaccessible chunks as blurred/restricted).
 - Real Ollama verified on this machine (check-ollama): reachable, nomic-embed-text (768-dim) and llama3.1:8b
   present, batch embeddings are semantically sensible. /api/chat has NOT yet been exercised (Phase 3).
 - Tests: tests/dbsetup.py is the shared bootstrap (sets HRAG_EMBEDDER=fake, wipes the *_test DB once per run;

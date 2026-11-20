@@ -52,6 +52,9 @@ class User:
     role: Role
     branch_id: Optional[str] = None  # None only for HQ
     dept_id: Optional[str] = None    # set for EMPLOYEE and HOD
+    # Admin-set override of an EMPLOYEE's own-dept level (None = role default INTERNAL).
+    # It can only raise access, and only inside the employee's own department.
+    clearance: Optional[Level] = None
 
 
 @dataclass(frozen=True)
@@ -117,7 +120,8 @@ def effective_scopes(
     elif user.role is Role.HOD and user.dept_id:
         scopes.append(LeafScope(user.dept_id, Level.CONFIDENTIAL, None, False, "own"))
     elif user.role is Role.EMPLOYEE and user.dept_id:
-        scopes.append(LeafScope(user.dept_id, Level.INTERNAL, None, False, "own"))
+        lvl = max(Level.INTERNAL, user.clearance) if user.clearance is not None else Level.INTERNAL
+        scopes.append(LeafScope(user.dept_id, lvl, None, False, "own"))
 
     if public_org_wide:
         scopes += [

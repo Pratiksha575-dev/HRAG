@@ -82,5 +82,23 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(can(empB, chunk("A-health"), [g]))
 
 
+class ClearanceOverrideTests(unittest.TestCase):
+    cleared = User("u6", Role.EMPLOYEE, "A", "A-health", clearance=Level.CONFIDENTIAL)
+
+    def test_raises_own_dept_level(self):
+        self.assertTrue(can(self.cleared, chunk("A-health", Level.CONFIDENTIAL)))
+        self.assertFalse(can(emp, chunk("A-health", Level.CONFIDENTIAL)))
+
+    def test_does_not_open_dept_only_to_other_depts_or_branches(self):
+        for leaf in ("A-energy", "B-health", "B-energy"):
+            self.assertFalse(can(self.cleared, chunk(leaf, Level.INTERNAL)))
+            self.assertFalse(can(self.cleared, chunk(leaf, Level.CONFIDENTIAL)))
+            self.assertTrue(can(self.cleared, chunk(leaf, Level.PUBLIC)))   # public tier unchanged
+
+    def test_internal_override_cannot_lower(self):
+        low = User("u7", Role.EMPLOYEE, "A", "A-health", clearance=Level.PUBLIC)
+        self.assertTrue(can(low, chunk("A-health", Level.INTERNAL)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 """Organization admin: branches, departments (leaf nodes), users."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,7 +15,7 @@ from ..security import hash_password
 
 router = APIRouter(prefix="/org", tags=["org"])
 
-USER_COLS = "id, username, full_name, role, branch_id, dept_id, is_active, created_at"
+USER_COLS = "id, username, full_name, role, branch_id, dept_id, is_active, clearance, created_at"
 
 
 class BranchIn(BaseModel):
@@ -236,4 +236,34 @@ def set_user_active(
         ).fetchone()
         audit.log(conn, str(actor.row["id"]), "user_set_active",
                   {"target": str(user_id), "is_active": body.is_active})
+    return row
+
+
+class ClearanceIn(BaseModel):
+    clearance: Optional[Literal["internal", "confidential"]] = None
+
+
+@router.patch("/users/{user_id}/clearance")
+def set_user_clearance(
+    user_id: UUID,
+    body: ClearanceIn,
+    actor: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD)),
+):
+    """Raise (or reset) an employee's level inside their own department. Same authority as
+    deactivation: HQ anyone, Director their branch, HOD their own department's employees.
+    Takes effect on the user's next request (scopes are recomputed per request)."""
+    with db.connection() as conn:
+        target = conn.execute(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(404, "User not found")
+        if not _can_manage(actor, target):
+            raise HTTPException(403, "You cannot manage this user")
+        if target["role"] != "employee":
+            raise HTTPException(400, "Only employees have a clearance override; other roles already see everything in scope")
+        value = "confidential" if body.clearance == "confidential" else None   # "internal" = role default
+        row = conn.execute(
+            f"UPDATE users SET clearance = %s WHERE id = %s RETURNING {USER_COLS}", (value, user_id)
+        ).fetchone()
+        audit.log(conn, str(actor.row["id"]), "user_set_clearance",
+                  {"target": str(user_id), "from": target["clearance"], "to": value})
     return row

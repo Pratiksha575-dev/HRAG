@@ -245,6 +245,39 @@ class DocsApiTests(unittest.TestCase):
         self.assertEqual(self.c.delete(f"/documents/{doc['id']}", headers={"Authorization": f"Bearer {h}"}).status_code, 404)
         self.assertEqual(self.c.delete(f"/documents/{keep['id']}", headers={"Authorization": f"Bearer {self.tok['d_dirX']}"}).status_code, 204)
 
+    # ------------------------------------------------------- clearance override
+    def test_clearance_override_lifecycle(self):
+        emp = self.post(self.hq, "/org/users", {"username": "d_empXh2", "password": PW, "role": "employee",
+                                                "dept_id": self.dXh["id"]}).json()
+        et = self.login("d_empXh2")
+        secret_doc = self.upload(self.tok["d_hodXh"], self.dXh, "a [[CONFIDENTIAL]]b[[/CONFIDENTIAL]]", "cl_secret.txt").json()
+        names = lambda: {d["filename"] for d in self.get(et, "/documents").json()}
+        self.assertEqual(self.upload(et, self.dXh, "x [[CONFIDENTIAL]]y[[/CONFIDENTIAL]]", "cl_up1.txt").status_code, 403)
+        self.assertNotIn("cl_secret.txt", names())
+        patch = lambda tok, uid, body: self.c.patch(f"/org/users/{uid}/clearance", json=body,
+                                                    headers={"Authorization": f"Bearer {tok}"})
+        # who may set it
+        self.assertEqual(patch(et, emp["id"], {"clearance": "confidential"}).status_code, 403)          # self / employee
+        self.assertEqual(patch(self.tok["d_hodXe"], emp["id"], {"clearance": "confidential"}).status_code, 403)  # other dept HOD
+        self.assertEqual(patch(self.tok["d_dirY"], emp["id"], {"clearance": "confidential"}).status_code, 403)  # other branch
+        self.assertEqual(patch(self.tok["d_hodXh"], emp["id"], {"clearance": "secret"}).status_code, 422)
+        hod_row = next(u for u in self.get(self.hq, "/org/users").json() if u["username"] == "d_hodXh")
+        self.assertEqual(patch(self.hq, hod_row["id"], {"clearance": "confidential"}).status_code, 400)  # not an employee
+        # HOD grants it: effective on the very next request, no new login needed
+        r = patch(self.tok["d_hodXh"], emp["id"], {"clearance": "confidential"})
+        self.assertEqual((r.status_code, r.json()["clearance"]), (200, "confidential"))
+        self.assertIn("cl_secret.txt", names())
+        self.assertEqual(self.get(et, f"/documents/{secret_doc['id']}").status_code, 200)
+        self.assertEqual(self.upload(et, self.dXh, "x [[CONFIDENTIAL]]y[[/CONFIDENTIAL]]", "cl_up2.txt").status_code, 201)
+        # still bounded to the own department
+        self.assertEqual(self.upload(et, self.dXe, name="cl_up3.txt").status_code, 403)
+        # revoke: back to the role default immediately
+        self.assertEqual(patch(self.tok["d_dirX"], emp["id"], {"clearance": None}).status_code, 200)
+        self.assertNotIn("cl_secret.txt", names())
+        with db.connection() as conn:
+            n = conn.execute("SELECT count(*) AS n FROM audit_log WHERE action='user_set_clearance'").fetchone()["n"]
+        self.assertGreaterEqual(n, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

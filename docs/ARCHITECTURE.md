@@ -36,7 +36,7 @@ Levels: `public < internal < confidential`. Content flag `shareable` (false = de
 
 | Viewer | Reads |
 |---|---|
-| Employee | own dept up to *internal* |
+| Employee | own dept up to *internal* (an admin can raise a specific employee to *confidential*, own dept only, via `users.clearance`) |
 | HOD | own dept, everything |
 | Director | every dept of own branch, everything |
 | HQ | everything |

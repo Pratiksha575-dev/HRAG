@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import db
-from .policy import Role, User
+from .policy import Level, Role, User
 from .security import decode_token
 
 _bearer = HTTPBearer(auto_error=False)
@@ -25,6 +25,7 @@ class CurrentUser:
             role=Role(r["role"]),
             branch_id=str(r["branch_id"]) if r["branch_id"] else None,
             dept_id=str(r["dept_id"]) if r["dept_id"] else None,
+            clearance=Level[r["clearance"].upper()] if r.get("clearance") else None,
         )
 
     @property
@@ -43,7 +44,7 @@ def get_current_user(
         raise unauthorized
     with db.connection() as conn:
         row = conn.execute(
-            "SELECT id, username, full_name, role, branch_id, dept_id, is_active "
+            "SELECT id, username, full_name, role, branch_id, dept_id, is_active, clearance "
             "FROM users WHERE id = %s",
             (uid,),
         ).fetchone()

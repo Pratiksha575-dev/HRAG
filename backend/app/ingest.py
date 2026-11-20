@@ -43,6 +43,14 @@ def can_access_dept(actor: dict, dept: dict) -> bool:
     return str(dept["id"]) == str(actor["dept_id"])
 
 
+def own_dept_level(actor: dict) -> Level:
+    """Highest level the actor may read/store in their own department scope."""
+    if Role(actor["role"]) is not Role.EMPLOYEE:
+        return Level.CONFIDENTIAL
+    c = actor.get("clearance")
+    return max(Level.INTERNAL, LEVEL_NAMES[c]) if c else Level.INTERNAL
+
+
 def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
                     default_level: Level = Level.INTERNAL, shareable: bool = True,
                     project_id=None, doc_type: Optional[str] = None) -> IngestResult:
@@ -85,8 +93,8 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
         raise IngestError(422, "The file contains no text")
 
     max_level = max(d.level for d in drafts)
-    if role is Role.EMPLOYEE and max_level > Level.INTERNAL:
-        raise IngestError(403, "Employees may not store confidential content")
+    if max_level > own_dept_level(actor):
+        raise IngestError(403, "Your clearance does not allow storing confidential content")
 
     try:                                   # network/CPU work: outside any DB transaction
         vectors = get_embedder().embed_documents([d.text for d in drafts])

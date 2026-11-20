@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from .. import db
 from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
-from ..ingest import LEVEL_NAMES, IngestError, can_access_dept, delete_document, ingest_document
+from ..ingest import (LEVEL_NAMES, IngestError, can_access_dept, delete_document, ingest_document,
+                      own_dept_level)
 from ..policy import Level, Role
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -60,8 +61,9 @@ def list_documents(dept_id: Optional[UUID] = None, user: CurrentUser = Depends(g
             where, args = "d.dept_id IN (SELECT id FROM departments WHERE branch_id = %s)", [r["branch_id"]]
         else:
             where, args = "d.dept_id = %s", [r["dept_id"]]
-        if user.role is Role.EMPLOYEE:         # hide docs that hold confidential passages
-            where += " AND d.max_level <= 'internal'"
+        if user.role is Role.EMPLOYEE:         # hide docs holding content above the user's clearance
+            where += " AND d.max_level <= %s"
+            args.append(own_dept_level(r).name.lower())
         return conn.execute(f"SELECT {COLS} FROM documents d WHERE {where} ORDER BY d.created_at DESC",
                             args).fetchall()
 
@@ -78,7 +80,7 @@ def get_document(doc_id: UUID, user: CurrentUser = Depends(get_current_user)):
     branch_id = row.pop("branch_id")
     if not can_access_dept(user.row, {"id": row["dept_id"], "branch_id": branch_id}):
         raise HTTPException(404, "Document not found")
-    if user.role is Role.EMPLOYEE and Level[row["max_level"].upper()] > Level.INTERNAL:
+    if Level[row["max_level"].upper()] > own_dept_level(user.row):
         raise HTTPException(404, "Document not found")
     return row
 
