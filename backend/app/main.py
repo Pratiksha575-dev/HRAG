@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import db
+from . import chat_service, db
 from .config import get_settings
 from .routers import access_requests, audit_view, auth, chat, documents, grants, org, projects
 
@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI):
     db.init_pool(s.database_url)
     with db.connection() as conn:
         db.apply_migrations(conn, s.migrations_dir)
+    chat_service.warm_models()
     yield
     db.close_pool()
 

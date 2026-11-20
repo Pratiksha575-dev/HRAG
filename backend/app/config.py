@@ -40,6 +40,9 @@ class Settings:
     top_k: int             # chunks put into the prompt
     min_similarity: float  # cosine gate for "relevant"
     history_turns: int     # earlier user questions of the SAME session given to the model
+    keep_alive: str        # how long Ollama keeps the models loaded after a request ("30m", "-1" = forever)
+    max_tokens: int        # cap on generated tokens (bounds answer time)
+    warmup: bool           # load models into memory when the API starts
 
 
 @lru_cache
@@ -69,7 +72,10 @@ def get_settings() -> Settings:
         llm=os.environ.get("HRAG_LLM", "ollama"),
         num_ctx=int(os.environ.get("HRAG_NUM_CTX", "4096")),
         llm_timeout=int(os.environ.get("HRAG_LLM_TIMEOUT", "300")),
-        top_k=int(os.environ.get("HRAG_TOP_K", "6")),
+        top_k=int(os.environ.get("HRAG_TOP_K", "4")),
         min_similarity=float(os.environ.get("HRAG_MIN_SIMILARITY", "0.55")),
         history_turns=int(os.environ.get("HRAG_HISTORY_TURNS", "3")),
+        keep_alive=os.environ.get("HRAG_KEEP_ALIVE", "60m"),
+        max_tokens=int(os.environ.get("HRAG_MAX_TOKENS", "350")),
+        warmup=os.environ.get("HRAG_WARMUP", "true").lower() == "true",
     )

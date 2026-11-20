@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (148 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (160 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -167,6 +167,28 @@ leaks into the page (sandbox + contextIsolation), config persists, file:// origi
 and HTTPS certificate pinning against a self-signed uvicorn cert (no pin / wrong pin blocked, correct pin OK; Electron
 reports fingerprints as sha256/base64, main.cjs converts the user's hex). Pitfall: electron-builder reinstalls
 runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `npm run dist` builds frontend/release/HRAG Client Setup 0.1.0.exe (78 MB, unsigned, default icon); the packaged app launches. NOT done: automated UI tests, installing the .exe on a clean PC.
+
+### Post-Phase-6 improvements (UI colour, speed, clickable sources) - DONE
+- Speed (measured on the CPU-only dev PC, `size_vram: 0`): the 8B model reads the prompt at ~25 tok/s, so 6 sources
+  (~1,050 tokens) cost ~40 s BEFORE the first word, 3 sources ~20 s; llama3.2 (3B) is ~2x faster (k=6: 20 s, k=3: 11 s).
+  Generation itself is ~7 tok/s (8B) / ~12 tok/s (3B). Default `HRAG_TOP_K` is now 4. New settings: HRAG_KEEP_ALIVE (60m),
+  HRAG_MAX_TOKENS (350), HRAG_WARMUP (models loaded at API start in a background thread; Ollama's default 5-minute
+  unload caused ~20 s cold starts). chat_service is split into `_prepare` -> LLM -> `_finish`, so NO DB connection is held
+  while the model runs. `POST /chat/stream` (NDJSON: stage/sources/token/final/error) shows stages and the source list
+  immediately; tokens are an UNVERIFIED DRAFT from authorised sources and the `final` event carries the guard-verified
+  answer which the client uses to REPLACE the draft (a failed guard still returns the safe fallback). `/chat` and the
+  final event include `timings_ms`; audit `query` records retrieval_ms and generation_ms.
+  RECOMMENDATION for CPU-only servers: set HRAG_CHAT_MODEL=llama3.2 (and keep HRAG_TOP_K 3-4); a GPU removes the problem.
+- Clickable sources: `GET /documents/{id}/view[?chunk=N]` (app/viewer.py) opens a document with the caller's CURRENT
+  effective scopes (own dept + grants + public tier, decide() per passage). Unreadable passages are returned as bare
+  `{restricted: true}` markers (no text, level, id or length; adjacent ones merged) which the client draws blurred;
+  a document with no readable passage (or no scope on its dept) is 404; revoking a grant closes it on the next request;
+  audited as `document_view`. Client: SourceViewer slide-over, opened from citation chips and the Documents list.
+- Theme: indigo-tinted slate scale + `surface` token as CSS variables (index.css), tinted gradient page background,
+  glass cards with accent bar, coloured stat tiles, gradient titles, and a light/dark toggle (localStorage `hrag.theme`);
+  always-dark panels use the `.on-dark` class so their text stays readable in dark mode.
+- 160 tests passing (new: tests/test_viewer_stream_api.py, 12 tests). The installer must be rebuilt (`npm run dist`) to
+  include the new UI.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from the Phase 5 ground truth: adversarial queries (cross-branch probes, role

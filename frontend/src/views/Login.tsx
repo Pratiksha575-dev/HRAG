@@ -21,7 +21,7 @@ export default function Login({ server, onLogin, onChangeServer }: { server: str
         <ErrorBox msg={err} />
         <Button className="w-full py-2.5" disabled={busy || !u || !p}>{busy ? <Spinner /> : <Icon name="key" />} Sign in</Button>
       </form>
-      <div className="mt-6 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+      <div className="mt-6 flex items-center justify-between rounded-lg border border-slate-200 bg-surface/80 px-3 py-2 text-xs text-slate-500">
         <span className="flex items-center gap-1.5 truncate"><Icon name="server" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{server}</span></span>
         <button type="button" className="ml-2 shrink-0 font-medium text-brand-600 hover:underline" onClick={onChangeServer}>Change</button>
       </div>

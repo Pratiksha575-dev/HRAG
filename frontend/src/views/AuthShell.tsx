@@ -10,7 +10,7 @@ const POINTS = [
 export default function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <div className="grid h-full grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-ink-900 via-ink-800 to-brand-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="on-dark relative hidden overflow-hidden bg-gradient-to-br from-ink-900 via-ink-800 to-brand-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-violet-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
@@ -28,7 +28,7 @@ export default function AuthShell({ title, subtitle, children }: { title: string
         </div>
         <p className="relative text-xs text-slate-400">Hierarchical, access-controlled retrieval for HQ, branches and departments.</p>
       </div>
-      <div className="flex items-center justify-center bg-slate-50 p-8">
+      <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm animate-fadeUp">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
           <p className="mb-6 mt-1 text-sm text-slate-500">{subtitle}</p>

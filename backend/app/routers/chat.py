@@ -1,10 +1,12 @@
 """Chat endpoints. All state is per user: a session is only ever readable by its owner."""
 from __future__ import annotations
 
+import json
 from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import chat_service, db
@@ -26,6 +28,25 @@ def chat(body: ChatIn, user: CurrentUser = Depends(get_current_user)):
         return chat_service.answer(user.row, user.policy_user, body.message, body.session_id)
     except chat_service.ChatError as e:
         raise HTTPException(e.status, e.message)
+
+
+@router.post("/stream")
+def chat_stream(body: ChatIn, user: CurrentUser = Depends(get_current_user)):
+    """Same as POST /chat but streamed as newline-delimited JSON events:
+    stage / sources / token / final (the guard-verified answer; replaces the draft tokens) / error."""
+    if not body.message.strip():
+        raise HTTPException(422, "message must not be blank")
+    try:
+        chat_service.check_session(user.row["id"], body.session_id)
+    except chat_service.ChatError as e:
+        raise HTTPException(e.status, e.message)
+
+    def events():
+        for ev in chat_service.answer_stream(user.row, user.policy_user, body.message, body.session_id):
+            yield json.dumps(ev, default=str) + "\n"
+
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @router.get("/sessions")

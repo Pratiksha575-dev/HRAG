@@ -18,6 +18,13 @@ class EmbeddingError(RuntimeError):
     pass
 
 
+def _keep_alive(v: str):
+    try:
+        return int(v)
+    except ValueError:
+        return v
+
+
 def to_bytes(vec: np.ndarray) -> bytes:
     return np.asarray(vec, dtype="<f4").tobytes()
 
@@ -41,7 +48,8 @@ class OllamaEmbedder:
     def _embed(self, inputs: List[str]) -> List[np.ndarray]:
         req = urllib.request.Request(
             f"{self.url}/api/embed",
-            data=json.dumps({"model": self.model, "input": inputs}).encode("utf-8"),
+            data=json.dumps({"model": self.model, "input": inputs,
+                             "keep_alive": _keep_alive(get_settings().keep_alive)}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
         )
         try:

@@ -1,16 +1,21 @@
-"""The query pipeline behind POST /chat.
+"""The query pipeline behind POST /chat and POST /chat/stream.
 
 authenticate (router) -> effective_scopes (incl. active grants) -> scope-filtered hybrid retrieval
 -> second-line decide() -> generate from authorised chunks ONLY -> output guard -> persist + audit.
 If nothing authorised is relevant: EXISTENCE-ONLY shadow check -> "restricted" reply.
 
+No database connection is held while the language model runs (prepare -> generate -> finish).
 Retrieval, embedding and generation are injectable (get_embedder / get_llm) so tests run offline."""
 from __future__ import annotations
 
 import html
 import json
+import logging
+import threading
+import time
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from . import audit, db
 from .config import get_settings
@@ -19,6 +24,8 @@ from .guard import check_answer
 from .llm import LLMError, get_llm
 from .policy import Grant, Level, User, effective_scopes
 from .retrieval import fetch_chunks, search
+
+log = logging.getLogger("hrag.chat")
 
 SYSTEM_PROMPT = (
     "You are HRAG, an assistant that answers questions about an organization's internal documents.\n"
@@ -92,8 +99,45 @@ def _recent_questions(conn, session_id, user_id, n: int) -> List[str]:
     return [r["content"][:300] for r in reversed(rows)]
 
 
-def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> dict:
+@dataclass
+class Prepared:
+    """Everything decided BEFORE the language model runs. No DB connection is held after this."""
+    uid: str
+    question: str
+    session_id: Any
+    history: List[str]
+    names: Dict[str, str]
+    sources: List[dict] = field(default_factory=list)
+    scopes: list = field(default_factory=list)
+    dropped: int = 0
+    status: str = "answered"
+    text: str = ""
+    restricted_ids: List[str] = field(default_factory=list)
+    depts: List[str] = field(default_factory=list)
+    retrieval_ms: int = 0
+
+
+def check_session(user_id, session_id) -> None:
+    """404 unless the session belongs to this user (also called before a stream starts)."""
+    if session_id is None:
+        return
+    with db.connection() as conn:
+        if not conn.execute("SELECT 1 FROM chat_sessions WHERE id = %s AND user_id = %s",
+                            (session_id, str(user_id))).fetchone():
+            raise ChatError(404, "Chat session not found")
+
+
+def _citations(p: Prepared) -> List[dict]:
+    return [{"n": i, "chunk_id": x["chunk_id"], "document_id": x["document_id"],
+             "filename": x["filename"], "department": p.names[x["leaf_id"]],
+             "project_id": x["project_id"], "level": x["level"],
+             "snippet": x["text"][:300]} for i, x in enumerate(p.sources, 1)]
+
+
+def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -> Prepared:
+    """Scopes -> retrieval -> (if nothing authorised is relevant) the existence-only shadow check."""
     s = get_settings()
+    t0 = time.perf_counter()
     now = datetime.now(timezone.utc)
     uid = str(user_row["id"])
     question = message.strip()
@@ -107,9 +151,10 @@ def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> 
         dept_branch, leaves, names = _load_org(conn)
         grants = _load_grants(conn, now)
         history = _recent_questions(conn, session_id, uid, s.history_turns)
+        p = Prepared(uid, question, session_id, history, names)
 
         # 1. scopes (fresh for this request, incl. active grants)
-        scopes = effective_scopes(policy_user, dept_branch, grants, now, s.public_org_wide)
+        p.scopes = effective_scopes(policy_user, dept_branch, grants, now, s.public_org_wide)
 
         # 2. retrieval query: current question, plus the previous one so short follow-ups still resolve
         search_text = (history[-1] + " " + question) if history else question
@@ -118,74 +163,137 @@ def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> 
         except EmbeddingError as e:
             raise ChatError(502, f"Embedding service failed: {e}")
 
-        cands, dropped = search(conn, leaves, scopes, search_text, qvec, min_similarity=s.min_similarity)
+        cands, p.dropped = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity)
         top = cands[: s.top_k]
         chunks = fetch_chunks(conn, top, leaves) if top else {}
-        sources = [{
+        p.sources = [{
             "leaf_id": c.leaf_id, "chunk_id": c.chunk_id, "level": c.label.level.name.lower(),
             "project_id": c.label.project_id, "text": chunks[(c.leaf_id, c.chunk_id)]["content"],
             "filename": chunks[(c.leaf_id, c.chunk_id)]["filename"],
             "document_id": str(chunks[(c.leaf_id, c.chunk_id)]["document_id"]),
         } for c in top if (c.leaf_id, c.chunk_id) in chunks]
 
-        status, text, citations, restricted_ids = "answered", "", [], []
-        guard_reasons: List[str] = []
-
-        if sources:
-            # 3. generate from authorised chunks only
-            msgs = [{"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": _build_user_message(question, sources, history)}]
-            try:
-                draft = get_llm().chat(msgs)
-            except LLMError as e:
-                raise ChatError(502, f"Language model failed: {e}")
-            # 4. output guard
-            src_text = "\n".join(x["text"] for x in sources) + "\n" + question + "\n" + "\n".join(history)
-            g = check_answer(draft, src_text, len(sources))
-            citations = [{"n": i, "chunk_id": x["chunk_id"], "document_id": x["document_id"],
-                          "filename": x["filename"], "department": names[x["leaf_id"]],
-                          "project_id": x["project_id"], "level": x["level"],
-                          "snippet": x["text"][:300]} for i, x in enumerate(sources, 1)]
-            if g.ok:
-                text = g.answer
-            else:
-                status, guard_reasons = "guard_blocked", g.reasons
-                text = GUARD_PREFIX
-        else:
-            # 5. nothing authorised is relevant -> existence-only shadow check
-            hidden, _ = search(conn, leaves, scopes, search_text, qvec, min_similarity=s.min_similarity,
+        if not p.sources:
+            # nothing authorised is relevant -> existence-only shadow check
+            hidden, _ = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity,
                                negate=True)
             if hidden:
-                status = "restricted"
-                restricted_ids = sorted({c.leaf_id for c in hidden})
-                depts = sorted(names[i] for i in restricted_ids)
-                text = ("This looks like it is covered by information you don't have access to "
-                        f"(owned by: {', '.join(depts)}). I can't share its content, but you can request access.")
+                p.status = "restricted"
+                p.restricted_ids = sorted({c.leaf_id for c in hidden})
+                p.depts = sorted(names[i] for i in p.restricted_ids)
+                p.text = ("This looks like it is covered by information you don't have access to "
+                          f"(owned by: {', '.join(p.depts)}). I can't share its content, but you can request access.")
             else:
-                status, text = "no_match", NO_MATCH
+                p.status, p.text = "no_match", NO_MATCH
+    p.retrieval_ms = int((time.perf_counter() - t0) * 1000)
+    return p
 
-        # 6. persist per user + audit (scopes and chunk ids only, never content)
+
+def _messages(p: Prepared) -> List[dict]:
+    return [{"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": _build_user_message(p.question, p.sources, p.history)}]
+
+
+def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
+    """Output guard, then persist per user + audit (scopes and chunk ids only, never content)."""
+    citations: List[dict] = []
+    guard_reasons: List[str] = []
+    status, text = p.status, p.text
+    if p.sources:
+        src_text = "\n".join(x["text"] for x in p.sources) + "\n" + p.question + "\n" + "\n".join(p.history)
+        g = check_answer(draft or "", src_text, len(p.sources))
+        citations = _citations(p)
+        if g.ok:
+            text = g.answer
+        else:
+            status, guard_reasons = "guard_blocked", g.reasons
+            text = GUARD_PREFIX
+
+    with db.connection() as conn:
+        session_id = p.session_id
         if session_id is None:
             session_id = conn.execute("INSERT INTO chat_sessions(user_id) VALUES (%s) RETURNING id",
-                                      (uid,)).fetchone()["id"]
+                                      (p.uid,)).fetchone()["id"]
         conn.execute("INSERT INTO chat_messages(session_id, role, content) VALUES (%s,'user',%s)",
-                     (session_id, question))
-        meta = {"status": status, "citations": citations, "restricted_dept_ids": restricted_ids}
+                     (session_id, p.question))
+        meta = {"status": status, "citations": citations, "restricted_dept_ids": p.restricted_ids}
         msg_id = conn.execute(
             "INSERT INTO chat_messages(session_id, role, content, meta) VALUES (%s,'assistant',%s,%s) RETURNING id",
             (session_id, text, json.dumps(meta))).fetchone()["id"]
-        audit.log(conn, uid, "query",
+        audit.log(conn, p.uid, "query",
                   detail={"session_id": str(session_id), "message_id": str(msg_id), "status": status,
-                          "dropped_by_second_check": dropped, "guard_reasons": guard_reasons,
-                          "restricted_depts": len(restricted_ids)},
+                          "dropped_by_second_check": p.dropped, "guard_reasons": guard_reasons,
+                          "restricted_depts": len(p.restricted_ids),
+                          "retrieval_ms": p.retrieval_ms, "generation_ms": generation_ms},
                   scope=[{"leaf": x.leaf_id, "max_level": x.max_level.name.lower(),
                           "projects": sorted(x.project_ids) if x.project_ids is not None else None,
-                          "shareable_only": x.shareable_only, "source": x.source} for x in scopes],
-                  chunk_ids=[f"{x['leaf_id']}:{x['chunk_id']}" for x in sources] if status != "restricted" else [])
+                          "shareable_only": x.shareable_only, "source": x.source} for x in p.scopes],
+                  chunk_ids=[f"{x['leaf_id']}:{x['chunk_id']}" for x in p.sources] if status != "restricted" else [])
 
     resp = {"session_id": str(session_id), "message_id": str(msg_id), "status": status, "answer": text,
-            "citations": citations, "restricted": None}
+            "citations": citations, "restricted": None,
+            "timings_ms": {"retrieval": p.retrieval_ms, "generation": generation_ms,
+                           "total": p.retrieval_ms + generation_ms}}
     if status == "restricted":
         # the ONLY thing revealed: that restricted information exists, and which departments own it
-        resp["restricted"] = {"dept_names": depts, "can_request_access": True}
+        resp["restricted"] = {"dept_names": p.depts, "can_request_access": True}
     return resp
+
+
+def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> dict:
+    p = _prepare(user_row, policy_user, message, session_id)
+    draft, gen_ms = None, 0
+    if p.sources:
+        t = time.perf_counter()
+        try:
+            draft = get_llm().chat(_messages(p))
+        except LLMError as e:
+            raise ChatError(502, f"Language model failed: {e}")
+        gen_ms = int((time.perf_counter() - t) * 1000)
+    return _finish(p, draft, gen_ms)
+
+
+def answer_stream(user_row: dict, policy_user: User, message: str, session_id=None) -> Iterator[dict]:
+    """Same pipeline as answer(), as events: stage -> sources (known before the model runs) -> token... -> final.
+    Tokens are an UNVERIFIED DRAFT written only from authorised sources; the `final` event carries the answer
+    after the output guard, and clients must replace the draft with it."""
+    try:
+        yield {"type": "stage", "stage": "searching"}
+        p = _prepare(user_row, policy_user, message, session_id)
+        draft, gen_ms = None, 0
+        if p.sources:
+            yield {"type": "sources", "citations": _citations(p)}
+            yield {"type": "stage", "stage": "writing"}
+            t = time.perf_counter()
+            parts: List[str] = []
+            try:
+                for piece in get_llm().chat_stream(_messages(p)):
+                    parts.append(piece)
+                    yield {"type": "token", "text": piece}
+            except LLMError as e:
+                raise ChatError(502, f"Language model failed: {e}")
+            draft = "".join(parts).strip()
+            gen_ms = int((time.perf_counter() - t) * 1000)
+            yield {"type": "stage", "stage": "verifying"}
+        yield {"type": "final", **_finish(p, draft, gen_ms)}
+    except ChatError as e:
+        yield {"type": "error", "status": e.status, "message": e.message}
+    except Exception:                                   # never leak internals into the stream
+        log.exception("chat stream failed")
+        yield {"type": "error", "status": 500, "message": "Internal error while answering."}
+
+
+def warm_models() -> None:
+    """Load the embedding and chat models into memory (background thread at API start)."""
+    if not get_settings().warmup:
+        return
+
+    def run():
+        try:
+            get_embedder().embed_query("warm up")
+            get_llm().warmup(SYSTEM_PROMPT)
+            log.info("models warmed up")
+        except Exception as e:                          # Ollama may simply not be running yet
+            log.warning("model warm-up skipped: %s", e)
+
+    threading.Thread(target=run, name="hrag-warmup", daemon=True).start()

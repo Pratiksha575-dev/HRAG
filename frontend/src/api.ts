@@ -44,7 +44,7 @@ export const patch = <T,>(p: string, b: unknown) => call<T>("PATCH", p, b);
 export const del = <T,>(p: string) => call<T>("DELETE", p);
 export const upload = <T,>(p: string, f: FormData) => call<T>("POST", p, undefined, f);
 
-export interface Citation { filename?: string; level?: string; [k: string]: unknown }
+export interface Citation { n?: number; chunk_id?: number; document_id?: string; filename?: string; department?: string; level?: string; snippet?: string; [k: string]: unknown }
 export interface ChatReply {
   session_id: string; message_id: string; status: "answered" | "restricted" | "no_match" | "guard_blocked";
   answer: string; citations: Citation[]; restricted: { dept_names: string[]; can_request_access: boolean } | null;
@@ -52,3 +52,53 @@ export interface ChatReply {
 export interface Dept { id: string; name: string; rag_schema: string }
 export interface Branch { id: string; name: string; departments: Dept[] }
 export const LEVELS = ["public", "internal", "confidential"] as const;
+
+/* ---------------------------------------------------------------- streaming chat (NDJSON) */
+export type StreamEvent =
+  | { type: "stage"; stage: "searching" | "writing" | "verifying" }
+  | { type: "sources"; citations: Citation[] }
+  | { type: "token"; text: string }
+  | ({ type: "final" } & ChatReply & { timings_ms?: { retrieval: number; generation: number; total: number } })
+  | { type: "error"; status: number; message: string };
+
+export async function streamChat(body: { message: string; session_id: string | null }, onEvent: (e: StreamEvent) => void): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(base + "/chat/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Check the address and that the server PC is on.");
+  }
+  if (res.status === 401 && token) onUnauthorized();
+  if (!res.ok || !res.body) {
+    let msg = res.statusText;
+    try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* keep */ }
+    throw new ApiError(res.status, msg);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (line) onEvent(JSON.parse(line) as StreamEvent);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- source / document viewer */
+export interface Passage { id?: number; ordinal?: number; level?: string; text?: string; cited?: boolean; restricted?: boolean }
+export interface DocView {
+  document: { id: string; filename: string; doc_type: string | null; department: string; project: string | null; created_at: string };
+  passages: Passage[];
+  has_restricted: boolean;
+}
+export const viewDocument = (id: string, chunk?: number) => get<DocView>(`/documents/${id}/view${chunk != null ? `?chunk=${chunk}` : ""}`);

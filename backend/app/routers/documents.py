@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from .. import db
+from .. import db, viewer
 from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
 from ..ingest import (LEVEL_NAMES, IngestError, can_access_dept, delete_document, ingest_document,
@@ -66,6 +66,16 @@ def list_documents(dept_id: Optional[UUID] = None, user: CurrentUser = Depends(g
             args.append(own_dept_level(r).name.lower())
         return conn.execute(f"SELECT {COLS} FROM documents d WHERE {where} ORDER BY d.created_at DESC",
                             args).fetchall()
+
+
+@router.get("/{doc_id}/view")
+def view(doc_id: UUID, chunk: Optional[int] = None, user: CurrentUser = Depends(get_current_user)):
+    """Open a document (or a cited source) with the caller's CURRENT permissions; unreadable passages are
+    returned as bare `restricted` markers, never as text."""
+    try:
+        return viewer.view_document(user.row, user.policy_user, doc_id, chunk)
+    except viewer.ViewError as e:
+        raise HTTPException(e.status, e.message)
 
 
 @router.get("/{doc_id}")

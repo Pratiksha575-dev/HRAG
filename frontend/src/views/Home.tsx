@@ -38,22 +38,22 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
   }, [manager]);
 
   const about = ABOUT[me.role];
-  const tiles: { label: string; value?: number; icon: string; tab: string; show: boolean }[] = [
-    { label: "Documents you can see", value: stats.docs, icon: "doc", tab: "upload", show: true },
-    { label: "Your open requests", value: stats.mine, icon: "send", tab: "mine", show: true },
-    { label: "Requests awaiting your decision", value: stats.pending, icon: "inbox", tab: "inbox", show: manager },
-    { label: "Active grants", value: stats.grants, icon: "share", tab: "grants", show: manager },
+  const tiles: { label: string; value?: number; icon: string; tab: string; show: boolean; grad: string; glow: string }[] = [
+    { label: "Documents you can see", value: stats.docs, icon: "doc", tab: "upload", show: true, grad: "from-indigo-500 to-violet-500", glow: "from-indigo-500/15" },
+    { label: "Your open requests", value: stats.mine, icon: "send", tab: "mine", show: true, grad: "from-sky-500 to-cyan-400", glow: "from-sky-500/15" },
+    { label: "Requests awaiting your decision", value: stats.pending, icon: "inbox", tab: "inbox", show: manager, grad: "from-amber-500 to-orange-400", glow: "from-amber-500/15" },
+    { label: "Active grants", value: stats.grants, icon: "share", tab: "grants", show: manager, grad: "from-emerald-500 to-teal-400", glow: "from-emerald-500/15" },
   ];
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-900 via-ink-800 to-brand-700 p-7 text-white shadow-soft">
+      <div className="on-dark relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-900 via-ink-800 to-brand-700 p-7 text-white shadow-soft">
         <div className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-brand-400/25 blur-3xl" />
         <div className="relative">
           <Badge tone="brand">{ROLE_LABEL[me.role]}</Badge>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Hello, {me.full_name || me.username}</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">Ask questions about your organisation's documents. You only ever get answers from content you're allowed to see.</p>
-          <button onClick={() => go("chat")} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-brand-700 shadow-sm transition hover:shadow-lift">
+          <button onClick={() => go("chat")} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#4338ca] shadow-sm transition hover:shadow-lift">
             <Icon name="chat" /> Start a conversation
           </button>
         </div>
@@ -61,9 +61,9 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {tiles.filter(t => t.show).map(t => (
-          <button key={t.label} onClick={() => go(t.tab)} className="animate-fadeUp rounded-2xl border border-slate-200/70 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Icon name={t.icon} /></div>
-            <div className="mt-3 text-2xl font-semibold text-slate-900">{t.value ?? "-"}</div>
+          <button key={t.label} onClick={() => go(t.tab)} className={`animate-fadeUp rounded-2xl border border-slate-200/80 bg-gradient-to-br ${t.glow} to-surface/80 p-4 text-left shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lift`}>
+            <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${t.grad} text-white shadow-sm`}><Icon name={t.icon} /></div>
+            <div className="mt-3 text-3xl font-semibold text-slate-900">{t.value ?? "-"}</div>
             <div className="text-xs text-slate-500">{t.label}</div>
           </button>))}
       </div>

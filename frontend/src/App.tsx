@@ -33,6 +33,11 @@ export default function App() {
   const [changing, setChanging] = useState(false);
   const [me, setMe] = useState<api.Me | null>(null);
   const [tab, setTab] = useState<Tab>("home");
+  const [dark, setDark] = useState<boolean>(() => { try { return localStorage.getItem("hrag.theme") === "dark"; } catch { return false; } });
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    try { localStorage.setItem("hrag.theme", dark ? "dark" : "light"); } catch { /* ignore */ }
+  }, [dark]);
 
   const logout = () => { api.setToken(null); setMe(null); setTab("home"); };
   useEffect(() => { api.setUnauthorizedHandler(logout); }, []);
@@ -56,7 +61,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen">
-      <aside className="flex w-60 shrink-0 flex-col bg-gradient-to-b from-ink-900 to-ink-800 text-slate-300">
+      <aside className="on-dark flex w-60 shrink-0 flex-col bg-gradient-to-b from-ink-900 to-ink-800 text-slate-300">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow-lift"><Icon name="spark" className="h-5 w-5" /></div>
           <span className="text-lg font-semibold tracking-tight text-white">HRAG</span>
@@ -83,6 +88,7 @@ export default function App() {
               <div className="truncate text-sm font-medium text-white">{me.full_name || me.username}</div>
               <div className="truncate text-xs text-slate-400">{ROLE_LABEL[me.role]}</div>
             </div>
+            <button onClick={() => setDark(!dark)} title={dark ? "Switch to light theme" : "Switch to dark theme"} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"><Icon name={dark ? "sun" : "moon"} /></button>
             <button onClick={logout} title="Sign out" className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"><Icon name="logout" /></button>
           </div>
         </div>

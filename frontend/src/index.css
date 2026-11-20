@@ -2,9 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- theme tokens: a lightly indigo-tinted slate scale (never plain white) ---- */
+:root {
+  --sl-50: 238 242 255; --sl-100: 226 232 250; --sl-200: 205 214 240; --sl-300: 165 178 214; --sl-400: 125 139 180;
+  --sl-500: 92 106 148; --sl-600: 69 82 122; --sl-700: 51 62 98; --sl-800: 33 42 72; --sl-900: 18 25 48; --sl-950: 10 15 32;
+  --surface: 252 252 255;
+}
+.dark {
+  --sl-50: 14 19 41; --sl-100: 24 31 62; --sl-200: 40 50 92; --sl-300: 72 85 132; --sl-400: 128 141 186;
+  --sl-500: 152 164 204; --sl-600: 178 188 222; --sl-700: 205 213 238; --sl-800: 226 232 250; --sl-900: 241 245 255; --sl-950: 250 251 255;
+  --surface: 20 27 56;
+  color-scheme: dark;
+}
+
 @layer base {
   html, body, #root { height: 100%; }
-  body { @apply bg-slate-50 font-sans text-slate-800 antialiased; }
+  body {
+    @apply font-sans text-slate-800 antialiased;
+    background:
+      radial-gradient(1100px 560px at 88% -8%, rgb(99 102 241 / .22), transparent 60%),
+      radial-gradient(900px 520px at -8% 108%, rgb(236 72 153 / .13), transparent 60%),
+      radial-gradient(700px 400px at 55% 40%, rgb(14 165 233 / .08), transparent 60%),
+      linear-gradient(135deg, rgb(var(--sl-50)), rgb(var(--sl-100)));
+    background-attachment: fixed;
+  }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { @apply rounded-full border-2 border-solid border-transparent bg-slate-300 bg-clip-padding; }
   ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
@@ -15,11 +36,39 @@
 @layer components {
   /* every table inside the app gets the same refined look */
   main table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
-  main thead th { @apply bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+  main thead th { @apply bg-brand-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-brand-700; }
   main thead th:first-child { @apply rounded-l-lg; }
   main thead th:last-child { @apply rounded-r-lg; }
-  main tbody td { @apply border-t border-slate-100 px-3 py-2.5; }
+  main tbody td { @apply border-t border-slate-200/70 px-3 py-2.5; }
   main tbody tr { @apply transition-colors; }
-  main tbody tr:hover td { @apply bg-brand-50/40; }
+  main tbody tr:hover td { @apply bg-brand-50/50; }
   main tr.border-t, main td.py-1 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 }
+
+/* always-dark panels (sidebar, hero banners) keep the light-theme slate scale so their text stays readable */
+.on-dark {
+  --sl-50: 238 242 255; --sl-100: 226 232 250; --sl-200: 205 214 240; --sl-300: 165 178 214; --sl-400: 125 139 180;
+  --sl-500: 92 106 148; --sl-600: 69 82 122; --sl-700: 51 62 98; --sl-800: 33 42 72; --sl-900: 18 25 48; --sl-950: 10 15 32;
+}
+
+/* ---- dark mode: the tinted tones used for badges, alerts and gradients ---- */
+.dark .bg-brand-50 { background-color: rgb(99 102 241 / .16); }
+.dark .bg-brand-100 { background-color: rgb(99 102 241 / .28); }
+.dark .text-brand-700, .dark .text-brand-600 { color: #a5b4fc; }
+.dark .ring-brand-100, .dark .ring-brand-200, .dark .border-brand-200 { --tw-ring-color: rgb(129 140 248 / .35); border-color: rgb(129 140 248 / .35); }
+.dark .bg-emerald-50 { background-color: rgb(16 185 129 / .15); }
+.dark .text-emerald-700, .dark .text-emerald-600 { color: #6ee7b7; }
+.dark .ring-emerald-200, .dark .border-emerald-200 { --tw-ring-color: rgb(16 185 129 / .35); border-color: rgb(16 185 129 / .35); }
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / .15); }
+.dark .text-amber-700 { color: #fcd34d; }
+.dark .ring-amber-200 { --tw-ring-color: rgb(245 158 11 / .35); }
+.dark .bg-rose-50 { background-color: rgb(244 63 94 / .15); }
+.dark .text-rose-700 { color: #fda4af; }
+.dark .ring-rose-200, .dark .border-rose-200 { --tw-ring-color: rgb(244 63 94 / .35); border-color: rgb(244 63 94 / .35); }
+.dark .from-rose-50 { --tw-gradient-from: rgb(244 63 94 / .16) var(--tw-gradient-from-position); --tw-gradient-to: rgb(244 63 94 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .to-orange-50 { --tw-gradient-to: rgb(249 115 22 / .12) var(--tw-gradient-to-position); }
+.dark .from-brand-50 { --tw-gradient-from: rgb(99 102 241 / .18) var(--tw-gradient-from-position); --tw-gradient-to: rgb(99 102 241 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .to-violet-50 { --tw-gradient-to: rgb(139 92 246 / .14) var(--tw-gradient-to-position); }
+
+/* blurred "restricted passage" placeholder */
+.redacted { filter: blur(5px); user-select: none; pointer-events: none; }

@@ -16,6 +16,8 @@ fingerprint) in Electron's userData folder.
 | Admin (org tree, users, clearance, projects) | HOD, Director, HQ | `/org/*`, `/projects` |
 | Audit (filter by action/user) | HOD, Director, HQ | `GET /audit` (role-scoped: HQ all, Director branch, HOD dept) |
 
+Click a source chip in a chat answer (or a file name in Documents) to open it in the source viewer; passages your role may not read are shown blurred. A sun/moon button in the sidebar switches the light/dark theme.
+
 Hiding a tab is cosmetic; the server returns 403/404 regardless.
 
 The labelling helper works on plain-text files (txt, md, csv, log): select text, click a label, and

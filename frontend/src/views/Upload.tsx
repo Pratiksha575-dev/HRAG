@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
-import { Button, Card, ErrorBox, Field, Input, Ok, Select, errMsg, fmt } from "../components/ui";
+import SourceViewer from "../components/SourceViewer";
+import { Button, Card, ErrorBox, Field, Icon, Input, Ok, Select, errMsg, fmt } from "../components/ui";
 
 interface Project { id: string; name: string; external_id: string | null; owner_dept_id: string }
 interface Doc { id: string; filename: string; max_level: string; default_level: string; shareable: boolean; created_at: string; chunk_count?: number }
@@ -22,6 +23,7 @@ export default function Upload() {
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
+  const [viewing, setViewing] = useState<{ id: string; filename: string } | null>(null);
 
   useEffect(() => {
     api.get<api.Branch[]>("/org/tree").then(t => {
@@ -97,10 +99,11 @@ export default function Upload() {
       </Card>
       <Card title="Documents in this department">
         <table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th>File</th><th>Highest level</th><th>Default</th><th>Shareable</th><th>Added</th><th /></tr></thead>
-          <tbody>{docs.map(d => <tr key={d.id} className="border-t"><td className="py-1">{d.filename}</td><td>{d.max_level}</td><td>{d.default_level}</td>
+          <tbody>{docs.map(d => <tr key={d.id} className="border-t"><td className="py-1"><button className="inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline" onClick={() => setViewing({ id: d.id, filename: d.filename })}><Icon name="eye" className="h-3.5 w-3.5" />{d.filename}</button></td><td>{d.max_level}</td><td>{d.default_level}</td>
             <td>{d.shareable ? "yes" : "dept-only"}</td><td>{fmt(d.created_at)}</td><td><button className="text-xs text-red-600 underline" onClick={() => remove(d.id)}>Delete</button></td></tr>)}
             {docs.length === 0 && <tr><td colSpan={6} className="py-2 text-slate-500">No documents you can see.</td></tr>}</tbody></table>
       </Card>
+      {viewing && <SourceViewer docId={viewing.id} filename={viewing.filename} onClose={() => setViewing(null)} />}
     </div>
   );
 }

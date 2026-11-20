@@ -23,6 +23,11 @@ const PATHS: Record<string, string> = {
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
   clock: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
   key: "M14 10a4 4 0 1 0-3.5 4L14 18h3v3h3v-3l-6-6",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  ext: "M14 4h6v6M20 4 10 14M18 14v6H4V6h6",
 };
 export const Icon = ({ name, className = "h-4 w-4" }: { name: keyof typeof PATHS | string; className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
@@ -34,20 +39,21 @@ export const Icon = ({ name, className = "h-4 w-4" }: { name: keyof typeof PATHS
 export const Button = ({ variant = "primary", className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "soft" }) => {
   const v = {
     primary: "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-sm hover:from-brand-600 hover:to-brand-700 hover:shadow-lift",
-    ghost: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300",
+    ghost: "border border-slate-200 bg-surface/80 text-slate-700 hover:bg-brand-50 hover:border-brand-200",
     soft: "bg-brand-50 text-brand-700 hover:bg-brand-100",
     danger: "bg-gradient-to-b from-rose-500 to-rose-600 text-white hover:from-rose-600 hover:to-rose-700",
   }[variant];
   return <button {...p} className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-none ${v} ${className}`} />;
 };
 export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => (
-  <input {...p} className={`w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 transition-shadow ${p.className ?? ""}`} />
+  <input {...p} className={`w-full rounded-lg border border-slate-200 bg-surface/80 px-3 py-2 text-sm placeholder:text-slate-400 transition-shadow ${p.className ?? ""}`} />
 );
 export const Select = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select {...p} className={`rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm ${p.className ?? ""}`} />
+  <select {...p} className={`rounded-lg border border-slate-200 bg-surface/80 px-3 py-2 text-sm ${p.className ?? ""}`} />
 );
 export const Card = ({ title, children, className = "", action }: { title?: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) => (
-  <section className={`animate-fadeUp rounded-2xl border border-slate-200/70 bg-white p-5 shadow-soft ${className}`}>
+  <section className={`relative animate-fadeUp overflow-hidden rounded-2xl border border-slate-200/80 bg-surface/80 p-5 shadow-soft backdrop-blur ${className}`}>
+    <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-500 via-violet-500 to-sky-400" />
     {(title || action) && (
       <div className="mb-4 flex items-center justify-between">
         {title && <h2 className="text-[15px] font-semibold text-slate-800">{title}</h2>}
@@ -83,7 +89,7 @@ export const StatusBadge = ({ status }: { status: string }) => {
 
 export const PageHeader = ({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) => (
   <div className="mb-5 flex items-end justify-between">
-    <div><h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>{subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}</div>
+    <div><h1 className="bg-gradient-to-r from-brand-700 via-violet-600 to-sky-600 bg-clip-text text-2xl font-semibold tracking-tight text-transparent dark:from-brand-300 dark:via-violet-300 dark:to-sky-300">{title}</h1>{subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}</div>
     {action}
   </div>
 );
