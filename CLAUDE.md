@@ -172,7 +172,7 @@ runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `n
 - Speed (measured on the CPU-only dev PC, `size_vram: 0`): the 8B model reads the prompt at ~25 tok/s, so 6 sources
   (~1,050 tokens) cost ~40 s BEFORE the first word, 3 sources ~20 s; llama3.2 (3B) is ~2x faster (k=6: 20 s, k=3: 11 s).
   Generation itself is ~7 tok/s (8B) / ~12 tok/s (3B). Default `HRAG_TOP_K` is now 4. New settings: HRAG_KEEP_ALIVE (60m),
-  HRAG_MAX_TOKENS (350), HRAG_WARMUP (models loaded at API start in a background thread; Ollama's default 5-minute
+  HRAG_MAX_TOKENS (250), HRAG_WARMUP (models loaded at API start in a background thread; Ollama's default 5-minute
   unload caused ~20 s cold starts). chat_service is split into `_prepare` -> LLM -> `_finish`, so NO DB connection is held
   while the model runs. `POST /chat/stream` (NDJSON: stage/sources/token/final/error) shows stages and the source list
   immediately; tokens are an UNVERIFIED DRAFT from authorised sources and the `final` event carries the guard-verified
@@ -206,3 +206,8 @@ service, e.g. NSSM), offline bundle of models, and a one-command setup script.
 
 ## First step in a new session
 Read the repo, run the tests, review any partial work, and tell the user your plan before writing code.
+- Measured end to end through the API on the CPU-only dev PC with REAL Ollama (nomic-embed-text + llama3.2, 4 sources,
+  scratch DB, one real 12k-char World Bank doc): source list visible after ~2 s, first word ~11-13 s, complete answer
+  ~19-29 s (retrieval 0.2 s). The old defaults (llama3.1:8b, 6 sources) were estimated at 60 s+ from the prompt benchmark
+  (not re-measured end to end). The 3B model occasionally writes a figure the guard cannot verify (1 of 6 runs was
+  `guard_blocked`), which is the guard working as designed; the 8B model is more faithful but ~2x slower.

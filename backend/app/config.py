@@ -76,6 +76,6 @@ def get_settings() -> Settings:
         min_similarity=float(os.environ.get("HRAG_MIN_SIMILARITY", "0.55")),
         history_turns=int(os.environ.get("HRAG_HISTORY_TURNS", "3")),
         keep_alive=os.environ.get("HRAG_KEEP_ALIVE", "60m"),
-        max_tokens=int(os.environ.get("HRAG_MAX_TOKENS", "350")),
+        max_tokens=int(os.environ.get("HRAG_MAX_TOKENS", "250")),
         warmup=os.environ.get("HRAG_WARMUP", "true").lower() == "true",
     )
