@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
-import { Button, Card, ErrorBox, Field, Input, Ok, Select, errMsg, fmt } from "../components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, Ok, Select, StatusBadge, errMsg, fmt } from "../components/ui";
 
 interface Req { id: string; status: string; question: string; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_branch?: string; requester_dept?: string }
 
@@ -20,11 +20,11 @@ export default function Requests({ box }: { box: "mine" | "inbox" }) {
     <div className="space-y-3">
       <ErrorBox msg={err} /><Ok msg={ok} />
       <Card title={box === "mine" ? "My access requests" : "Access requests to decide"}>
-        {rows.length === 0 && <p className="text-sm text-slate-500">Nothing here.</p>}
+        {rows.length === 0 && <Empty icon="inbox" text="Nothing here yet." />}
         {rows.map(r => (
-          <div key={r.id} className="border-t py-2 text-sm">
+          <div key={r.id} className="space-y-1 border-t border-slate-100 py-3 text-sm first:border-0">
             <div className="flex justify-between"><span><b>{r.target}</b>{r.requester && <> - from {r.requester} ({r.requester_branch} / {r.requester_dept})</>}</span>
-              <span className={r.status === "approved" ? "text-green-700" : r.status === "denied" ? "text-red-700" : "text-amber-700"}>{r.status}</span></div>
+              <StatusBadge status={r.status} /></div>
             <div className="text-slate-600">"{r.question}"</div>
             <div className="text-xs text-slate-500">{fmt(r.created_at)}{r.decided_at && ` - decided ${fmt(r.decided_at)}`}{r.decision_note && ` - note: ${r.decision_note}`}</div>
             {box === "inbox" && r.status === "open" && (open === r.id ? <Decide onApprove={b => decide(r.id, { approve: true, ...b }, "Approved.")} onDeny={n => decide(r.id, { approve: false, note: n || null }, "Denied.")} />

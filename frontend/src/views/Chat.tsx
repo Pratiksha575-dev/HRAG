@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
-import { Button, ErrorBox, LevelBadge, Ok, errMsg, fmt } from "../components/ui";
+import { Avatar, Button, ErrorBox, Icon, LevelBadge, Ok, errMsg, fmt } from "../components/ui";
 
-interface Msg { role: "user" | "assistant"; text: string; reply?: api.ChatReply; status?: string; citations?: api.Citation[]; messageId?: string }
+interface Msg { role: "user" | "assistant"; text: string; status?: string; citations?: api.Citation[]; messageId?: string; restricted?: string[] }
 interface Session { id: string; created_at: string; title: string | null }
 
-export default function Chat() {
+const SUGGESTIONS = [
+  "What are the main objectives of the project and how will it be implemented?",
+  "What risks were identified and what mitigation measures are planned?",
+  "Summarise the financing and procurement approach.",
+  "How many beneficiaries does the programme reach?",
+];
+
+export default function Chat({ me }: { me: api.Me }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sid, setSid] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -28,14 +35,14 @@ export default function Chat() {
   };
   const fresh = () => { setSid(null); setMsgs([]); setErr(null); setNote(null); };
 
-  const send = async () => {
-    const q = text.trim(); if (!q || busy) return;
+  const send = async (override?: string) => {
+    const q = (override ?? text).trim(); if (!q || busy) return;
     setText(""); setErr(null); setNote(null); setBusy(true);
     setMsgs(m => [...m, { role: "user", text: q }]);
     try {
       const r = await api.post<api.ChatReply>("/chat", { message: q, session_id: sid });
       setSid(r.session_id);
-      setMsgs(m => [...m, { role: "assistant", text: r.answer, reply: r, status: r.status, citations: r.citations, messageId: r.message_id }]);
+      setMsgs(m => [...m, { role: "assistant", text: r.answer, status: r.status, citations: r.citations, messageId: r.message_id, restricted: r.restricted?.dept_names }]);
       loadSessions();
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
@@ -44,33 +51,58 @@ export default function Chat() {
     setErr(null); setNote(null);
     try {
       const r = await api.post<unknown[]>("/access-requests", { message_id: messageId });
-      setNote(`Access request sent (${Array.isArray(r) ? r.length : 1}). Track it under My requests.`);
+      setNote(`Access request sent (${Array.isArray(r) ? r.length : 1}). Follow it under My requests.`);
     } catch (e) { setErr(errMsg(e)); }
   };
 
   return (
-    <div className="flex h-full gap-4">
-      <aside className="w-56 shrink-0 space-y-2 overflow-y-auto">
-        <Button variant="ghost" className="w-full" onClick={fresh}>+ New chat</Button>
-        {sessions.map(s => (
-          <button key={s.id} onClick={() => open(s.id)} className={`block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-slate-100 ${s.id === sid ? "bg-slate-200" : ""}`}>
-            <div className="truncate font-medium">{s.title ?? "(empty)"}</div><div className="text-slate-500">{fmt(s.created_at)}</div>
-          </button>))}
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex-1 space-y-3 overflow-y-auto pr-2">
-          {msgs.length === 0 && <p className="mt-10 text-center text-slate-500">Ask a question. Answers use only content you are allowed to see.</p>}
-          {msgs.map((m, i) => <Bubble key={i} m={m} onRequest={requestAccess} />)}
-          {busy && <p className="text-sm text-slate-500">Thinking...</p>}
-          <div ref={end} />
+    <div className="flex min-h-0 flex-1 gap-5">
+      <aside className="hidden w-60 shrink-0 flex-col lg:flex">
+        <Button className="mb-3 w-full" onClick={fresh}><Icon name="plus" /> New chat</Button>
+        <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">History</div>
+        <div className="-mx-1 flex-1 space-y-0.5 overflow-y-auto px-1">
+          {sessions.map(s => (
+            <button key={s.id} onClick={() => open(s.id)} className={`block w-full rounded-lg px-3 py-2 text-left transition ${s.id === sid ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-slate-100"}`}>
+              <div className="truncate text-[13px] font-medium text-slate-700">{s.title ?? "(empty)"}</div>
+              <div className="text-[11px] text-slate-400">{fmt(s.created_at)}</div>
+            </button>))}
+          {sessions.length === 0 && <p className="px-2 text-xs text-slate-400">No conversations yet.</p>}
         </div>
-        <div className="mt-2 space-y-2">
-          <ErrorBox msg={err} /><Ok msg={note} />
-          <div className="flex gap-2">
-            <textarea value={text} onChange={e => setText(e.target.value)} rows={2} maxLength={2000} placeholder="Ask a question..."
-              onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              className="flex-1 resize-none rounded border border-slate-300 p-2 text-sm" />
-            <Button onClick={send} disabled={busy || !text.trim()}>Send</Button>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-slate-200/70 bg-white shadow-soft">
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          {msgs.length === 0 ? (
+            <div className="mx-auto flex h-full max-w-2xl animate-fadeUp flex-col items-center justify-center text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow-lift"><Icon name="spark" className="h-7 w-7" /></div>
+              <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">How can I help, {me.full_name?.split(" ")[0] || me.username}?</h2>
+              <p className="mt-2 text-sm text-slate-500">I answer only from documents your role may see, and I always show my sources.</p>
+              <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">
+                {SUGGESTIONS.map(s => (
+                  <button key={s} onClick={() => send(s)} className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-left text-[13px] text-slate-600 transition hover:-translate-y-0.5 hover:border-brand-300 hover:bg-white hover:shadow-soft">{s}</button>))}
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-3xl space-y-5">
+              {msgs.map((m, i) => <Bubble key={i} m={m} me={me} onRequest={requestAccess} />)}
+              {busy && (
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-white"><Icon name="spark" /></div>
+                  <div className="flex gap-1 rounded-2xl bg-slate-100 px-4 py-3">{[0, 1, 2].map(i => <span key={i} style={{ animationDelay: `${i * 0.2}s` }} className="h-2 w-2 animate-blink rounded-full bg-slate-400" />)}</div>
+                </div>)}
+              <div ref={end} />
+            </div>)}
+        </div>
+        <div className="border-t border-slate-100 p-4">
+          <div className="mx-auto max-w-3xl space-y-2">
+            <ErrorBox msg={err} /><Ok msg={note} />
+            <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-200">
+              <textarea value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={2000} placeholder="Ask a question about your documents..."
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+                className="max-h-32 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-sm !ring-0 focus:!ring-0" />
+              <Button onClick={() => send()} disabled={busy || !text.trim()} className="!rounded-xl"><Icon name="send" /></Button>
+            </div>
+            <p className="text-center text-[11px] text-slate-400">Enter to send, Shift+Enter for a new line. Answers are limited to what your role may access.</p>
           </div>
         </div>
       </div>
@@ -78,19 +110,43 @@ export default function Chat() {
   );
 }
 
-function Bubble({ m, onRequest }: { m: Msg; onRequest: (id: string) => void }) {
-  if (m.role === "user") return <div className="ml-auto max-w-[75%] rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white">{m.text}</div>;
+function Bubble({ m, me, onRequest }: { m: Msg; me: api.Me; onRequest: (id: string) => void }) {
+  if (m.role === "user") {
+    return (
+      <div className="flex animate-fadeUp items-start justify-end gap-3">
+        <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-tr-md bg-gradient-to-br from-brand-500 to-brand-600 px-4 py-2.5 text-sm text-white shadow-sm">{m.text}</div>
+        <Avatar name={me.username} className="!h-8 !w-8 !text-xs" />
+      </div>);
+  }
   const restricted = m.status === "restricted";
   return (
-    <div className={`max-w-[85%] rounded-lg border px-3 py-2 text-sm ${restricted ? "border-red-300 bg-red-50" : "border-slate-200 bg-white"}`}>
-      {restricted && <div className="mb-1 inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">RESTRICTED</div>}
-      <p className="whitespace-pre-wrap">{m.text}</p>
-      {restricted && m.messageId && <Button className="mt-2" onClick={() => onRequest(m.messageId!)}>Request access</Button>}
-      {!!m.citations?.length && (
-        <div className="mt-2 border-t pt-2 text-xs text-slate-600">
-          <div className="mb-1 font-semibold">Sources</div>
-          <ul className="space-y-0.5">{m.citations.map((c, i) => <li key={i}>[{i + 1}] {c.filename ?? "document"} <LevelBadge level={c.level} /></li>)}</ul>
-        </div>)}
+    <div className="flex animate-fadeUp items-start gap-3">
+      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${restricted ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-brand-500 to-violet-500"}`}><Icon name={restricted ? "lock" : "spark"} /></div>
+      <div className="min-w-0 max-w-[85%]">
+        {restricted ? (
+          <div className="rounded-2xl rounded-tl-md border border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50 p-4">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white"><Icon name="lock" className="h-3 w-3" /> RESTRICTED</div>
+            <p className="text-sm leading-relaxed text-slate-700">{m.text}</p>
+            {!!m.restricted?.length && <div className="mt-2 flex flex-wrap gap-1.5">{m.restricted.map(d => <span key={d} className="rounded-md bg-white px-2 py-0.5 text-xs text-slate-600 ring-1 ring-rose-200">{d}</span>)}</div>}
+            {m.messageId && <Button className="mt-3" onClick={() => onRequest(m.messageId!)}><Icon name="send" /> Request access</Button>}
+          </div>
+        ) : (
+          <div className="rounded-2xl rounded-tl-md bg-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-800">
+            <p className="whitespace-pre-wrap">{m.text}</p>
+            {m.status === "no_match" && <p className="mt-1 text-xs text-slate-500">Tip: try rephrasing, or naming the project or topic.</p>}
+          </div>)}
+        {!!m.citations?.length && (
+          <div className="mt-2.5">
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sources</div>
+            <div className="flex flex-wrap gap-2">
+              {m.citations.map((c, i) => (
+                <span key={i} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 shadow-sm">
+                  <span className="flex h-4 w-4 items-center justify-center rounded bg-brand-100 text-[10px] font-semibold text-brand-700">{i + 1}</span>
+                  <Icon name="file" className="h-3 w-3 text-slate-400" />{c.filename ?? "document"} <LevelBadge level={c.level} />
+                </span>))}
+            </div>
+          </div>)}
+      </div>
     </div>
   );
 }

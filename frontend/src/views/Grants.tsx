@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
-import { Button, Card, ErrorBox, Field, Input, LevelBadge, Ok, Select, errMsg, fmt } from "../components/ui";
+import { Button, Card, ErrorBox, Field, Input, LevelBadge, Ok, Select, StatusBadge, errMsg, fmt } from "../components/ui";
 
 interface Grant { id: string; grantor: string; grantee: string; grantee_type: string; project: string | null; max_level: string; expires_at: string | null; status: string }
 interface Project { id: string; name: string; owner_dept_id: string }
@@ -56,7 +56,7 @@ export default function Grants() {
       <Card title="Grants">
         <table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th>From</th><th>To</th><th>Project</th><th>Level</th><th>Expires</th><th>Status</th><th /></tr></thead>
           <tbody>{grants.map(x => <tr key={x.id} className="border-t"><td className="py-1">{x.grantor}</td><td>{x.grantee} <span className="text-xs text-slate-500">({x.grantee_type})</span></td><td>{x.project ?? "all"}</td>
-            <td><LevelBadge level={x.max_level} /></td><td>{fmt(x.expires_at) || "never"}</td><td>{x.status}</td>
+            <td><LevelBadge level={x.max_level} /></td><td>{fmt(x.expires_at) || "never"}</td><td><StatusBadge status={x.status} /></td>
             <td>{x.status === "active" && <button className="text-xs text-red-600 underline" onClick={() => revoke(x.id)}>Revoke</button>}</td></tr>)}
             {grants.length === 0 && <tr><td colSpan={7} className="py-2 text-slate-500">No grants.</td></tr>}</tbody></table>
       </Card>

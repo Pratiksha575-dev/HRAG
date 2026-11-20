@@ -1,3 +1,25 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-slate-50 font-sans text-slate-800 antialiased; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full border-2 border-solid border-transparent bg-slate-300 bg-clip-padding; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
+  input:focus, select:focus, textarea:focus { @apply outline-none ring-2 ring-brand-300 border-brand-400; }
+  button:focus-visible { @apply outline-none ring-2 ring-brand-300 ring-offset-1; }
+}
+
+@layer components {
+  /* every table inside the app gets the same refined look */
+  main table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
+  main thead th { @apply bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+  main thead th:first-child { @apply rounded-l-lg; }
+  main thead th:last-child { @apply rounded-r-lg; }
+  main tbody td { @apply border-t border-slate-100 px-3 py-2.5; }
+  main tbody tr { @apply transition-colors; }
+  main tbody tr:hover td { @apply bg-brand-50/40; }
+  main tr.border-t, main td.py-1 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+}
