@@ -1,7 +1,7 @@
 # HRAG — Hierarchical, access-controlled RAG (offline)
 
-Status: **Phases 1-3 done** — architecture, DB schema, policy engine, auth, org/user admin API,
-demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage), and the access-controlled chat endpoint. See `docs/ARCHITECTURE.md`.
+Status: **Phases 1-4 done** — architecture, DB schema, policy engine, auth, org/user admin API,
+demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage), the access-controlled chat endpoint, and revocable grants with access requests. See `docs/ARCHITECTURE.md`.
 
 ## Layout
 - `docs/` architecture and decisions
@@ -53,6 +53,13 @@ nested markers can only raise the level). See `/docs` for projects and documents
 bot only ever sees content the caller may read; if relevant content exists but is off-limits it replies that it is
 restricted. Config: `HRAG_CHAT_MODEL` (default `llama3.1:8b`, use `llama3.2` on CPU-only servers), `HRAG_TOP_K`,
 `HRAG_MIN_SIMILARITY`, `HRAG_NUM_CTX`, `HRAG_LLM_TIMEOUT`. History: `GET /chat/sessions[/{id}]` (own sessions only).
+
+## Sharing and access requests
+Owner departments share with `POST /grants` (`grantor_dept_id`, `grantee_type` dept|branch, `grantee_id`,
+optional `project_id`, `max_level`, `expires_at`) and withdraw with `POST /grants/{id}/revoke`; both take
+effect on the very next chat query. When a reply is `restricted`, send its `message_id` to
+`POST /access-requests`; the owning HOD (or Director/HQ) lists `GET /access-requests?box=inbox` and decides with
+`POST /access-requests/{id}/decide`. Only shareable (not dept-only) content is ever exposed through a grant.
 
 ## Tests
 First `pip install -r backend\requirements-dev.txt` (Python 3.12).

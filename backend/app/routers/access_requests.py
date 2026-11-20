@@ -1,0 +1,160 @@
+"""Access requests raised from a RESTRICTED chat reply.
+
+The client sends only the chat message id; the server reads the restricted department ids from that
+message's server-side metadata, so the client never learns or chooses them. The target department's
+HOD (or its Director / HQ) approves or denies. Approval creates a revocable grant to the requester's
+department (or branch, for a Director). A same-department request (the user lacks the clearance, not
+the department) is approved by raising that employee's clearance instead, since a grant never changes
+access to the grantor's own department."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal, Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from .. import audit, db
+from ..deps import CurrentUser, get_current_user, require_roles
+from ..ingest import can_access_dept
+from ..policy import Role
+from .grants import _future, create_grant_row, validate_project_for_grantor
+
+router = APIRouter(prefix="/access-requests", tags=["access-requests"])
+
+LISTING = (
+    "SELECT ar.id, ar.status, ar.question, ar.created_at, ar.decided_at, ar.grant_id, ar.decision_note, "
+    "tb.name || ' / ' || td.name AS target, u.username AS requester, rb.name AS requester_branch, "
+    "rd.name AS requester_dept, td.branch_id AS _target_branch "
+    "FROM access_requests ar JOIN departments td ON td.id = ar.target_dept_id "
+    "JOIN branches tb ON tb.id = td.branch_id JOIN users u ON u.id = ar.requester_id "
+    "LEFT JOIN branches rb ON rb.id = u.branch_id LEFT JOIN departments rd ON rd.id = u.dept_id "
+)
+
+
+class RequestIn(BaseModel):
+    message_id: UUID
+
+
+class DecisionIn(BaseModel):
+    approve: bool
+    max_level: Literal["public", "internal", "confidential"] = "internal"
+    project_id: Optional[UUID] = None
+    expires_at: Optional[datetime] = None
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+def _public(row: dict, inbox: bool) -> dict:
+    row = dict(row)
+    row.pop("_target_branch", None)
+    if not inbox:
+        for k in ("requester", "requester_branch", "requester_dept"):
+            row.pop(k, None)
+    return row
+
+
+@router.post("", status_code=201)
+def create_requests(body: RequestIn, user: CurrentUser = Depends(get_current_user)):
+    """One request per restricted department named in the user's own restricted chat reply."""
+    uid = user.row["id"]
+    with db.connection() as conn:
+        msg = conn.execute(
+            "SELECT m.id, m.session_id, m.created_at, m.meta FROM chat_messages m "
+            "JOIN chat_sessions s ON s.id = m.session_id "
+            "WHERE m.id = %s AND s.user_id = %s AND m.role = 'assistant'", (body.message_id, uid)).fetchone()
+        if not msg:
+            raise HTTPException(404, "Chat message not found")
+        meta = msg["meta"] or {}
+        dept_ids = meta.get("restricted_dept_ids") or []
+        if meta.get("status") != "restricted" or not dept_ids:
+            raise HTTPException(400, "That reply was not a restricted one, so there is nothing to request")
+        q = conn.execute(
+            "SELECT content FROM chat_messages WHERE session_id = %s AND role = 'user' AND created_at <= %s "
+            "ORDER BY created_at DESC LIMIT 1", (msg["session_id"], msg["created_at"])).fetchone()
+        question = q["content"] if q else None
+        out = []
+        for did in dept_ids:
+            existing = conn.execute(LISTING + "WHERE ar.requester_id = %s AND ar.target_dept_id = %s "
+                                    "AND ar.status = 'open'", (uid, did)).fetchone()
+            if existing:
+                out.append(_public(existing, False))
+                continue
+            rid = conn.execute(
+                "INSERT INTO access_requests(requester_id, target_dept_id, question, message_id) "
+                "VALUES (%s,%s,%s,%s) RETURNING id", (uid, did, question, body.message_id)).fetchone()["id"]
+            audit.log(conn, str(uid), "access_request_create",
+                      {"request_id": str(rid), "target_dept_id": str(did), "message_id": str(body.message_id)})
+            out.append(_public(conn.execute(LISTING + "WHERE ar.id = %s", (rid,)).fetchone(), False))
+        return out
+
+
+@router.get("")
+def list_requests(box: Literal["mine", "inbox"] = "mine", status: Optional[Literal["open", "approved", "denied"]] = None,
+                  user: CurrentUser = Depends(get_current_user)):
+    r = user.row
+    args: list = []
+    if box == "mine":
+        where = "ar.requester_id = %s"
+        args.append(r["id"])
+    else:
+        if user.role is Role.EMPLOYEE:
+            raise HTTPException(403, "Only HODs, Directors and HQ have an inbox")
+        if user.role is Role.HQ:
+            where = "true"
+        elif user.role is Role.DIRECTOR:
+            where, args = "td.branch_id = %s", [r["branch_id"]]
+        else:
+            where, args = "ar.target_dept_id = %s", [r["dept_id"]]
+    if status:
+        where += " AND ar.status = %s"
+        args.append(status)
+    with db.connection() as conn:
+        rows = conn.execute(LISTING + f"WHERE {where} ORDER BY ar.created_at DESC", args).fetchall()
+    return [_public(x, box == "inbox") for x in rows]
+
+
+@router.post("/{request_id}/decide")
+def decide_request(request_id: UUID, body: DecisionIn,
+                   user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
+    expires = _future(body.expires_at) if body.approve else None
+    with db.connection() as conn:
+        ar = conn.execute("SELECT id, requester_id, target_dept_id, status FROM access_requests "
+                          "WHERE id = %s FOR UPDATE", (request_id,)).fetchone()
+        dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s",
+                            (ar["target_dept_id"],)).fetchone() if ar else None
+        # not found and not-yours look the same to a stranger
+        if not ar or not can_access_dept(user.row, dept):
+            raise HTTPException(404, "Access request not found")
+        if ar["status"] != "open":
+            raise HTTPException(409, f"This request was already {ar['status']}")
+        grant_id, effect = None, None
+        if body.approve:
+            req = conn.execute("SELECT id, role, branch_id, dept_id FROM users WHERE id = %s",
+                               (ar["requester_id"],)).fetchone()
+            if body.project_id is not None:
+                validate_project_for_grantor(conn, body.project_id, ar["target_dept_id"])
+            if req["dept_id"] is not None and str(req["dept_id"]) == str(ar["target_dept_id"]):
+                # own department, insufficient clearance: raise the employee's clearance
+                if req["role"] != "employee":
+                    raise HTTPException(400, "Requester already has full access to their own department")
+                conn.execute("UPDATE users SET clearance = 'confidential' WHERE id = %s", (req["id"],))
+                audit.log(conn, str(user.row["id"]), "user_set_clearance",
+                          {"target": str(req["id"]), "to": "confidential", "via_access_request": str(request_id)})
+                effect = "clearance_raised"
+            else:
+                gtype, gid = ("dept", req["dept_id"]) if req["dept_id"] is not None else ("branch", req["branch_id"])
+                if gid is None:
+                    raise HTTPException(400, "Requester has no department or branch to grant to")
+                grant_id = create_grant_row(conn, user.row["id"], ar["target_dept_id"], gtype, gid,
+                                            body.project_id, body.max_level, expires)
+                effect = f"grant_to_{gtype}"
+        conn.execute(
+            "UPDATE access_requests SET status = %s, decided_by = %s, decided_at = now(), grant_id = %s, "
+            "decision_note = %s WHERE id = %s",
+            ("approved" if body.approve else "denied", user.row["id"], grant_id, body.note, request_id))
+        audit.log(conn, str(user.row["id"]), "access_request_decide",
+                  {"request_id": str(request_id), "approved": body.approve, "effect": effect,
+                   "grant_id": str(grant_id) if grant_id else None})
+        row = conn.execute(LISTING + "WHERE ar.id = %s", (request_id,)).fetchone()
+    return {**_public(row, True), "effect": effect}

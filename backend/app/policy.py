@@ -131,6 +131,8 @@ def effective_scopes(
     for g in grants:
         if not g.is_active(now) or g.grantor_dept_id not in dept_branch:
             continue
+        if g.grantor_dept_id == user.dept_id:
+            continue   # a grant never changes access to the user's OWN dept (role/clearance govern that)
         matches = (g.grantee_type == "dept" and g.grantee_id == user.dept_id) or (
             g.grantee_type == "branch" and g.grantee_id == user.branch_id
         )

@@ -100,5 +100,20 @@ class ClearanceOverrideTests(unittest.TestCase):
         self.assertTrue(can(low, chunk("A-health", Level.INTERNAL)))
 
 
+class OwnDeptGrantTests(unittest.TestCase):
+    def test_grant_from_own_dept_never_raises_own_access(self):
+        # branch-wide grant from A-health (max confidential) must not lift A-health's own employee
+        g = Grant("g1", "A-health", "branch", "A", Level.CONFIDENTIAL)
+        self.assertFalse(can(emp, chunk("A-health", Level.CONFIDENTIAL), [g]))
+        g2 = Grant("g2", "A-health", "dept", "A-health", Level.CONFIDENTIAL)
+        self.assertFalse(can(emp, chunk("A-health", Level.CONFIDENTIAL), [g2]))
+
+    def test_branch_grant_still_reaches_sibling_depts(self):
+        g = Grant("g1", "A-health", "branch", "A", Level.CONFIDENTIAL)
+        sibling = User("u9", Role.EMPLOYEE, "A", "A-energy")
+        self.assertTrue(can(sibling, chunk("A-health", Level.CONFIDENTIAL), [g]))
+        self.assertFalse(can(sibling, chunk("A-health", Level.CONFIDENTIAL, shareable=False), [g]))
+
+
 if __name__ == "__main__":
     unittest.main()

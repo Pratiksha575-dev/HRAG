@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (96 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (112 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -93,6 +93,17 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   meta.restricted_dept_ids server-side (the client never learns dept ids). New settings: HRAG_LLM, HRAG_NUM_CTX,
   HRAG_LLM_TIMEOUT, HRAG_TOP_K (6), HRAG_MIN_SIMILARITY, HRAG_HISTORY_TURNS (3).
   Mutation-checked: with the SQL pre-filter and decide() disabled 11 leak tests fail.
+- Phase 4 (DONE): routers/grants.py (POST /grants, GET /grants[?active_only], POST /grants/{id}/revoke; authority =
+  grantor dept's HOD, its branch Director, HQ; optional project must belong to the grantor, max_level, future
+  expires_at; self-grants rejected; revoked/expired status in listings) and routers/access_requests.py
+  (POST /access-requests {message_id} -> one request per restricted dept read SERVER-SIDE from the user's own
+  chat message meta, deduped while open; GET ?box=mine|inbox[&status]; POST /{id}/decide {approve, max_level,
+  project_id, expires_at, note} by the target dept's HOD / its Director / HQ). Approval creates a grant to the
+  requester's dept (Director -> branch); a SAME-dept request (insufficient clearance) is approved by raising the
+  employee's clearance instead. policy.effective_scopes now ignores grants whose grantor is the user's OWN dept
+  (so a branch grant or self-dept grant can never lift own-dept access; mutation-checked). db/006 links requests
+  to the chat message and grant. Revocation and expiry are tested end to end through /chat on the next query.
+  Every create/revoke/request/decision is audited.
 - Real Ollama verified end to end (nomic-embed-text 768-dim + llama3.1:8b through /chat on a scratch DB):
   allowed question answered with citation, confidential -> restricted for employee and answered for HOD, other
   dept -> restricted, off-topic -> no_match. Latency: ~6s warm, ~22s first call (model load) on this machine.
@@ -111,13 +122,11 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 
 ### Phase 3: DONE (see above)
 
-### Phase 4: grants and access requests
-(/chat already honours rows in `grants`; tests insert them directly. Phase 4 adds the API on top.)
-API to create/list/revoke grants (grantor dept's HOD, plus Director/HQ), with optional project, max level,
-expiry; access requests (create from a restricted reply, HOD of target dept approves/denies, approval creates a
-grant); audit everything. Tests proving revocation and expiry take effect on the very next query.
+### Phase 4: DONE (see above)
 
 ### Phase 5: dataset
+FIRST MEASURE retrieval latency as HQ/Director on the seeded 35-leaf dataset (see 'Known limits'); build the
+per-leaf embedding cache (vectors + labels only, never text, invalidated on upload/delete) only if it is slow.
 Scripts under data/ that (a) download World Bank project documents (Hugging Face dataset + D&R API metadata),
 (b) map regions->branches, sectors->departments, project IDs->projects (about 5 per leaf), (c) inject synthetic
 confidentiality labels (budget/risk/procurement/personal passages -> confidential, some files dept-only, plus a

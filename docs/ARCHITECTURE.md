@@ -75,6 +75,12 @@ over the COMPLEMENT of the user's scopes and loads only labels and scores; the A
 department display names ("Branch / Dept"). The server keeps the restricted dept ids in `chat_messages.meta` for
 the access-request flow. Conversation memory is limited to the user's own earlier questions in the same session.
 
+Grants and access requests: `POST /grants` (grantor HOD / Director / HQ), `POST /grants/{id}/revoke`. A restricted
+reply carries a message id; `POST /access-requests` turns it into one request per restricted department (ids read
+server-side). The target HOD/Director/HQ approves (creating a grant to the requester's department or, for a
+Director, branch; a same-department request raises the employee's clearance instead) or denies. Grants from a
+user's own department are ignored by the policy engine so they can never raise own-department access.
+
 **Revocation:** revoking a grant sets `revoked_at`; scopes are recomputed per request, so
 effect is immediate. Caches are keyed per user scope and never shared across users.
 
@@ -105,7 +111,7 @@ ground-truth labels used by the leakage tests. Download is a one-time online ste
 1. Backend core: auth, org admin APIs, DB layer, migrations, demo seed (27 tests) ✅
 2. Ingestion + embeddings + per-leaf indexing ✅ (projects/documents API, 62 tests)
 3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow ✅ (/chat, 96 tests, live-verified)
-4. Grants & access requests (API + audit)
+4. Grants & access requests (API + audit) ✅ (112 tests)
 5. Dataset loader + label injection + seeding of 5×7 org
 6. Electron/React client: chat, upload with visibility controls, admin, audit views
 7. Leakage evaluation suite, packaging/installer, offline bundle
