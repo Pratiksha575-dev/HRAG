@@ -1,7 +1,7 @@
 # HRAG — Hierarchical, access-controlled RAG (offline)
 
-Status: **Phases 1-4 done** — architecture, DB schema, policy engine, auth, org/user admin API,
-demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage), the access-controlled chat endpoint, and revocable grants with access requests. See `docs/ARCHITECTURE.md`.
+Status: **Phases 1-5 done** — architecture, DB schema, policy engine, auth, org/user admin API,
+demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage), the access-controlled chat endpoint, revocable grants with access requests, and the World Bank dataset pipeline. See `docs/ARCHITECTURE.md`.
 
 ## Layout
 - `docs/` architecture and decisions
@@ -60,6 +60,11 @@ optional `project_id`, `max_level`, `expires_at`) and withdraw with `POST /grant
 effect on the very next chat query. When a reply is `restricted`, send its `message_id` to
 `POST /access-requests`; the owning HOD (or Director/HQ) lists `GET /access-requests?box=inbox` and decides with
 `POST /access-requests/{id}/decide`. Only shareable (not dept-only) content is ever exposed through a grant.
+
+## Dataset (World Bank documents)
+See `data\README.md`. Two one-time ONLINE steps (`dataetch_metadata.py`, `data\download_documents.py`), then
+offline: `datauild_dataset.py` (synthetic labels + ground truth) and, from `backend\`,
+`..\.venv\Scripts\python.exe ..\data\seed.py` (needs Ollama, ~35 min, writes to the database in `.env`).
 
 ## Tests
 First `pip install -r backend\requirements-dev.txt` (Python 3.12).

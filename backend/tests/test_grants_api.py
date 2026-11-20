@@ -285,9 +285,11 @@ class GrantsApiTests(unittest.TestCase):
     def test_same_department_request_raises_clearance_not_a_grant(self):
         self.assertEqual(self.status("g_empRh", Q_OCELOT), "restricted")
         mid = self.request_for("g_empRh", Q_OCELOT)
-        rid = self.api("g_empRh", "POST", "/access-requests", {"message_id": mid}).json()[0]["id"]
+        reqs = self.api("g_empRh", "POST", "/access-requests", {"message_id": mid}).json()
+        rid = next(x["id"] for x in reqs if x["target"] == "Grant Branch R / Health")   # not by position
         d = self.api("g_hodRh", "POST", f"/access-requests/{rid}/decide", {"approve": True})
-        self.assertEqual((d.status_code, d.json()["effect"], d.json()["grant_id"]), (200, "clearance_raised", None))
+        self.assertEqual(d.status_code, 200, d.text)
+        self.assertEqual((d.json()["effect"], d.json()["grant_id"]), ("clearance_raised", None))
         try:
             self.assertEqual(self.status("g_empRh", Q_OCELOT), "answered")
         finally:

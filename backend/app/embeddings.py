@@ -68,7 +68,7 @@ class OllamaEmbedder:
 
 class FakeEmbedder:
     """Hashed bag-of-words. Similar wording -> similar vectors. For tests only."""
-    dim = 256
+    dim = 1024      # wide enough that unrelated short texts rarely collide in tests
 
     def _vec(self, text: str) -> np.ndarray:
         v = np.zeros(self.dim, dtype="float32")

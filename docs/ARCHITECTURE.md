@@ -101,7 +101,7 @@ nomic-embed-text embeddings via Ollama (768-dim) · FastAPI · React+Vite+Tailwi
 native Windows services on the server (Docker not used for now). Model choice to be validated on the actual hardware.
 
 ## 9. Dataset plan (World Bank)
-Branches ← 5 World Bank regions; departments ← 7 sectors; projects ← P-IDs (~5 per leaf);
+Branches ← 5 World Bank regions (Africa's three labels merged; Middle East & North Africa, Other and unlabelled dropped); departments ← 7 sectors; projects ← P-IDs (~5 per leaf);
 files ← project documents. Sensitivity labels are **synthetic**: a script marks budget/risk/
 procurement/personal passages as confidential, marks some files dept-only, and writes
 ground-truth labels used by the leakage tests. Download is a one-time online step.
@@ -112,7 +112,7 @@ ground-truth labels used by the leakage tests. Download is a one-time online ste
 2. Ingestion + embeddings + per-leaf indexing ✅ (projects/documents API, 62 tests)
 3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow ✅ (/chat, 96 tests, live-verified)
 4. Grants & access requests (API + audit) ✅ (112 tests)
-5. Dataset loader + label injection + seeding of 5×7 org
+5. Dataset loader + label injection + seeding of 5×7 org ✅ (145 tests; see data/README.md)
 6. Electron/React client: chat, upload with visibility controls, admin, audit views
 7. Leakage evaluation suite, packaging/installer, offline bundle
 

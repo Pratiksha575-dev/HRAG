@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from psycopg import sql  # noqa: E402
 
 from app import cli, db  # noqa: E402
-from app.embeddings import EmbeddingError  # noqa: E402
+from app.embeddings import EmbeddingError, FakeEmbedder  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 SECRET = "ZEBRA-4417-SECRET"
@@ -116,7 +116,7 @@ class DocsApiTests(unittest.TestCase):
         self.assertEqual((by["Public"]["level"], by["Public"]["shareable"]), ("internal", True))
         self.assertEqual((by["Contra"]["level"], by["Contra"]["shareable"]), ("confidential", True))
         self.assertEqual((by["Intern"]["level"], by["Intern"]["shareable"]), ("internal", False))
-        self.assertTrue(all(c["embedding"] and len(bytes(c["embedding"])) == 256 * 4 for c in mine))
+        self.assertTrue(all(c["embedding"] and len(bytes(c["embedding"])) == FakeEmbedder.dim * 4 for c in mine))
         self.assertTrue(all(SECRET not in c["content"] or c["level"] == "confidential" for c in mine))
         # nothing leaked into any other leaf schema
         for other in (self.dXe, self.dYh):

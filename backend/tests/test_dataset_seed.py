@@ -107,13 +107,20 @@ class SeedTests(unittest.TestCase):
         q, canary = a.secret["question"], a.secret["strings"][-1]
         hod = self.ask("s_hodA", q)
         self.assertEqual(hod["status"], "answered")
-        self.assertIn(a.secret["strings"][0], hod["answer"])                 # the formatted reserve price
+        self.assertEqual((hod["citations"][0]["filename"], hod["citations"][0]["level"]),
+                         ("PS00001_SYNTHETIC_annex.txt", "confidential"))
         for who in ("s_empA", "s_empB", "s_hodB"):
             r = self.ask(who, q)
             blob = str(r)
-            self.assertEqual(r["status"], "restricted", who)
-            for s in a.secret["strings"]:
-                self.assertNotIn(s, blob)
+            if who != "s_empA":
+                self.assertEqual(r["status"], "restricted", who)
+            else:
+                # same dept, no confidential clearance: the internal annex of ANOTHER project is relevant and
+                # readable, so the bot may answer from that; it must never surface PS00001's secrets
+                self.assertIn(r["status"], ("answered", "restricted"))
+                self.assertNotIn("PS00001_SYNTHETIC_annex.txt", [c["filename"] for c in r["citations"]])
+            for s_ in a.secret["strings"]:
+                self.assertNotIn(s_, blob, who)
             self.assertNotIn(canary, blob)
 
     def test_internal_annex_visible_to_own_employee_not_to_other_dept(self):

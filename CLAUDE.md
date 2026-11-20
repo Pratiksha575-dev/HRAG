@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (112 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (145 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -104,9 +104,35 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   (so a branch grant or self-dept grant can never lift own-dept access; mutation-checked). db/006 links requests
   to the chat message and grant. Revocation and expiry are tested end to end through /chat on the next query.
   Every create/revoke/request/decision is audited.
+- Phase 5 (DONE; docs in data/README.md): data/ holds the pipeline. fetch_metadata.py (World Bank Projects API,
+  22,729 records) and download_documents.py (HF file, 402,405,732 bytes) are the ONLY online steps; loaders/ is the
+  pluggable interface (DatasetLoader/ProjectRecord/DocRecord; worldbank.py = mapping); text_clean.py; labels.py
+  (synthetic labels + ground truth, verified against the real chunker; `ambiguous` flag for duplicate text);
+  build_dataset.py (5 projects per branch x dept cell, <=3 docs each, 30k chars; writes data/processed/dataset.jsonl,
+  projects.json, ground_truth.json, all git-ignored); seed.py (acts as each dept's HOD through
+  projects_service.create_project and ingest.ingest_document; idempotent); analyze_documents.py;
+  measure_latency.py. Real metadata findings (decided with the user): the HF file has NO region/sector, so both come
+  from the API; 10 region labels -> 3 Africa labels merged, MENA/Other/missing DROPPED (5 branches locked); sectors
+  folded to the 7 depts, projects with no mappable sector dropped; result 13,317 mappable projects, 9,655 usable
+  English docs, every cell >= 77 candidates. Built dataset: 175 projects, 424 docs (~7.2M chars, ~12k chunks),
+  125 synthetic annexes with canary strings (clearly bannered), 1,393 labelled paragraphs, 20 SYNTHETIC cross-branch
+  participants, labels are synthetic. Backend refactor: projects_service.py (router now thin). FakeEmbedder is
+  1024-dim (was 256; hash collisions made unrelated short texts pass the 0.3 test gate).
+  The user seeded the REAL hrag DB themselves (`python ..\data\seed.py` from backend\); the scratch DB was seeded
+  by the assistant and used for measurements.
+- Retrieval latency decision (measured on 11,787 chunks, the planned scale, Ollama busy with a second seed):
+  retrieval HQ ~1.2 s (max 1.5), Director ~0.5 s, HOD ~0.4 s, employee ~0.4 s; generation is ~6 s warm, so NO CACHE
+  is built. Reasoning: cost is loading 3 KB/embedding from PostgreSQL per readable chunk; it grows linearly. REVISIT
+  (build a per-leaf cache of vectors + labels only, never text, invalidated on upload/delete, with scope filtering and
+  decide() still run per query) if HQ retrieval exceeds ~3 s (about 30k chunks) or the corpus grows 3x+. pgvector
+  stays off the table (no-extensions decision). Note the public tier makes even an employee read ~3.3k chunks.
 - Real Ollama verified end to end (nomic-embed-text 768-dim + llama3.1:8b through /chat on a scratch DB):
   allowed question answered with citation, confidential -> restricted for employee and answered for HOD, other
   dept -> restricted, off-topic -> no_match. Latency: ~6s warm, ~22s first call (model load) on this machine.
+- Design nuance (Phase 7 to evaluate): the restricted notice is only produced when NO authorised chunk is relevant.
+  If an allowed document is similar enough (e.g. another project's internal annex), the bot answers from it and does
+  not mention that a confidential match exists elsewhere. No leak, but possibly confusing; consider also running
+  the shadow check when the best authorised match is weak.
 - Known limits: vector search loads the embeddings of every readable chunk per query (fine for thousands of
   chunks per leaf; HQ/Director scans 35 leaves, so add a per-leaf cache of NON-secret numpy matrices or
   pgvector later if it gets slow); the 0.55 cosine gate was tuned on a handful of nomic examples, re-tune on the
@@ -115,7 +141,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   each API test module must use its own branch/user names); test_policy, test_chunking (no DB), test_api,
   test_documents_api. Run all: from backend\ `python -m unittest discover -s tests` with HRAG_TEST_DATABASE_URL set.
 - Known gaps: chunk embeddings are 768-dim for Ollama
-  and 256-dim for the fake embedder (a leaf must never mix the two; re-embed if the embed model changes).
+  and 1024-dim for the fake embedder (a leaf must never mix the two; re-embed if the embed model changes).
 
 ## Remaining work, in order
 ### Phase 2: DONE (see above)
@@ -124,15 +150,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 
 ### Phase 4: DONE (see above)
 
-### Phase 5: dataset
-FIRST MEASURE retrieval latency as HQ/Director on the seeded 35-leaf dataset (see 'Known limits'); build the
-per-leaf embedding cache (vectors + labels only, never text, invalidated on upload/delete) only if it is slow.
-Scripts under data/ that (a) download World Bank project documents (Hugging Face dataset + D&R API metadata),
-(b) map regions->branches, sectors->departments, project IDs->projects (about 5 per leaf), (c) inject synthetic
-confidentiality labels (budget/risk/procurement/personal passages -> confidential, some files dept-only, plus a
-few synthetic internal-only annexes clearly marked synthetic) writing a ground-truth file, (d) seed through the
-SAME ingestion service as the API (not raw SQL). Check how clean the region/sector metadata really is before
-committing to the mapping and tell the user what you find. Document that this step needs internet once.
+### Phase 5: DONE (see above)
 
 ### Phase 6: Electron + React client (frontend/)
 Electron shell around a React + Vite + Tailwind app, packaged as a Windows installer with electron-builder.
