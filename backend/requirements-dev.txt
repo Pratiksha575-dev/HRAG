@@ -1,5 +1,5 @@
 -r requirements.txt
 httpx>=0.27
 httpx2   # newer Starlette/FastAPI test clients require this
-pgserver>=0.1.4   # ephemeral Postgres for API tests (Linux/macOS only)
+pgserver>=0.1.4; sys_platform != "win32"   # ephemeral Postgres for API tests (Linux/macOS only)
 fpdf2>=2.7   # builds PDFs for parser tests
