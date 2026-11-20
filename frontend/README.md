@@ -1,0 +1,51 @@
+# HRAG desktop client (Electron + React + Vite + Tailwind)
+
+The client holds **no data, no secrets and no permission logic**. It only talks to the HRAG server over the LAN;
+every access decision is made server-side. The JWT is kept in memory only (closing the app signs the user out).
+The only thing stored on the client PC is `client-config.json` (server address + optional pinned certificate
+fingerprint) in Electron's userData folder.
+
+## Screens
+| Tab | Who | Backed by |
+|---|---|---|
+| Chat (citations, RESTRICTED banner + "Request access") | everyone | `/chat`, `/access-requests` |
+| Documents (upload with default level, dept-only, paragraph-labelling helper; list/delete) | everyone (server limits) | `/documents`, `/org/tree`, `/projects` |
+| My requests | everyone | `/access-requests?box=mine` |
+| Requests inbox (approve with level/expiry, deny) | HOD, Director, HQ | `/access-requests?box=inbox`, `/decide` |
+| Grants (create / revoke) | HOD, Director, HQ | `/grants` |
+| Admin (org tree, users, clearance, projects) | HOD, Director, HQ | `/org/*`, `/projects` |
+| Audit (filter by action/user) | HOD, Director, HQ | `GET /audit` (role-scoped: HQ all, Director branch, HOD dept) |
+
+Hiding a tab is cosmetic; the server returns 403/404 regardless.
+
+The labelling helper works on plain-text files (txt, md, csv, log): select text, click a label, and
+`[[CONFIDENTIAL]] ... [[/CONFIDENTIAL]]` markers are inserted (they are stripped at indexing time). PDF/DOCX
+get the file-level default only.
+
+## Develop
+```powershell
+cd frontend
+npm install
+npm run dev                      # Vite on http://localhost:5173 (open in a browser, enter the server address)
+$env:HRAG_DEV_URL="http://localhost:5173"; npm run electron   # same UI inside Electron
+```
+Type-check + production build: `npm run build` (output in `dist/`). Run the built app: `npm start`.
+
+## Package a Windows installer
+```powershell
+npm run dist        # electron-builder -> frontend\release\HRAG Client Setup x.y.z.exe (NSIS)
+```
+(Needs internet once to fetch the Electron/NSIS binaries; the installer itself works offline.)
+
+## HTTPS on the LAN (plan)
+1. On the server create a certificate for its LAN name/IP (self-signed or from an internal CA), e.g.
+   `New-SelfSignedCertificate -DnsName <server-name>,<server-ip> -CertStoreLocation Cert:\LocalMachine\My`,
+   export it as PFX, convert to PEM (`openssl pkcs12 ...`).
+2. Run uvicorn with `--ssl-keyfile key.pem --ssl-certfile cert.pem` (Phase 7 documents this as the Windows service).
+3. In the client's first-launch screen enter `https://<server>:8000` and paste the certificate's SHA-256
+   fingerprint. The Electron main process accepts a certificate **only if its fingerprint equals the pinned one**
+   (see `certificate-error` in `electron/main.cjs`); any other certificate is rejected. With an internal CA
+   installed in Windows' trust store no fingerprint is needed.
+4. Set `HRAG_CORS_ORIGINS` on the server if you stop using `*` (the packaged app's origin is `file://`).
+
+Not yet verified end to end: the Electron window and the installer build (see CLAUDE.md status).

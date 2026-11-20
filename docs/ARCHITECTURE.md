@@ -113,7 +113,7 @@ ground-truth labels used by the leakage tests. Download is a one-time online ste
 3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow ✅ (/chat, 96 tests, live-verified)
 4. Grants & access requests (API + audit) ✅ (112 tests)
 5. Dataset loader + label injection + seeding of 5×7 org ✅ (145 tests; see data/README.md)
-6. Electron/React client: chat, upload with visibility controls, admin, audit views
+6. Electron/React client (frontend/): chat, upload with visibility controls, admin, grants/requests, audit view; `GET /audit` added (see frontend/README.md)
 7. Leakage evaluation suite, packaging/installer, offline bundle
 
 ## 11. Open items

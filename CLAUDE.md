@@ -55,7 +55,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (145 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (148 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -152,13 +152,18 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 
 ### Phase 5: DONE (see above)
 
-### Phase 6: Electron + React client (frontend/)
+### Phase 6: Electron + React client (frontend/) - BUILT, packaging unverified (see status below)
 Electron shell around a React + Vite + Tailwind app, packaged as a Windows installer with electron-builder.
 First launch asks for the server address (LAN); JWT login; chat UI with citations and a clear RESTRICTED state
 with a "request access" button; upload screen with per-file level/dept-only controls and a paragraph-labelling
 helper that inserts the [[...]] markers; admin screens for org tree/users/projects; grants and access-request
 screens; audit view. Everything works offline over the LAN; the client holds no secrets or permission logic.
 Plan HTTPS on the LAN (self-signed/internal CA).
+Status: backend `GET /audit` (routers/audit_view.py; HQ all, Director branch users, HOD dept users, employees 403;
+tests/test_audit_api.py) added. Client in frontend/ (see frontend/README.md): Setup, Login, Chat, Documents/Upload
+with labelling helper, My requests/Inbox, Grants, Admin, Audit. `npm run build` (tsc + vite) passes; UI checked in
+a browser against a scratch-DB API (login, chat shell, admin, audit). NOT yet done: running inside Electron,
+`npm run dist` installer, real HTTPS (cert pinning code written, untested), automated UI tests.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from the Phase 5 ground truth: adversarial queries (cross-branch probes, role

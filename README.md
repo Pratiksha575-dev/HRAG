@@ -7,7 +7,7 @@ demo seed (5 branches x 7 departments), projects API, document ingestion (parse,
 - `docs/` architecture and decisions
 - `db/` PostgreSQL schema (applied automatically by the app / `init-db`)
 - `backend/` FastAPI app + tests
-- `frontend/` Electron + React client (to come)
+- `frontend/` Electron + React client (see frontend/README.md)
 - `data/` dataset scripts and data (git-ignored)
 - `docker-compose.yml` optional, not needed for the native setup
 
