@@ -1,0 +1,51 @@
+# HRAG — Hierarchical, access-controlled RAG (offline)
+
+Status: **Phase 1 done** — architecture, DB schema, policy engine, auth, org/user admin API,
+demo seed (5 branches x 7 departments). See `docs/ARCHITECTURE.md`.
+
+## Layout
+- `docs/` architecture and decisions
+- `db/` PostgreSQL schema (applied automatically by the app / `init-db`)
+- `backend/` FastAPI app + tests
+- `frontend/` Electron + React client (to come)
+- `data/` dataset scripts and data (git-ignored)
+- `docker-compose.yml` optional, not needed for the native setup
+
+## Setup on Windows (native PostgreSQL, no Docker)
+1. Install PostgreSQL 13+ (any recent installer). Remember the `postgres` password.
+2. Create the database: open *SQL Shell (psql)* and run `CREATE DATABASE hrag;`
+3. In the project folder: `copy .env.example .env` and edit the password / secret.
+4. Create a virtualenv and install:
+   ```
+   py -m venv .venv
+   .venv\Scripts\activate
+   pip install -r backend\requirements.txt
+   ```
+5. Initialise and seed (from `backend\`):
+   ```
+   cd backend
+   python -m app.cli init-db
+   python -m app.cli create-hq --username admin --password "hrag@123"
+   python -m app.cli seed-demo --password "hrag@123"
+   ```
+   `seed-demo` creates 5 branches x 7 departments (35 isolated leaf RAG schemas), one Director
+   per branch, one HOD and two employees per department. Usernames are listed in
+   `data/processed/demo_users.csv` (e.g. `dir.south-asia`, `hod.south-asia.health`,
+   `emp1.south-asia.health`).
+6. Run the API: `uvicorn app.main:app --host 0.0.0.0 --port 8000` then open
+   http://localhost:8000/docs
+
+## Tests
+Policy tests need nothing:
+```
+cd backend
+python -m unittest discover -s tests -v
+```
+API tests need a **scratch** PostgreSQL database whose name ends in `_test` (it is wiped
+on every run, and the tests refuse to touch any other name). One-time setup in SQL Shell (psql):
+`CREATE DATABASE hrag_test;` then, in PowerShell:
+```
+$env:HRAG_TEST_DATABASE_URL = "postgresql://postgres:YOUR_PG_PASSWORD@localhost:5432/hrag_test"
+python -m unittest discover -s tests -v
+```
+Without that variable the API tests are skipped (or use `pgserver` on Linux/macOS).
