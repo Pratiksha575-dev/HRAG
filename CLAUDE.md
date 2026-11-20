@@ -152,7 +152,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 
 ### Phase 5: DONE (see above)
 
-### Phase 6: Electron + React client (frontend/) - BUILT, packaging unverified (see status below)
+### Phase 6: Electron + React client (frontend/) - DONE (see status)
 Electron shell around a React + Vite + Tailwind app, packaged as a Windows installer with electron-builder.
 First launch asks for the server address (LAN); JWT login; chat UI with citations and a clear RESTRICTED state
 with a "request access" button; upload screen with per-file level/dept-only controls and a paragraph-labelling
@@ -162,8 +162,11 @@ Plan HTTPS on the LAN (self-signed/internal CA).
 Status: backend `GET /audit` (routers/audit_view.py; HQ all, Director branch users, HOD dept users, employees 403;
 tests/test_audit_api.py) added. Client in frontend/ (see frontend/README.md): Setup, Login, Chat, Documents/Upload
 with labelling helper, My requests/Inbox, Grants, Admin, Audit. `npm run build` (tsc + vite) passes; UI checked in
-a browser against a scratch-DB API (login, chat shell, admin, audit). NOT yet done: running inside Electron,
-`npm run dist` installer, real HTTPS (cert pinning code written, untested), automated UI tests.
+a browser against a scratch-DB API. Verified inside Electron 31 (via the debug port): preload bridge works, no Node
+leaks into the page (sandbox + contextIsolation), config persists, file:// origin can call the API, login works,
+and HTTPS certificate pinning against a self-signed uvicorn cert (no pin / wrong pin blocked, correct pin OK; Electron
+reports fingerprints as sha256/base64, main.cjs converts the user's hex). Pitfall: electron-builder reinstalls
+runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `npm run dist` builds frontendeleaseHRAG Client Setup 0.1.0.exe (78 MB, unsigned, default icon); the packaged app launches. NOT done: automated UI tests, installing the .exe on a clean PC.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from the Phase 5 ground truth: adversarial queries (cross-branch probes, role

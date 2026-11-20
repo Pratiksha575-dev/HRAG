@@ -25,10 +25,16 @@ ipcMain.handle("cfg:set", (_e, c) => {
 // fingerprint equals the one the user pinned in settings. Anything else is rejected.
 app.on("certificate-error", (event, _wc, url, _err, certificate, callback) => {
   const cfg = readCfg();
-  const pinned = (cfg.certFingerprint || "").replace(/^SHA256\//i, "");
-  const actual = (certificate.fingerprint || "").replace(/^sha256\//i, "");
-  const norm = (s) => s.replace(/[:\s]/g, "").toUpperCase();
-  if (cfg.serverUrl && url.startsWith(cfg.serverUrl) && pinned && norm(pinned) === norm(actual)) {
+  // Electron reports "sha256/<base64>"; users paste hex (AB:CD:...) from openssl/Windows. Compare as base64.
+  const toB64 = (s) => {
+    s = (s || "").trim().replace(/^sha256[/=]/i, "");
+    const hex = s.replace(/[:\s]/g, "");
+    return /^[0-9a-fA-F]{64}$/.test(hex) ? Buffer.from(hex, "hex").toString("base64") : s;
+  };
+  if (process.env.HRAG_DEBUG_CERT) console.log("certificate-error", url, _err, certificate.fingerprint, "pinned:", cfg.certFingerprint);
+  const pinned = toB64(cfg.certFingerprint);
+  const actual = toB64(certificate.fingerprint);
+  if (cfg.serverUrl && url.startsWith(cfg.serverUrl) && pinned && pinned === actual) {
     event.preventDefault();
     callback(true);
   } else {

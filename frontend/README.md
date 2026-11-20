@@ -48,4 +48,7 @@ npm run dist        # electron-builder -> frontend\release\HRAG Client Setup x.y
    installed in Windows' trust store no fingerprint is needed.
 4. Set `HRAG_CORS_ORIGINS` on the server if you stop using `*` (the packaged app's origin is `file://`).
 
-Not yet verified end to end: the Electron window and the installer build (see CLAUDE.md status).
+Verified (Electron 31, self-signed cert, uvicorn with --ssl-keyfile/--ssl-certfile): no pin and a wrong pin are
+blocked, the correct pin connects. Get the fingerprint with
+`openssl s_client -connect <server>:8000 </dev/null | openssl x509 -noout -fingerprint -sha256`
+(the app accepts hex with or without colons).
