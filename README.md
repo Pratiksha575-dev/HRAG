@@ -17,7 +17,7 @@ demo seed (5 branches x 7 departments), projects API, document ingestion (parse,
 3. In the project folder: `copy .env.example .env` and edit the password / secret.
 4. Create a virtualenv and install:
    ```
-   py -m venv .venv
+   py -3.12 -m venv .venv
    .venv\Scripts\activate
    pip install -r backend\requirements.txt
    ```
@@ -48,7 +48,8 @@ demo seed (5 branches x 7 departments), projects API, document ingestion (parse,
 nested markers can only raise the level). See `/docs` for projects and documents endpoints.
 
 ## Tests
-First `pip install -r backendequirements-dev.txt`.
+First `pip install -r backend
+equirements-dev.txt` (Python 3.12).
 Policy tests need nothing:
 ```
 cd backend

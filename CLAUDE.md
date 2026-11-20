@@ -41,7 +41,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
   is a one-time ONLINE step run on the user's machine.
 
 ## Environment
-- Windows 11, PowerShell, Python 3.13, venv at .venv in the repo root (add it to .gitignore if missing).
+- Windows 11, PowerShell, Python 3.12 (3.12.10; venv at .venv is built with it, do not use 3.13), venv at .venv in the repo root (add it to .gitignore if missing).
   Run backend commands from backend\.
 - Native PostgreSQL on localhost:5432. Real DB: hrag. Scratch test DB: hrag_test.
   Secrets are in .env (never commit or print it; .env.example shows the keys).
