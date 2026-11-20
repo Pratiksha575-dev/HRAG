@@ -48,8 +48,7 @@ demo seed (5 branches x 7 departments), projects API, document ingestion (parse,
 nested markers can only raise the level). See `/docs` for projects and documents endpoints.
 
 ## Tests
-First `pip install -r backend
-equirements-dev.txt` (Python 3.12).
+First `pip install -r backend\requirements-dev.txt` (Python 3.12).
 Policy tests need nothing:
 ```
 cd backend
