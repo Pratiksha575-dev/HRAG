@@ -55,49 +55,31 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (27 tests passing on Windows against real PostgreSQL)
+## What exists and is verified (62 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
 - Auth (argon2 + JWT), org admin API (branches, departments, users with role-scoped authority, deactivation,
   org tree), audit log, migration runner, CLI (init-db, create-hq, seed-demo = 5x7 org with Director/HOD/
-  2 employees per dept), schema db/001_core_schema.sql with provision_leaf().
-
-## Phase 2 is PARTIALLY done (written, chunking verified by hand, not yet covered by tests or wired into the API)
-Already in the repo: db/002_documents.sql, new settings in app/config.py (ollama_url, embed_model, chat_model,
-embedder "ollama"|"fake", max_upload_mb, chunk_chars), app/embeddings.py (OllamaEmbedder via /api/embed with
-nomic prefixes, FakeEmbedder for tests, to_bytes/from_bytes, ollama_status), app/parsing.py (txt/md/csv/log,
-pdf via pypdf, docx via python-docx), app/chunking.py (inline markers [[CONFIDENTIAL]]..[[/CONFIDENTIAL]],
-[[INTERNAL]], [[PUBLIC]], [[DEPT-ONLY]]; text is split into segments at every marker and chunked per segment
-so a chunk NEVER mixes labels; markers are stripped). requirements.txt/requirements-dev.txt already updated.
-Review these files first and fix anything wrong.
+  2 employees per dept, check-ollama), schema db/001_core_schema.sql with provision_leaf().
+- Phase 2 (DONE): db/002_documents.sql + db/003_document_max_level.sql; app/parsing.py (txt/md/csv/log/pdf/docx);
+  app/chunking.py (inline [[CONFIDENTIAL]]/[[INTERNAL]]/[[PUBLIC]]/[[DEPT-ONLY]] markers, per-segment chunking so a
+  chunk never mixes labels; markers nest as a stack and are fail-safe: inside an open marker the highest level
+  wins, so a nested marker can never downgrade); app/embeddings.py (OllamaEmbedder /api/embed with nomic prefixes,
+  FakeEmbedder for tests); app/ingest.py = THE ingestion service (parse -> chunk -> embed outside any txn -> one
+  txn: documents row + chunks in the dept's own leaf schema; 502 and nothing stored if the embedder fails; reuse
+  it for the Phase 5 seeder); routers/projects.py; routers/documents.py (POST/GET/GET one/DELETE; employees do
+  not see documents whose max_level is confidential; docs the caller may not see return 404).
+- Real Ollama verified on this machine (check-ollama): reachable, nomic-embed-text (768-dim) and llama3.1:8b
+  present, batch embeddings are semantically sensible. /api/chat has NOT yet been exercised (Phase 3).
+- Tests: tests/dbsetup.py is the shared bootstrap (sets HRAG_EMBEDDER=fake, wipes the *_test DB once per run;
+  each API test module must use its own branch/user names); test_policy, test_chunking (no DB), test_api,
+  test_documents_api. Run all: from backend\ `python -m unittest discover -s tests` with HRAG_TEST_DATABASE_URL set.
+- Known gaps: the Ollama /api/chat call and prompts do not exist yet; chunk embeddings are 768-dim for Ollama
+  and 256-dim for the fake embedder (a leaf must never mix the two; re-embed if the embed model changes).
 
 ## Remaining work, in order
-### Phase 2 (finish)
-1. routers/projects.py: POST /projects {name, owner_dept_id, external_id?, description?, participant_dept_ids?}
-   (HQ any; Director only own branch; HOD only own dept; 409 on duplicate name in dept). GET /projects scoped:
-   HQ all; Director = owner dept in branch OR participating dept in branch; HOD/employee = own dept or
-   participating.
-2. routers/documents.py: POST /documents (multipart: file, dept_id, project_id?, default_level, shareable,
-   doc_type?). Authority: HQ any; Director own branch; HOD/employee own dept. Clearance: employees may not
-   store confidential content (check the max level across default AND paragraph markers) -> 403. Project must
-   be owned by or include that dept. Allowed extensions per parsing.SUPPORTED else 415; empty text -> 422; size
-   limit from settings. Flow: parse -> make_chunks -> embed (batches, outside any DB transaction) -> then ONE
-   transaction: insert documents row + insert chunks into the dept's own schema. Validate rag_schema against
-   ^leaf_[0-9a-f]{32}$ and use psycopg.sql.Identifier. If the embedder fails return 502 and store nothing.
-   Store sha256, size, chunk_count; audit-log the upload. GET /documents?dept_id= (scoped; employees do not see
-   confidential docs), GET /documents/{id}, DELETE /documents/{id} (HOD/Director/HQ; removes chunks too).
-3. Register routers in main.py; add "check-ollama" to the CLI (prints reachability, whether the embed/chat
-   models exist, and embeds a sample string to print the vector dimension). The real Ollama path has never been
-   run: test it for real on this machine.
-4. Tests: refactor the DB bootstrap into tests/dbsetup.py shared by all API test modules (sets
-   HRAG_EMBEDDER=fake; use distinct branch/user names per module so modules sharing one DB do not collide).
-   Add test_chunking.py (no DB): marker parsing incl. nesting/unmatched/case-insensitive/dept-only, the
-   invariant that a secret string only appears in chunks labelled confidential, long-paragraph splitting,
-   parsers for txt/docx/pdf, FakeEmbedder similarity, to_bytes round-trip. Add test_documents_api.py: chunks land
-   only in the owning dept's schema, labels and shareable flags stored correctly, employee clearance 403,
-   cross-dept/branch upload 403, bad project, 415/422, 502 with a failing embedder and no document row left
-   behind, list scoping, delete removes chunks. Keep the whole suite green.
+### Phase 2: DONE (see above)
 
 ### Phase 3: query pipeline (the core feature)
 POST /chat. Steps: authenticate; effective_scopes(user) incl. active grants; for each readable leaf build a SQL

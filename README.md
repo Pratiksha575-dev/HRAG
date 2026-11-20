@@ -1,7 +1,7 @@
 # HRAG — Hierarchical, access-controlled RAG (offline)
 
-Status: **Phase 1 done** — architecture, DB schema, policy engine, auth, org/user admin API,
-demo seed (5 branches x 7 departments). See `docs/ARCHITECTURE.md`.
+Status: **Phases 1-2 done** — architecture, DB schema, policy engine, auth, org/user admin API,
+demo seed (5 branches x 7 departments), projects API, document ingestion (parse, label-aware chunking, Ollama embeddings, per-department storage). See `docs/ARCHITECTURE.md`.
 
 ## Layout
 - `docs/` architecture and decisions
@@ -32,10 +32,23 @@ demo seed (5 branches x 7 departments). See `docs/ARCHITECTURE.md`.
    per branch, one HOD and two employees per department. Usernames are listed in
    `data/processed/demo_users.csv` (e.g. `dir.south-asia`, `hod.south-asia.health`,
    `emp1.south-asia.health`).
-6. Run the API: `uvicorn app.main:app --host 0.0.0.0 --port 8000` then open
+6. Check Ollama (needs `ollama serve` running and the models pulled):
+   ```
+   python -m app.cli check-ollama
+   ```
+   It reports reachability, whether `nomic-embed-text` and `llama3.1:8b` exist (override with
+   `HRAG_EMBED_MODEL` / `HRAG_CHAT_MODEL`; use `llama3.2` on CPU-only servers) and embeds a sample string.
+7. Run the API: `uvicorn app.main:app --host 0.0.0.0 --port 8000` then open
    http://localhost:8000/docs
 
+## Uploading documents
+`POST /documents` (multipart: `file`, `dept_id`, optional `project_id`, `default_level`, `shareable`,
+`doc_type`). Supported: txt, md, csv, log, pdf, docx. Paragraphs can be labelled inline:
+`[[CONFIDENTIAL]]...[[/CONFIDENTIAL]]`, `[[INTERNAL]]`, `[[PUBLIC]]`, `[[DEPT-ONLY]]` (markers are stripped;
+nested markers can only raise the level). See `/docs` for projects and documents endpoints.
+
 ## Tests
+First `pip install -r backendequirements-dev.txt`.
 Policy tests need nothing:
 ```
 cd backend

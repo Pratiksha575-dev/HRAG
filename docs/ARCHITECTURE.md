@@ -54,7 +54,7 @@ project). Creating a department auto-provisions its schema (trigger → `provisi
 See `db/001_core_schema.sql`.
 
 ## 6. Pipelines
-**Ingestion** (dept user uploads): parse → chunk → user/auto labels (file-level default +
+**Ingestion** (`app/ingest.py`, shared by the API and the Phase 5 seeder; dept user uploads): parse → chunk → user/auto labels (file-level default +
 paragraph-level overrides, e.g. selecting text or a `[[CONFIDENTIAL]]…[[/CONFIDENTIAL]]`
 marker) → embed → insert into that leaf's schema → audit.
 
@@ -71,6 +71,12 @@ marker) → embed → insert into that leaf's schema → audit.
 **Revocation:** revoking a grant sets `revoked_at`; scopes are recomputed per request, so
 effect is immediate. Caches are keyed per user scope and never shared across users.
 
+Ingestion rules: HQ uploads anywhere, Director in own branch, HOD/employee in own dept; employees may not
+store confidential content (default level or any paragraph marker); the project must be owned by or include the
+dept. Label markers nest fail-safe (highest open level wins). Embedding happens before the DB transaction; the
+documents row and its chunks are written in one transaction, so an embedder failure (502) stores nothing.
+`documents.max_level` is the highest label inside the file; employees never see documents above internal.
+
 ## 7. Leakage controls
 Pre-filtered retrieval; second-line chunk check; per-user cache/memory only; prompt-injection
 hardening (documents are data, never instructions); shadow check returns only a boolean;
@@ -78,8 +84,8 @@ chat history stored per user; full audit trail; LLM never receives unauthorized 
 
 ## 8. Tech stack
 PostgreSQL (native; embeddings stored as bytea, ranked with numpy; pgvector optional later) · Ollama (local LLM; 3B model for CPU-only, 7–8B with a GPU) ·
-bge-small embeddings (384-dim, offline copy) · FastAPI · React+Vite+Tailwind in Electron ·
-Docker Compose on the server. Model choice to be validated on the actual hardware.
+nomic-embed-text embeddings via Ollama (768-dim) · FastAPI · React+Vite+Tailwind in Electron ·
+native Windows services on the server (Docker not used for now). Model choice to be validated on the actual hardware.
 
 ## 9. Dataset plan (World Bank)
 Branches ← 5 World Bank regions; departments ← 7 sectors; projects ← P-IDs (~5 per leaf);
@@ -90,7 +96,7 @@ ground-truth labels used by the leakage tests. Download is a one-time online ste
 ## 10. Roadmap
 0. Foundations: docs, schema, policy engine + tests ✅
 1. Backend core: auth, org admin APIs, DB layer, migrations, demo seed (27 tests) ✅
-2. Ingestion + embeddings + per-leaf indexing
+2. Ingestion + embeddings + per-leaf indexing ✅ (projects/documents API, 62 tests)
 3. Query pipeline: retrieval, generation (Ollama), guard, restricted flow
 4. Grants & access requests (API + audit)
 5. Dataset loader + label injection + seeding of 5×7 org
