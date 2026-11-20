@@ -78,6 +78,30 @@ def seed_demo(conn, password: str) -> dict:
     return created
 
 
+def check_ollama() -> int:
+    """Report Ollama reachability, model presence and the real embedding dimension."""
+    from .embeddings import EmbeddingError, OllamaEmbedder, ollama_status
+    s = get_settings()
+    st = ollama_status()
+    print(f"Ollama URL: {s.ollama_url}")
+    if not st["reachable"]:
+        print("Reachable: NO -", st["error"])
+        return 1
+    print("Reachable: yes")
+    print("Installed models:", ", ".join(st["models"]) or "(none)")
+    print(f"Embed model {s.embed_model!r}: {'present' if st['embed_model_present'] else 'MISSING'}")
+    print(f"Chat model  {s.chat_model!r}: {'present' if st['chat_model_present'] else 'MISSING'}")
+    ok = st["embed_model_present"] and st["chat_model_present"]
+    if st["embed_model_present"]:
+        try:
+            vec = OllamaEmbedder(s.ollama_url, s.embed_model).embed_documents(["Rural health clinics in Kenya."])[0]
+            print(f"Sample embedding OK: dimension={len(vec)}, norm={float((vec @ vec) ** 0.5):.3f}")
+        except EmbeddingError as e:
+            print("Sample embedding FAILED:", e)
+            ok = False
+    return 0 if ok else 1
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -87,7 +111,11 @@ def main(argv=None) -> None:
     h.add_argument("--password", required=True)
     d = sub.add_parser("seed-demo")
     d.add_argument("--password", required=True)
+    sub.add_parser("check-ollama")
     args = p.parse_args(argv)
+
+    if args.cmd == "check-ollama":
+        raise SystemExit(check_ollama())
 
     s = get_settings()
     db.init_pool(s.database_url)

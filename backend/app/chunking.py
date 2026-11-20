@@ -33,14 +33,25 @@ class ChunkDraft:
 
 
 def parse_segments(text: str, default_level: Level, default_shareable: bool = True) -> List[Segment]:
-    level, shareable = default_level, default_shareable
+    """Split into label-homogeneous segments.
+
+    Markers nest as a stack and are FAIL-SAFE: inside one or more open level markers the highest
+    open level wins (a nested [[PUBLIC]] cannot downgrade an enclosing [[CONFIDENTIAL]]); with none
+    open the document default applies, which a top-level marker may raise or lower. A closing marker
+    pops the most recent open marker of its kind; a stray closing marker is ignored. Closing an
+    inner marker restores the OUTER label. Unclosed
+    markers run to the end of the text. Any open [[DEPT-ONLY]] makes the segment non-shareable.
+    """
+    levels: List[Level] = []
+    deptonly = 0
     segs: List[Segment] = []
     pos = 0
 
     def emit(t: str) -> None:
         t = t.strip()
         if t:
-            segs.append(Segment(t, level, shareable))
+            segs.append(Segment(t, max(levels) if levels else default_level,
+                                default_shareable and deptonly == 0))
 
     for m in MARK.finditer(text):
         emit(text[pos:m.start()])
@@ -48,9 +59,14 @@ def parse_segments(text: str, default_level: Level, default_shareable: bool = Tr
         closing = bool(m.group(1))
         kind = re.sub(r"[-_ ]", "", m.group(2).lower())
         if kind == "deptonly":
-            shareable = default_shareable if closing else False
+            deptonly = max(0, deptonly - 1) if closing else deptonly + 1
+        elif not closing:
+            levels.append(_LEVELS[kind])
         else:
-            level = default_level if closing else _LEVELS[kind]
+            for i in range(len(levels) - 1, -1, -1):
+                if levels[i] is _LEVELS[kind]:
+                    del levels[i]
+                    break
     emit(text[pos:])
     return segs
 
