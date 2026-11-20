@@ -5,12 +5,10 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from psycopg import errors
 from pydantic import BaseModel, Field
 
-from .. import audit, db
+from .. import db, projects_service
 from ..deps import CurrentUser, get_current_user, require_roles
-from ..ingest import can_access_dept
 from ..policy import Role
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -40,33 +38,10 @@ def _with_participants(conn, rows):
 def create_project(body: ProjectIn,
                    user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
     try:
-        with db.connection() as conn:
-            owner = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s",
-                                 (body.owner_dept_id,)).fetchone()
-            if not owner:
-                raise HTTPException(404, "Owner department not found")
-            if not can_access_dept(user.row, owner):
-                raise HTTPException(403, "You cannot create projects for that department")
-            parts = sorted(set(body.participant_dept_ids) - {body.owner_dept_id})
-            if parts:
-                found = conn.execute("SELECT count(*) AS n FROM departments WHERE id = ANY(%s)",
-                                     (parts,)).fetchone()["n"]
-                if found != len(parts):
-                    raise HTTPException(404, "A participant department was not found")
-            row = conn.execute(
-                "INSERT INTO projects(external_id, name, owner_dept_id, description) "
-                "VALUES (%s,%s,%s,%s) RETURNING id, external_id, name, description, owner_dept_id, created_at",
-                (body.external_id, body.name, body.owner_dept_id, body.description),
-            ).fetchone()
-            for d in parts:
-                conn.execute("INSERT INTO project_departments(project_id, dept_id) VALUES (%s,%s)",
-                             (row["id"], d))
-            audit.log(conn, str(user.row["id"]), "project_create",
-                      {"project_id": str(row["id"]), "name": body.name,
-                       "owner_dept_id": str(body.owner_dept_id), "participants": [str(p) for p in parts]})
-            return {**row, "participant_dept_ids": parts}
-    except errors.UniqueViolation:
-        raise HTTPException(409, "A project with that name already exists in this department")
+        return projects_service.create_project(
+            user.row, body.name, body.owner_dept_id, body.external_id, body.description, body.participant_dept_ids)
+    except projects_service.ProjectError as e:
+        raise HTTPException(e.status, e.message)
 
 
 @router.get("")
