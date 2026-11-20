@@ -4,7 +4,7 @@ Provides a scratch PostgreSQL via either
   1. HRAG_TEST_DATABASE_URL (database name must end in "_test"; wiped once per test run), or
   2. the `pgserver` package (Linux/macOS throw-away server).
 Raises unittest.SkipTest if neither is available. Never touches any other database.
-Sets HRAG_EMBEDDER=fake so no Ollama is needed. All API modules share one DB, so each must use
+Sets HRAG_EMBEDDER=fake and HRAG_LLM=fake so no Ollama is needed. All API modules share one DB, so each must use
 its own branch / user names.
 """
 import os
@@ -52,4 +52,6 @@ if "HRAG_TESTDB_READY" not in os.environ:      # first import in this process do
     os.environ["HRAG_DATABASE_URL"] = _url
     os.environ["HRAG_ENV"] = "dev"
     os.environ["HRAG_EMBEDDER"] = "fake"
+    os.environ["HRAG_LLM"] = "fake"
+    os.environ["HRAG_MIN_SIMILARITY"] = "0.3"   # bag-of-words fake embedder scores lower than nomic
     os.environ["HRAG_TESTDB_READY"] = "1"

@@ -34,6 +34,12 @@ class Settings:
     embedder: str          # "ollama" | "fake" (tests)
     max_upload_mb: int
     chunk_chars: int
+    llm: str               # "ollama" | "fake" (tests)
+    num_ctx: int           # LLM context window passed to Ollama
+    llm_timeout: int
+    top_k: int             # chunks put into the prompt
+    min_similarity: float  # cosine gate for "relevant"
+    history_turns: int     # earlier user questions of the SAME session given to the model
 
 
 @lru_cache
@@ -60,4 +66,10 @@ def get_settings() -> Settings:
         embedder=os.environ.get("HRAG_EMBEDDER", "ollama"),
         max_upload_mb=int(os.environ.get("HRAG_MAX_UPLOAD_MB", "25")),
         chunk_chars=int(os.environ.get("HRAG_CHUNK_CHARS", "900")),
+        llm=os.environ.get("HRAG_LLM", "ollama"),
+        num_ctx=int(os.environ.get("HRAG_NUM_CTX", "4096")),
+        llm_timeout=int(os.environ.get("HRAG_LLM_TIMEOUT", "300")),
+        top_k=int(os.environ.get("HRAG_TOP_K", "6")),
+        min_similarity=float(os.environ.get("HRAG_MIN_SIMILARITY", "0.55")),
+        history_turns=int(os.environ.get("HRAG_HISTORY_TURNS", "3")),
     )
