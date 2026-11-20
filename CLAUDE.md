@@ -166,7 +166,7 @@ a browser against a scratch-DB API. Verified inside Electron 31 (via the debug p
 leaks into the page (sandbox + contextIsolation), config persists, file:// origin can call the API, login works,
 and HTTPS certificate pinning against a self-signed uvicorn cert (no pin / wrong pin blocked, correct pin OK; Electron
 reports fingerprints as sha256/base64, main.cjs converts the user's hex). Pitfall: electron-builder reinstalls
-runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `npm run dist` builds frontendeleaseHRAG Client Setup 0.1.0.exe (78 MB, unsigned, default icon); the packaged app launches. NOT done: automated UI tests, installing the .exe on a clean PC.
+runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `npm run dist` builds frontendelease\HRAG Client Setup 0.1.0.exe (78 MB, unsigned, default icon); the packaged app launches. NOT done: automated UI tests, installing the .exe on a clean PC.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from the Phase 5 ground truth: adversarial queries (cross-branch probes, role
