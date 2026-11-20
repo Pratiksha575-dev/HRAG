@@ -40,8 +40,8 @@ export default function Chat({ me }: { me: api.Me }) {
   const open = async (id: string) => {
     setErr(null); setNote(null); setSid(id);
     try {
-      const rows = await api.get<{ id: string; role: "user" | "assistant"; content: string; status?: string; citations: api.Citation[] }[]>(`/chat/sessions/${id}`);
-      setMsgs(rows.map(r => ({ role: r.role, text: r.content, status: r.status, citations: r.citations, messageId: r.id })));
+      const rows = await api.get<{ id: string; role: "user" | "assistant"; content: string; status?: string; citations: api.Citation[]; restricted_depts?: string[] }[]>(`/chat/sessions/${id}`);
+      setMsgs(rows.map(r => ({ role: r.role, text: r.content, status: r.status, citations: r.citations, messageId: r.id, restricted: r.restricted_depts })));
     } catch (e) { setErr(errMsg(e)); }
   };
   const fresh = () => { setSid(null); setMsgs([]); setErr(null); setNote(null); };
@@ -163,6 +163,15 @@ function Bubble({ m, me, onRequest, onOpen }: { m: Msg; me: api.Me; onRequest: (
             ) : <p className="whitespace-pre-wrap">{m.text}{m.streaming && <span className="ml-0.5 inline-block h-4 w-[2px] animate-blink bg-brand-500 align-middle" />}</p>}
             {m.streaming && m.text && m.stage === "verifying" && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500"><Icon name="shield" className="h-3 w-3" /> {STAGES.verifying}</p>}
             {m.status === "no_match" && <p className="mt-1 text-xs text-slate-500">Tip: try rephrasing, or naming the project or topic.</p>}
+          </div>)}
+        {!restricted && !!m.restricted?.length && m.messageId && (
+          <div className="mt-2.5 rounded-xl border border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50 p-3">
+            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white"><Icon name="lock" className="h-3 w-3" /> MORE INFORMATION IS RESTRICTED</div>
+            <p className="text-[13px] text-slate-700">There is information relevant to your question that you do not have access to. I can't share it, but you can ask the owners for access.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {m.restricted.map(d => <span key={d} className="rounded-md bg-surface px-2 py-0.5 text-xs text-slate-600 ring-1 ring-rose-200">{d}</span>)}
+              <Button className="ml-auto !py-1" onClick={() => onRequest(m.messageId!)}><Icon name="send" /> Request access</Button>
+            </div>
           </div>)}
         {!!m.citations?.length && (
           <div className="mt-2.5">

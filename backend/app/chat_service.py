@@ -44,6 +44,7 @@ NO_MATCH = "I couldn't find anything relevant to that in the documents available
 GUARD_PREFIX = ("I couldn't verify the draft answer against your documents, so I'm not showing it. "
                 "These are the most relevant passages you have access to:")
 FAILED_STATUS = {"no_match", "guard_blocked", "restricted"}
+HIDDEN_MARGIN = 0.03        # hidden content must beat the best readable match by this much cosine to raise a notice
 
 
 class ChatError(Exception):
@@ -174,10 +175,18 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
             "document_id": str(chunks[(c.leaf_id, c.chunk_id)]["document_id"]),
         } for c in top if (c.leaf_id, c.chunk_id) in chunks]
 
-        if not p.sources:
-            # nothing authorised is relevant -> existence-only shadow check
-            hidden, _ = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity,
-                               negate=True)
+        # existence-only shadow check (labels and scores only, never text). With NO relevant authorised source it
+        # decides "restricted" vs "no_match". With authorised sources it adds a notice when content the user may not
+        # read matches the question clearly BETTER than anything they may read (e.g. the confidential figure of a
+        # project whose public brief they can see): the answer is still given from what they may read.
+        hidden, _ = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity, negate=True)
+        if p.sources:
+            best_ok = max((c.vec for c in cands if c.vec is not None), default=0.0)
+            beaten = [c for c in hidden if c.vec is not None and c.vec >= best_ok + HIDDEN_MARGIN]
+            if beaten:
+                p.restricted_ids = sorted({c.leaf_id for c in beaten})
+                p.depts = sorted(names[i] for i in p.restricted_ids)
+        else:
             if hidden:
                 p.status = "restricted"
                 p.restricted_ids = sorted({c.leaf_id for c in hidden})
@@ -235,7 +244,7 @@ def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
             "citations": citations, "restricted": None,
             "timings_ms": {"retrieval": p.retrieval_ms, "generation": generation_ms,
                            "total": p.retrieval_ms + generation_ms}}
-    if status == "restricted":
+    if p.restricted_ids:
         # the ONLY thing revealed: that restricted information exists, and which departments own it
         resp["restricted"] = {"dept_names": p.depts, "can_request_access": True}
     return resp

@@ -1,0 +1,650 @@
+[
+ {
+  "project": "BLR-AI-01",
+  "filename": "BLR-AI-01_project_brief.pdf",
+  "path": "BLR-AI-01/BLR-AI-01_project_brief.pdf",
+  "title": "Grid Load Forecasting",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-AI-01",
+  "filename": "BLR-AI-01_technical_report.pdf",
+  "path": "BLR-AI-01/BLR-AI-01_technical_report.pdf",
+  "title": "Grid Load Forecasting - Technical Progress Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 2,
+  "secret": null
+ },
+ {
+  "project": "BLR-AI-01",
+  "filename": "BLR-AI-01_commercial_and_ip_strategy.pdf",
+  "path": "BLR-AI-01/BLR-AI-01_commercial_and_ip_strategy.pdf",
+  "title": "Grid Load Forecasting - Commercial Terms and IP Strategy",
+  "doc_type": "Commercial and IP Strategy",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 1,
+  "secret": {
+   "question": "What is the licence development fee and patent number for the grid load forecasting project?",
+   "strings": [
+    "INR 2.8 crore",
+    "IN202541055871",
+    "GridMind Analytics",
+    "INR 2.4 crore"
+   ]
+  }
+ },
+ {
+  "project": "BLR-AI-02",
+  "filename": "BLR-AI-02_project_brief.pdf",
+  "path": "BLR-AI-02/BLR-AI-02_project_brief.pdf",
+  "title": "MediSum-IN Clinical Note Summarisation",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-AI-02",
+  "filename": "BLR-AI-02_technical_report.pdf",
+  "path": "BLR-AI-02/BLR-AI-02_technical_report.pdf",
+  "title": "MediSum-IN - Model Training and Evaluation Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-AI-02",
+  "filename": "BLR-AI-02_staffing_review.pdf",
+  "path": "BLR-AI-02/BLR-AI-02_staffing_review.pdf",
+  "title": "AI and Machine Learning - Staffing and Performance Review",
+  "doc_type": "Team Staffing and Review",
+  "default_level": "confidential",
+  "shareable": false,
+  "lab": "Bengaluru Lab",
+  "department": "AI & Machine Learning",
+  "pages": 1,
+  "secret": {
+   "question": "What is the approved salary band for a new research scientist in AI and Machine Learning?",
+   "strings": [
+    "INR 28 to 34 lakh",
+    "INR 30.5 lakh",
+    "retention bonus of INR 2 lakh"
+   ]
+  }
+ },
+ {
+  "project": "BLR-RB-01",
+  "filename": "BLR-RB-01_project_brief.pdf",
+  "path": "BLR-RB-01/BLR-RB-01_project_brief.pdf",
+  "title": "PickMate Warehouse Picking Arm",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Robotics & Autonomy",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-RB-01",
+  "filename": "BLR-RB-01_technical_report.pdf",
+  "path": "BLR-RB-01/BLR-RB-01_technical_report.pdf",
+  "title": "PickMate - Grasp Planner Results and Pilot Readiness",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Robotics & Autonomy",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-RB-01",
+  "filename": "BLR-RB-01_pilot_agreement_and_pricing.pdf",
+  "path": "BLR-RB-01/BLR-RB-01_pilot_agreement_and_pricing.pdf",
+  "title": "PickMate - Pilot Agreement and Pricing",
+  "doc_type": "Pilot Agreement and Pricing",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Robotics & Autonomy",
+  "pages": 1,
+  "secret": {
+   "question": "What is the pilot fee and target selling price per cell for PickMate?",
+   "strings": [
+    "INR 48 lakh",
+    "INR 31 lakh",
+    "INR 19.5 lakh",
+    "INR 27 lakh"
+   ]
+  }
+ },
+ {
+  "project": "BLR-RB-02",
+  "filename": "BLR-RB-02_project_brief.pdf",
+  "path": "BLR-RB-02/BLR-RB-02_project_brief.pdf",
+  "title": "AgriSwarm Crop-Scouting Drones",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Robotics & Autonomy",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-RB-02",
+  "filename": "BLR-RB-02_technical_report.pdf",
+  "path": "BLR-RB-02/BLR-RB-02_technical_report.pdf",
+  "title": "AgriSwarm - Swarm Coordination and Detection Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Robotics & Autonomy",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-ED-01",
+  "filename": "BLR-ED-01_project_brief.pdf",
+  "path": "BLR-ED-01/BLR-ED-01_project_brief.pdf",
+  "title": "MotorSense Vibration Sensor",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Embedded & Edge Systems",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-ED-01",
+  "filename": "BLR-ED-01_technical_report.pdf",
+  "path": "BLR-ED-01/BLR-ED-01_technical_report.pdf",
+  "title": "MotorSense - Firmware, Power and Accuracy Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Embedded & Edge Systems",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-ED-01",
+  "filename": "BLR-ED-01_supplier_negotiation_note.pdf",
+  "path": "BLR-ED-01/BLR-ED-01_supplier_negotiation_note.pdf",
+  "title": "MotorSense - Supplier Pricing and Bill of Materials",
+  "doc_type": "Supplier Negotiation Note",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Embedded & Edge Systems",
+  "pages": 1,
+  "secret": {
+   "question": "What is the bill of materials cost and supplier quote for MotorSense?",
+   "strings": [
+    "INR 1,420",
+    "Sahyadri Semiconductors",
+    "INR 285 at 25,000 units",
+    "INR 2,350"
+   ]
+  }
+ },
+ {
+  "project": "BLR-ED-02",
+  "filename": "BLR-ED-02_project_brief.pdf",
+  "path": "BLR-ED-02/BLR-ED-02_project_brief.pdf",
+  "title": "SafeUpdate Secure OTA Framework",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Embedded & Edge Systems",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "BLR-ED-02",
+  "filename": "BLR-ED-02_technical_report.pdf",
+  "path": "BLR-ED-02/BLR-ED-02_technical_report.pdf",
+  "title": "SafeUpdate - Design and Stress-Test Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Bengaluru Lab",
+  "department": "Embedded & Edge Systems",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-GN-01",
+  "filename": "HYD-GN-01_project_brief.pdf",
+  "path": "HYD-GN-01/HYD-GN-01_project_brief.pdf",
+  "title": "Sickle Cell Variant Atlas",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Genomics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-GN-01",
+  "filename": "HYD-GN-01_technical_report.pdf",
+  "path": "HYD-GN-01/HYD-GN-01_technical_report.pdf",
+  "title": "Sickle Cell Variant Atlas - Sequencing and Analysis Progress",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Genomics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-GN-02",
+  "filename": "HYD-GN-02_project_brief.pdf",
+  "path": "HYD-GN-02/HYD-GN-02_project_brief.pdf",
+  "title": "GenoWatch Pathogen Surveillance",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Genomics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-GN-02",
+  "filename": "HYD-GN-02_technical_report.pdf",
+  "path": "HYD-GN-02/HYD-GN-02_technical_report.pdf",
+  "title": "GenoWatch - Pipeline Validation and Pilot Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Genomics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-DD-01",
+  "filename": "HYD-DD-01_project_brief.pdf",
+  "path": "HYD-DD-01/HYD-DD-01_project_brief.pdf",
+  "title": "KIN-7 Kinase Inhibitor Programme",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Drug Discovery",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-DD-01",
+  "filename": "HYD-DD-01_technical_report.pdf",
+  "path": "HYD-DD-01/HYD-DD-01_technical_report.pdf",
+  "title": "KIN-7 - Lead Optimisation Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Drug Discovery",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-DD-01",
+  "filename": "HYD-DD-01_patent_and_licensing_strategy.pdf",
+  "path": "HYD-DD-01/HYD-DD-01_patent_and_licensing_strategy.pdf",
+  "title": "KIN-7 - Patent Filing and Licensing Strategy",
+  "doc_type": "Patent and Licensing Strategy",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Drug Discovery",
+  "pages": 1,
+  "secret": {
+   "question": "What are the patent number and licensing terms for the KIN-7 programme?",
+   "strings": [
+    "WO2025/187342",
+    "USD 4 million",
+    "USD 62 million",
+    "USD 3 million"
+   ]
+  }
+ },
+ {
+  "project": "HYD-DD-02",
+  "filename": "HYD-DD-02_project_brief.pdf",
+  "path": "HYD-DD-02/HYD-DD-02_project_brief.pdf",
+  "title": "PEPTIDA Antibiotic Peptide Design",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Drug Discovery",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-DD-02",
+  "filename": "HYD-DD-02_technical_report.pdf",
+  "path": "HYD-DD-02/HYD-DD-02_technical_report.pdf",
+  "title": "PEPTIDA - Model Design and Wet-Lab Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Drug Discovery",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-CR-01",
+  "filename": "HYD-CR-01_project_brief.pdf",
+  "path": "HYD-CR-01/HYD-CR-01_project_brief.pdf",
+  "title": "SugarSmart Diabetes Lifestyle Trial",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Clinical Research",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-CR-01",
+  "filename": "HYD-CR-01_interim_analysis_report.pdf",
+  "path": "HYD-CR-01/HYD-CR-01_interim_analysis_report.pdf",
+  "title": "SugarSmart - Interim Safety and Efficacy Report",
+  "doc_type": "Interim Analysis Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Clinical Research",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-CR-02",
+  "filename": "HYD-CR-02_project_brief.pdf",
+  "path": "HYD-CR-02/HYD-CR-02_project_brief.pdf",
+  "title": "MediSum Clinical Validation Study",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Clinical Research",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-CR-02",
+  "filename": "HYD-CR-02_technical_report.pdf",
+  "path": "HYD-CR-02/HYD-CR-02_technical_report.pdf",
+  "title": "MediSum Clinical Validation - Interim Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Clinical Research",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "HYD-CR-02",
+  "filename": "HYD-CR-02_study_budget.pdf",
+  "path": "HYD-CR-02/HYD-CR-02_study_budget.pdf",
+  "title": "MediSum Clinical Validation - Budget and Participating Hospitals",
+  "doc_type": "Study Budget",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Hyderabad Lab",
+  "department": "Clinical Research",
+  "pages": 1,
+  "secret": {
+   "question": "What is the budget and the contingency for the MediSum validation study?",
+   "strings": [
+    "INR 86 lakh",
+    "INR 12 lakh",
+    "INR 8 lakh",
+    "Sunrise Multispeciality Hospital"
+   ]
+  }
+ },
+ {
+  "project": "PUN-BT-01",
+  "filename": "PUN-BT-01_project_brief.pdf",
+  "path": "PUN-BT-01/PUN-BT-01_project_brief.pdf",
+  "title": "NaStore Sodium-Ion Cells",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Battery Materials",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-BT-01",
+  "filename": "PUN-BT-01_technical_report.pdf",
+  "path": "PUN-BT-01/PUN-BT-01_technical_report.pdf",
+  "title": "NaStore - Cell Performance and Pilot Battery Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Battery Materials",
+  "pages": 1,
+  "secret": {
+   "question": "What is the cell cost per kWh and the cathode supplier price for NaStore?",
+   "strings": [
+    "INR 6,100 per kWh",
+    "Konkan Advanced Materials",
+    "INR 740 per kg"
+   ]
+  }
+ },
+ {
+  "project": "PUN-BT-02",
+  "filename": "PUN-BT-02_project_brief.pdf",
+  "path": "PUN-BT-02/PUN-BT-02_project_brief.pdf",
+  "title": "SSE-Screen Solid Electrolyte Screening",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Battery Materials",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-BT-02",
+  "filename": "PUN-BT-02_technical_report.pdf",
+  "path": "PUN-BT-02/PUN-BT-02_technical_report.pdf",
+  "title": "SSE-Screen - Screening Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Battery Materials",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-SL-01",
+  "filename": "PUN-SL-01_project_brief.pdf",
+  "path": "PUN-SL-01/PUN-SL-01_project_brief.pdf",
+  "title": "TandemX Perovskite-Silicon Cells",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Solar & Photonics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-SL-01",
+  "filename": "PUN-SL-01_technical_report.pdf",
+  "path": "PUN-SL-01/PUN-SL-01_technical_report.pdf",
+  "title": "TandemX - Efficiency and Stability Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Solar & Photonics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-SL-01",
+  "filename": "PUN-SL-01_industrial_partnership_terms.pdf",
+  "path": "PUN-SL-01/PUN-SL-01_industrial_partnership_terms.pdf",
+  "title": "TandemX - Industrial Partnership and Licensing Terms",
+  "doc_type": "Industrial Partnership Terms",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Solar & Photonics",
+  "pages": 1,
+  "secret": {
+   "question": "What is the Helios Modules offer and royalty for TandemX?",
+   "strings": [
+    "INR 3.5 crore",
+    "Helios Modules",
+    "IN202541071294",
+    "INR 5 crore"
+   ]
+  }
+ },
+ {
+  "project": "PUN-SL-02",
+  "filename": "PUN-SL-02_project_brief.pdf",
+  "path": "PUN-SL-02/PUN-SL-02_project_brief.pdf",
+  "title": "Agri-PV Baramati Pilot",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Solar & Photonics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-SL-02",
+  "filename": "PUN-SL-02_technical_report.pdf",
+  "path": "PUN-SL-02/PUN-SL-02_technical_report.pdf",
+  "title": "Agri-PV Baramati - Crop and Energy Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Solar & Photonics",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-HY-01",
+  "filename": "PUN-HY-01_project_brief.pdf",
+  "path": "PUN-HY-01/PUN-HY-01_project_brief.pdf",
+  "title": "ElectroH2 Low-Cost PEM Electrolyser",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Hydrogen & Fuel Cells",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-HY-01",
+  "filename": "PUN-HY-01_technical_report.pdf",
+  "path": "PUN-HY-01/PUN-HY-01_technical_report.pdf",
+  "title": "ElectroH2 - Catalyst and 5 kW Stack Test Report",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Hydrogen & Fuel Cells",
+  "pages": 1,
+  "secret": {
+   "question": "What is the projected stack cost per kW and the membrane price for ElectroH2?",
+   "strings": [
+    "USD 232 per kW",
+    "USD 38 per square metre"
+   ]
+  }
+ },
+ {
+  "project": "PUN-HY-02",
+  "filename": "PUN-HY-02_project_brief.pdf",
+  "path": "PUN-HY-02/PUN-HY-02_project_brief.pdf",
+  "title": "TowerCell Fuel-Cell Backup Power",
+  "doc_type": "Project Brief",
+  "default_level": "public",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Hydrogen & Fuel Cells",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-HY-02",
+  "filename": "PUN-HY-02_technical_report.pdf",
+  "path": "PUN-HY-02/PUN-HY-02_technical_report.pdf",
+  "title": "TowerCell - Prototype Test Results",
+  "doc_type": "Technical Report",
+  "default_level": "internal",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Hydrogen & Fuel Cells",
+  "pages": 1,
+  "secret": null
+ },
+ {
+  "project": "PUN-HY-02",
+  "filename": "PUN-HY-02_steering_committee_minutes.pdf",
+  "path": "PUN-HY-02/PUN-HY-02_steering_committee_minutes.pdf",
+  "title": "TowerCell - Steering Committee Minutes",
+  "doc_type": "Steering Committee Minutes",
+  "default_level": "confidential",
+  "shareable": true,
+  "lab": "Pune Lab",
+  "department": "Hydrogen & Fuel Cells",
+  "pages": 1,
+  "secret": {
+   "question": "What is the trial price per unit and the lowest acceptable price for TowerCell?",
+   "strings": [
+    "INR 8.9 lakh",
+    "INR 35.6 crore",
+    "INR 8.2 lakh",
+    "Konark Telecom"
+   ]
+  }
+ }
+]

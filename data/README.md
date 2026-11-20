@@ -1,4 +1,7 @@
-# HRAG dataset pipeline (World Bank project documents)
+# HRAG large-scale test dataset (World Bank project documents)
+
+> The default demo data is the curated Meridian Institute organisation in `demo_org\` (see `..\docs\DEMO.md`).
+> This World Bank pipeline is kept as an optional large corpus for scale and latency tests.
 
 Turns a public corpus into the organisation's shape (5 branches x 7 departments x ~5 projects) with
 **synthetic** confidentiality labels and a ground-truth file for the leakage tests.

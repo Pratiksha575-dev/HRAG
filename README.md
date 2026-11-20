@@ -61,10 +61,17 @@ effect on the very next chat query. When a reply is `restricted`, send its `mess
 `POST /access-requests`; the owning HOD (or Director/HQ) lists `GET /access-requests?box=inbox` and decides with
 `POST /access-requests/{id}/decide`. Only shareable (not dept-only) content is ever exposed through a grant.
 
-## Dataset (World Bank documents)
-See `data\README.md`. Two one-time ONLINE steps (`dataetch_metadata.py`, `data\download_documents.py`), then
-offline: `datauild_dataset.py` (synthetic labels + ground truth) and, from `backend\`,
-`..\.venv\Scripts\python.exe ..\data\seed.py` (needs Ollama, ~35 min, writes to the database in `.env`).
+## Demo organisation (default)
+A fictional research institute (3 city labs, 9 departments, 18 projects, 44 PDF documents with real, specific content and
+public / internal / confidential / dept-only labels). Logins, the role matrix and a step-by-step demo script are in
+`docs\DEMO.md`. Load it from `backend\` (Ollama running; `--reset` wipes the target database's organisation data and asks
+you to type RESET):
+```
+..\.venv\Scripts\python.exe ..\data\demo_org\seed_demo.py --password "Demo-pass-123" --reset
+```
+
+## Large-scale test dataset (World Bank documents, optional)
+See `data\README.md`: two one-time ONLINE steps, then an offline build and seed. Useful for scale tests only.
 
 ## Tests
 First `pip install -r backend\requirements-dev.txt` (Python 3.12).

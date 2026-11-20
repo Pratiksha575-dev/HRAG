@@ -15,7 +15,7 @@ it, the bot must say it is RESTRICTED (and offer an access request) without reve
 Sharing across departments/branches is by revocable "grants" defined by the owning department.
 
 ## Locked decisions
-- Scale: 5 branches x 7 departments = 35 isolated leaf RAGs, ~5 projects per leaf. Branches/departments must
+- Scale: demo = 3 labs x 3 departments (see Dataset); the design supports 35+ isolated leaf RAGs. Branches/departments must
   be addable at runtime (creating a department auto-provisions its schema via a DB trigger).
 - Roles: employee, hod, director (branch), hq (employee level can be raised to confidential per user by an admin). HQ is ONE role and sees everything. Director sees everything in
   their branch (no secrets from the management chain). HOD sees everything in own dept. Employee sees own
@@ -33,12 +33,14 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - No Docker for now (docker-compose.yml exists but is unused). Native PostgreSQL, NO extensions (no pgvector):
   embeddings are stored as float32 bytea in each leaf schema and ranked with numpy; full-text search uses a
   tsvector column.
-- Dataset: World Bank project documents (Hugging Face "lukesjordan/worldbank-project-documents", ~402 MB
-  jsonl.gz, indexed by project ID) supplemented via the World Bank Documents & Reports API.
-  Mapping: 5 World Bank regions -> branches, 7 sectors -> departments, project IDs -> projects.
-  Public data has no real confidentiality labels, so a script must inject synthetic labels and save ground
-  truth for leakage tests. The loader must be pluggable (NASA NTRS could be swapped in later). The download
-  is a one-time ONLINE step run on the user's machine.
+- Dataset (DEMO, decided with the user in Nov 2026): a curated, FICTIONAL research organisation, "Meridian Institute for
+  Applied Research": 3 labs in different cities (Bengaluru, Hyderabad, Pune) = branches, 3 departments per lab = 9 leaf RAGs,
+  2 projects per department = 18 projects (several span labs), 44 PDF documents of real, specific content (results tables,
+  budgets, patent numbers, trial data) with public / internal / confidential / dept-only labels and 2 documents carrying
+  inline paragraph labels. Code and docs: data/demo_org/, data/demo_files/ (PDFs + manifest.json = ground truth for the
+  leakage tests), docs/DEMO.md (logins and demo script). The earlier World Bank pipeline (data/*.py, loaders/) is kept as
+  an optional large-scale test corpus, no longer the default; scale 5 branches x 7 departments is no longer a target
+  (branches and departments are still addable at runtime). The loader must stay pluggable.
 
 ## Environment
 - Windows 11, PowerShell, Python 3.12 (3.12.10; venv at .venv is built with it, do not use 3.13), venv at .venv in the repo root (add it to .gitignore if missing).
@@ -55,7 +57,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (160 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (178 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -187,11 +189,30 @@ runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `n
 - Theme: indigo-tinted slate scale + `surface` token as CSS variables (index.css), tinted gradient page background,
   glass cards with accent bar, coloured stat tiles, gradient titles, and a light/dark toggle (localStorage `hrag.theme`);
   always-dark panels use the `.on-dark` class so their text stays readable in dark mode.
-- 160 tests passing (new: tests/test_viewer_stream_api.py, 12 tests). The installer must be rebuilt (`npm run dist`) to
+- 178 tests passing (new: tests/test_viewer_stream_api.py, 12 tests). The installer must be rebuilt (`npm run dist`) to
   include the new UI.
 
+### Demo organisation and answer-quality work (Nov 2026) - DONE
+- data/demo_org/: org.py (people, 18 projects, sharing grants), content_blr/hyd/pun.py (the documents), pdfgen.py (fpdf2 PDFs),
+  build_demo.py (renders PDFs + manifest.json), seed_demo.py (seeds through projects_service + ingest_document as each HOD;
+  `--reset` wipes all organisation data in the target DB after typing RESET; demo accounts get the --password). Run
+  `python ..\data\demo_org\seed_demo.py --password ... [--reset]` from backend\ (about 20-60 s with Ollama). The
+  assistant never seeds or resets the real `hrag` DB: the user runs it.
+- app/parsing.py: PDFs are now read in pypdf LAYOUT mode: paragraph breaks and table rows survive (cells joined with " | "),
+  wrapped lines re-joined, "Page n/m" footers dropped.
+- Restricted notice on partially answerable questions (this closes the "design nuance" noted under Phase 3): the shadow
+  check now also runs when readable sources exist; if hidden content matches with a cosine at least HIDDEN_MARGIN (0.03)
+  higher than the best readable chunk, the reply is still answered from readable sources and carries `restricted`
+  {dept_names, can_request_access} so the client shows a "more information is restricted" card with Request access.
+  Only department display names are revealed (rule 4). GET /chat/sessions/{id} returns `restricted_depts` (names).
+- guard.strip_markup removes echoed `<source>` markup that small models sometimes copy into answers.
+- Real-Ollama check on a scratch DB (nomic-embed-text + llama3.2, 44 PDFs / 98 chunks): factual questions answered
+  correctly with the right sources (e.g. MAPE 3.1 vs 4.8 percent; INR 2.8 crore for the owning HOD), ~15-20 s each.
+- 178 tests (new: tests/test_demo_org.py: PDF quality, label correctness, planted-secret uniqueness, and a leak matrix of
+  every demo user against every planted secret; guard markup test).
+
 ### Phase 7: evaluation and packaging
-Leakage evaluation suite built from the Phase 5 ground truth: adversarial queries (cross-branch probes, role
+Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role
 escalation, prompt injection, multi-turn scope widening); leak rate must be 0. Utility checks for authorized
 users, latency on the CPU-only machine vs the GPU machine. Server install/run docs (uvicorn as a Windows
 service, e.g. NSSM), offline bundle of models, and a one-command setup script.

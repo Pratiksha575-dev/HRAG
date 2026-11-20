@@ -14,6 +14,16 @@ NUMBER = re.compile(r"(?<![\w.])[$€£]?\d[\d,]*(?:\.\d+)?%?")
 IDENT = re.compile(r"\b[A-Za-z]{1,3}\d{5,}\b")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 URL = re.compile(r"https?://[^\s)\]>\"']+")
+SOURCE_TAG = re.compile(r"</?source[^>]*>", re.I)
+ECHO_LINE = re.compile(r"^[ \t]*\[\d+\][ \t]*<source[^>]*>.*?</source>[ \t]*$", re.I | re.M)
+BLANKS = re.compile(r"\n{3,}")
+
+
+def strip_markup(text: str) -> str:
+    """Small models sometimes echo the prompt's <source> markup; it is never part of a real answer."""
+    text = ECHO_LINE.sub("", text)
+    text = SOURCE_TAG.sub("", text)
+    return BLANKS.sub("\n\n", text).strip()
 
 
 @dataclass
@@ -33,6 +43,7 @@ def _numbers(text: str) -> set:
 
 def check_answer(answer: str, source_text: str, n_sources: int) -> GuardResult:
     reasons: List[str] = []
+    answer = strip_markup(answer)
 
     def bad_cite(m: "re.Match") -> str:
         n = int(m.group(1))

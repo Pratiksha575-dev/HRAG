@@ -69,9 +69,15 @@ def get_session(session_id: UUID, user: CurrentUser = Depends(get_current_user))
         rows = conn.execute("SELECT id, role, content, meta, created_at FROM chat_messages "
                             "WHERE session_id = %s ORDER BY created_at, role DESC", (session_id,)).fetchall()
     out = []
+    with db.connection() as conn:
+        names = {str(d["id"]): d["display"] for d in conn.execute(
+            "SELECT d.id, b.name || ' / ' || d.name AS display FROM departments d "
+            "JOIN branches b ON b.id = d.branch_id").fetchall()}
     for r in rows:
         meta = r.pop("meta") or {}
         r["status"] = meta.get("status")
+        # department DISPLAY NAMES only (never ids): the same thing the live answer showed
+        r["restricted_depts"] = sorted(names[i] for i in meta.get("restricted_dept_ids", []) if i in names)
         r["citations"] = meta.get("citations", [])      # server-side restricted ids are never sent
         out.append(r)
     return out

@@ -60,5 +60,17 @@ class RetrievalHelperTests(unittest.TestCase):
         self.assertNotIn("p1", clause)           # data only ever travels as parameters
 
 
+class StripMarkupTests(unittest.TestCase):
+    def test_echoed_source_markup_is_removed(self):
+        from app.guard import check_answer, strip_markup
+        raw = ('It lasts more than 3 years. [1]\n\n'
+               '[1] <source id="1" document="a.pdf">Target battery life: 3 years or more.</source>')
+        self.assertEqual(strip_markup(raw), "It lasts more than 3 years. [1]")
+        g = check_answer(raw, "Target battery life: 3 years or more.", 1)
+        self.assertTrue(g.ok)
+        self.assertNotIn("<source", g.answer)
+        self.assertEqual(strip_markup("a <source id='2'>b</source> c"), "a b c")
+
+
 if __name__ == "__main__":
     unittest.main()
