@@ -47,7 +47,7 @@ It runs entirely on your own computers, with **no internet needed after setup**:
 | `data/demo_files/` | The 44 generated demo PDFs and `manifest.json` (labels and planted secrets) |
 | `data/*.py`, `data/loaders/` | Optional large World Bank dataset pipeline (for scale tests) |
 | `scripts/` | Offline bundle maker and the offline setup script |
-| `docs/` | `ARCHITECTURE.md`, `DEMO.md`, `DEMO_TESTS.md` |
+| `docs/` | `HRAG_Overview.pdf` (2-page summary with a picture), `ARCHITECTURE.md` (+ Word copy), `DEMO.md`, `DEMO_TESTS.md` |
 | `start_backend.bat`, `start_frontend.bat` | One-click start scripts |
 
 ## Requirements
