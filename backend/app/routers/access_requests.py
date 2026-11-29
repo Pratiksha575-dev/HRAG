@@ -67,7 +67,9 @@ def create_requests(body: RequestIn, user: CurrentUser = Depends(get_current_use
             raise HTTPException(404, "Chat message not found")
         meta = msg["meta"] or {}
         dept_ids = meta.get("restricted_dept_ids") or []
-        if meta.get("status") != "restricted" or not dept_ids:
+        # restricted_dept_ids is only ever set by the server for a RESTRICTED reply or an answered reply that carries
+        # the "more information is restricted" notice, so it is the one thing to check
+        if not dept_ids:
             raise HTTPException(400, "That reply was not a restricted one, so there is nothing to request")
         q = conn.execute(
             "SELECT content FROM chat_messages WHERE session_id = %s AND role = 'user' AND created_at <= %s "

@@ -213,6 +213,23 @@ class DemoSeedTests(unittest.TestCase):
         r = self.ask(org.username("Tanvi Desai"), "How long does the MotorSense sensor battery last?")
         self.assertIsNone(r["restricted"])
 
+    def test_request_access_works_from_an_answered_reply_that_carries_the_notice(self):
+        """Regression: the Request access button on an ANSWERED reply with the restricted notice returned 400."""
+        with db.connection() as conn:
+            u = conn.execute("SELECT id, dept_id FROM users WHERE username = 'ananya.krishnan'").fetchone()
+            sid = conn.execute("INSERT INTO chat_sessions(user_id) VALUES (%s) RETURNING id", (u["id"],)).fetchone()["id"]
+            conn.execute("INSERT INTO chat_messages(session_id, role, content) VALUES (%s, 'user', 'q')", (sid,))
+            meta = json.dumps({"status": "answered", "citations": [], "restricted_dept_ids": [str(u["dept_id"])]})
+            mid = conn.execute("INSERT INTO chat_messages(session_id, role, content, meta) VALUES (%s, 'assistant', 'a', %s) "
+                               "RETURNING id", (sid, meta)).fetchone()["id"]
+            plain = conn.execute("INSERT INTO chat_messages(session_id, role, content, meta) VALUES (%s, 'assistant', 'b', %s) "
+                                 "RETURNING id", (sid, json.dumps({"status": "answered", "citations": []}))).fetchone()["id"]
+        h = self.token("ananya.krishnan")
+        ok = self.c.post("/access-requests", json={"message_id": str(mid)}, headers=h)
+        self.assertEqual(ok.status_code, 201, ok.text)
+        no = self.c.post("/access-requests", json={"message_id": str(plain)}, headers=h)   # nothing restricted: still 400
+        self.assertEqual(no.status_code, 400)
+
 
 def _everyone():
     out = [n for n, _ in org.HQ_PEOPLE]
