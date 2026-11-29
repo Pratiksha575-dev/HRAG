@@ -140,6 +140,26 @@ different users and cases are in `docs/DEMO_TESTS.md`.
 
 ## Run it on a PC with no internet (for example, to demo in an office)
 
+### If you can carry only the code (download everything on another PC that has internet)
+
+Take just the code and the demo PDFs (for example `git archive --format=zip --prefix=HRAG_project/ -o HRAG_code.zip HEAD`).
+On the internet PC, unzip to a short path such as `C:\HRAG_project`, open PowerShell there and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -CheckOnly
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -Zip
+```
+
+It downloads the installers, Python packages, both AI models, the desktop client's packages and the client installer
+into the project folder (about 6 GB; keep 15 GB free; nothing is installed on that PC) and writes `HRAG_ready.zip` next
+to it. On the offline PC: unzip, install whatever is missing from `offline_files\installers`, then run
+`powershell -ExecutionPolicy Bypass -File scripts\setup_offline.ps1`.
+
+### If you can carry the whole bundle
+
 You need a bundle made on a PC that has internet. On the **office PC**, Python 3.12, PostgreSQL 16 and Ollama must
 already be installed.
 

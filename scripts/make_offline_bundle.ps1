@@ -19,7 +19,9 @@ param(
     [string]$Out = (Join-Path $env:USERPROFILE "Desktop\HRAG_offline"),
     [string[]]$Models = @("nomic-embed-text:latest", "llama3.2:latest"),
     [string]$InstallerDir = "",
-    [switch]$Zip
+    [switch]$Zip,
+    [switch]$WithNodeFrontend,     # also bring frontend node_modules + dist so start_frontend.bat works offline (needs Node.js 20 there)
+    [switch]$NoModels              # leave the AI models out (the other PC already has them): about 100 MB instead of 2.4 GB
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -40,6 +42,17 @@ if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
 if (Test-Path (Join-Path $dst ".env")) { throw "refusing to bundle .env" }
 $pdfs = (Get-ChildItem (Join-Path $dst "data\demo_files") -Recurse -Filter *.pdf -ErrorAction SilentlyContinue).Count
 Write-Host "   project copied ($pdfs demo PDFs)"
+
+if ($WithNodeFrontend) {
+    Step "Adding frontend node_modules and dist (about 600 MB) so start_frontend.bat works offline"
+    foreach ($sub in "node_modules", "dist") {
+        $s = Join-Path $repo "frontend\$sub"
+        if (-not (Test-Path $s)) { Write-Warning "frontend\$sub not found here; run 'npm install' / 'npm run build' in frontend\ first"; continue }
+        robocopy $s (Join-Path $dst "frontend\$sub") /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy failed for frontend\$sub ($LASTEXITCODE)" }
+    }
+    Write-Host "   done. On the offline PC install Node.js 20, then run HRAG_project\start_frontend.bat"
+}
 
 # ---------------------------------------------------------------- 2. client installer
 Step "Desktop app installer"
@@ -62,7 +75,12 @@ $wc = (Get-ChildItem $wheels).Count
 Write-Host ("   {0} wheel files, {1:N0} MB" -f $wc, ((Get-ChildItem $wheels | Measure-Object Length -Sum).Sum / 1MB))
 
 # ---------------------------------------------------------------- 4. ollama models (only the ones asked for)
-Step "Copying Ollama models: $($Models -join ', ')"
+if ($NoModels) {
+    Step "AI models left out (-NoModels): the other PC must already have $($Models -join ', ')"
+    $Models = @()
+} else {
+    Step "Copying Ollama models: $($Models -join ', ')"
+}
 $src = if ($env:OLLAMA_MODELS) { $env:OLLAMA_MODELS } else { Join-Path $env:USERPROFILE ".ollama\models" }
 if (-not (Test-Path $src)) { throw "Ollama models folder not found: $src" }
 $omDst = Join-Path $Out "ollama_models"
@@ -98,6 +116,7 @@ if ($InstallerDir -and (Test-Path $InstallerDir)) {
     Write-Warning "No -InstallerDir given: download the Python 3.12, PostgreSQL 16 and Ollama installers yourself and put them in $Out\installers (or make sure the office PC already has them)."
 }
 Copy-Item (Join-Path $PSScriptRoot "setup_offline.ps1") (Join-Path $Out "setup_offline.ps1")
+Copy-Item (Join-Path $PSScriptRoot "fetch_installers.ps1") (Join-Path $Out "fetch_installers.ps1")
 @"
 HRAG offline bundle
 ===================
@@ -108,7 +127,13 @@ HRAG offline bundle
      powershell -ExecutionPolicy Bypass -File .\setup_offline.ps1
 4. Start the server:  HRAG_project\start_backend.bat
 5. Install the desktop app:  "HRAG Client Setup.exe"   (server address: http://localhost:8000)
+   OR, if this bundle has HRAG_project\frontend\node_modules: install Node.js 20 (installers folder, see below) and run
+   HRAG_project\start_frontend.bat
 6. Demo logins and the demo script: HRAG_project\docs\DEMO.md
+
+Need Node.js (or Python / PostgreSQL / Ollama installers) and have no internet here?
+On a PC WITH internet run:  powershell -ExecutionPolicy Bypass -File .\fetch_installers.ps1   (add -All for everything)
+It saves them in the installers folder; copy that folder to this PC with a USB drive.
 "@ | Set-Content (Join-Path $Out "START_HERE.txt") -Encoding UTF8
 
 # ---------------------------------------------------------------- 6. optional zip

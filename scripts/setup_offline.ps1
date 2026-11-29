@@ -17,7 +17,16 @@ function Step($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
 function Fail($t) { Write-Host "`nSTOP: $t" -ForegroundColor Red; exit 1 }
 function Act([string]$what, [scriptblock]$act) { if ($DryRun) { Write-Host "   [dry run] $what" } else { & $act } }
 
-if (-not (Test-Path (Join-Path $proj "backend\app"))) { Fail "HRAG_project folder not found next to this script." }
+if (-not (Test-Path (Join-Path $proj "backend\app"))) {
+    # second layout: this script is in <project>\scripts and download_requirements.ps1 put the files in <project>\offline_files
+    $proj = Split-Path $PSScriptRoot -Parent
+    $root = Join-Path $proj "offline_files"
+}
+if (-not (Test-Path (Join-Path $proj "backend\app"))) { Fail "HRAG project not found next to this script." }
+if (-not (Test-Path (Join-Path $root "wheels"))) { Fail "no 'wheels' folder in $root. Run scripts\download_requirements.ps1 on a PC with internet first." }
+$appSetup = @((Join-Path $root "HRAG Client Setup.exe"), (Join-Path $proj "frontend\release\HRAG Client Setup*.exe")) |
+    ForEach-Object { Get-Item $_ -ErrorAction SilentlyContinue } | Select-Object -First 1 -ExpandProperty FullName
+if (-not $appSetup) { $appSetup = "(no app installer here: install Node.js and run start_frontend.bat)" }
 
 # ---------------------------------------------------------------- 1. tools
 Step "Checking installed tools"
@@ -36,16 +45,28 @@ if (-not $ollama) { $ollama = Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollam
 Write-Host "   Ollama: $ollama"
 
 # ---------------------------------------------------------------- 2. models
-Step "Copying the AI models into Ollama"
+Step "AI models"
 $omSrc = Join-Path $root "ollama_models"
 $omDst = if ($env:OLLAMA_MODELS) { $env:OLLAMA_MODELS } else { Join-Path $env:USERPROFILE ".ollama\models" }
-if (-not (Test-Path $omSrc)) { Fail "ollama_models folder missing from the bundle." }
-Act "robocopy $omSrc -> $omDst" { New-Item -ItemType Directory -Force $omDst | Out-Null; robocopy $omSrc $omDst /E /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { Fail "model copy failed" } }
-Act "ollama list" {
-    Start-Sleep 2
-    $list = & $ollama list 2>&1 | Out-String
-    Write-Host $list
-    if ($list -notmatch "nomic-embed-text") { Write-Warning "nomic-embed-text not listed yet. Quit Ollama from the tray icon, start it again, and run 'ollama list'." }
+if (Test-Path $omSrc) {
+    Act "robocopy $omSrc -> $omDst" { New-Item -ItemType Directory -Force $omDst | Out-Null; robocopy $omSrc $omDst /E /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { Fail "model copy failed" } }
+    Act "ollama list" {
+        Start-Sleep 2
+        $list = & $ollama list | Out-String
+        Write-Host $list
+        if ($list -notmatch "nomic-embed-text") { Write-Warning "nomic-embed-text not listed yet. Quit Ollama from the tray icon, start it again, and run 'ollama list'." }
+    }
+} else {
+    Write-Host "   No models in this bundle: checking the ones already installed on this PC"
+    $list = ""
+    try { $list = & $ollama list | Out-String } catch { }
+    $missing = @(@("nomic-embed-text:latest", "llama3.2:latest") | Where-Object { $list -notmatch [regex]::Escape($_) })
+    if ($missing.Count -gt 0) {
+        $msg = "Not available in Ollama: $($missing -join ', '). Make sure Ollama is running and 'ollama list' shows them."
+        if ($DryRun) { Write-Warning $msg } else { Fail $msg }
+    } else {
+        Write-Host "   found nomic-embed-text and llama3.2"
+    }
 }
 
 # ---------------------------------------------------------------- 3. python environment
@@ -104,7 +125,7 @@ Act "seed_demo.py (3 labs, 9 departments, 18 projects, 44 PDFs)" {
 Step "Done"
 Write-Host @"
 Start the server:   $proj\start_backend.bat   (leave the window open)
-Install the app:    "$root\HRAG Client Setup.exe"   then use the server address  http://localhost:8000
+Install the app:    $appSetup   then use the server address  http://localhost:8000
 Demo logins:        password '$DemoPassword' for every demo user, for example rohan.mehta, ananya.krishnan, anjali.rao
 Demo script:        $proj\docs\DEMO.md
 Tip: ask one throwaway question 5 minutes before presenting so the model is already loaded.
