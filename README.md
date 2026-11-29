@@ -142,8 +142,11 @@ different users and cases are in `docs/DEMO_TESTS.md`.
 
 ### If you can carry only the code (download everything on another PC that has internet)
 
+**Step-by-step instructions for both PCs are in `SETUP_GUIDE.txt`.** In short:
+
 Take just the code and the demo PDFs (for example `git archive --format=zip --prefix=HRAG_project/ -o HRAG_code.zip HEAD`).
-On the internet PC, unzip to a short path such as `C:\HRAG_project`, open PowerShell there and run:
+On the internet PC, unzip into `C:\HRAG` (giving `C:\HRAG\HRAG_project`; the final zip is written to `C:\HRAG`), open
+PowerShell in the project folder and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -CheckOnly

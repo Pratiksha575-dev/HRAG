@@ -13,7 +13,7 @@ def _load_dotenv() -> None:
     f = ROOT / ".env"
     if not f.exists():
         return
-    for line in f.read_text(encoding="utf-8").splitlines():
+    for line in f.read_text(encoding="utf-8-sig").splitlines():        # -sig: Notepad / PowerShell add a BOM
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)

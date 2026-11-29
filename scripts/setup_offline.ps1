@@ -89,12 +89,13 @@ if (-not $DryRun) {
     if (-not (Test-Path $envFile)) {
         $bytes = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
         $jwt = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
-        @(
+        $lines = [string[]]@(
             "HRAG_DATABASE_URL=postgresql://postgres:$([uri]::EscapeDataString($pgPass))@localhost:5432/hrag",
             "HRAG_JWT_SECRET=$jwt",
             "HRAG_ENV=dev",
             "HRAG_CHAT_MODEL=llama3.2"
-        ) | Set-Content $envFile -Encoding UTF8
+        )
+        [IO.File]::WriteAllLines($envFile, $lines)        # UTF-8 without a byte-order mark
         Write-Host "   .env written (not shown; it holds your database password)"
     }
 } else { Write-Host "   [dry run] would ask for the PostgreSQL password and write .env" }
@@ -103,13 +104,18 @@ if (-not $DryRun) {
 Step "Creating the 'hrag' database and tables"
 Act "CREATE DATABASE hrag; app.cli init-db" {
     $env:PGPASSWORD = $pgPass
-    $exists = & $psql -U postgres -h localhost -tAc "SELECT 1 FROM pg_database WHERE datname='hrag'" 2>&1
+    $exists = & $psql -U postgres -h localhost -tAc "SELECT 1 FROM pg_database WHERE datname='hrag'"
     if ($LASTEXITCODE -ne 0) { Remove-Item Env:PGPASSWORD; Fail "cannot connect to PostgreSQL (wrong password, or the service is not running)." }
-    if (-not ("$exists".Trim() -eq "1")) { & $psql -U postgres -h localhost -c "CREATE DATABASE hrag" | Out-Null }
+    if (-not ("$exists".Trim() -eq "1")) {
+        & $psql -U postgres -h localhost -c "CREATE DATABASE hrag" | Out-Null
+        if ($LASTEXITCODE -ne 0) { Remove-Item Env:PGPASSWORD; Fail "could not create the 'hrag' database." }
+    }
     Remove-Item Env:PGPASSWORD
     Push-Location (Join-Path $proj "backend")
     & $venvPy -m app.cli init-db
+    $code = $LASTEXITCODE
     Pop-Location
+    if ($code -ne 0) { Fail "creating the tables failed (see the error above). If the password was mistyped, delete $envFile and run this again." }
 }
 
 # ---------------------------------------------------------------- 6. demo data
@@ -118,8 +124,11 @@ Act "seed_demo.py (3 labs, 9 departments, 18 projects, 44 PDFs)" {
     $hq = Read-Host "Choose a password for the HQ admin account 'hq' (min 8 characters)"
     Push-Location (Join-Path $proj "backend")
     & $venvPy -m app.cli create-hq --username hq --password $hq
+    if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "could not create the 'hq' account (see the error above)." }
     & $venvPy (Join-Path $proj "data\demo_org\seed_demo.py") --password $DemoPassword
+    $code = $LASTEXITCODE
     Pop-Location
+    if ($code -ne 0) { Fail "loading the demo failed (see the error above). Check that Ollama is running and 'ollama list' shows both models, then run this script again." }
 }
 
 Step "Done"

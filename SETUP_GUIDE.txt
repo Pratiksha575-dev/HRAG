@@ -1,0 +1,162 @@
+HRAG - SETUP GUIDE
+==================
+
+You use two PCs:
+  PC 1 = the office PC WITH internet     (only downloads; nothing gets installed)
+  PC 2 = the office PC WITHOUT internet  (where you run and show the project)
+
+You bring from the laptop only:  HRAG_code.zip  (code and demo PDFs)
+
+
+--------------------------------------------------------------------------------
+PART 1 - ON THE INTERNET PC (PC 1)
+--------------------------------------------------------------------------------
+Needs: 15 GB free disk space. It downloads about 6 GB.
+
+1. Copy HRAG_code.zip to this PC.
+   Right-click it > Extract All > type  C:\HRAG  as the destination > Extract.
+   You should now have the folder  C:\HRAG\HRAG_project
+
+2. Open PowerShell (Start menu > type "PowerShell" > Enter) and go to the project:
+
+       cd C:\HRAG\HRAG_project
+
+3. First only CHECK (downloads nothing). Every source should be reachable:
+
+       powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -CheckOnly
+
+4. Now DOWNLOAD everything and make the zip:
+
+       powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -Zip
+
+   - It can take a long time, depending on the internet speed.
+   - If it stops or the internet drops, run the same command again. Finished files
+     are skipped.
+   - At the end a Summary table is shown. Every line should say OK.
+     If a line says FAILED, no zip is made: note the message, fix it, run again.
+
+5. The result is the file   C:\HRAG\HRAG_ready.zip
+
+6. Copy HRAG_ready.zip to a USB drive. The drive must be formatted NTFS or exFAT
+   (FAT32 cannot hold files bigger than 4 GB).
+
+
+--------------------------------------------------------------------------------
+PART 2 - ON THE OFFLINE PC (PC 2)
+--------------------------------------------------------------------------------
+
+STEP A. Unzip
+   Copy HRAG_ready.zip from the USB. Right-click > Extract All > destination C:\HRAG
+   You should have  C:\HRAG\HRAG_project
+
+STEP B. See what is already installed
+   Open PowerShell and run these one by one:
+
+       py -3.12 --version
+       Test-Path "C:\Program Files\PostgreSQL\16\bin\psql.exe"
+       ollama --version
+       node -v
+
+   Anything that gives an error (or False) is missing.
+
+STEP C. Install ONLY what is missing
+   The installers are in  C:\HRAG\HRAG_project\offline_files\installers
+
+   python-3.12.10-amd64.exe          Tick "Add python.exe to PATH", then Install Now.
+   postgresql-16.15-...x64.exe       Keep the defaults, port 5432. WRITE DOWN the
+                                     password you choose. Untick Stack Builder at the end.
+   OllamaSetup.exe                   Just install. A llama icon appears near the clock.
+   node-v20.20.0-x64.msi             Only needed if you will use start_frontend.bat.
+
+   After installing, CLOSE PowerShell and open a new one.
+
+STEP D. Run the setup (once)
+   Make sure Ollama is running (llama icon near the clock; if not, open "Ollama"
+   from the Start menu). PostgreSQL starts by itself with Windows.
+
+       cd C:\HRAG\HRAG_project
+       powershell -ExecutionPolicy Bypass -File scripts\setup_offline.ps1
+
+   It will ask you two things:
+     1) the PostgreSQL password (the one from the PostgreSQL installation)
+     2) a new password for the administrator account "hq" (8 characters or more)
+
+   It then copies the AI models into Ollama, installs the Python packages, creates
+   the database and loads the demo (3 labs, 9 departments, 18 projects, 44 PDFs).
+   When it finishes you see "== Done" and no red STOP message.
+
+   Password for all demo users:  Demo-pass-123
+
+STEP E. Start the server
+   Open C:\HRAG\HRAG_project and double-click   start_backend.bat
+   Keep that black window open. If Windows Firewall asks, you may allow it
+   (not needed when everything is on this one PC).
+   Check: open http://localhost:8000/health in a browser. It shows {"status":"ok"}
+
+STEP F. Start the app (choose one)
+   Option 1 (recommended):
+       Open C:\HRAG\HRAG_project\frontend\release
+       Double-click "HRAG Client Setup 0.1.0.exe" and install.
+       If Windows shows "Windows protected your PC": More info > Run anyway.
+       Open "HRAG Client".
+   Option 2 (needs Node.js installed):
+       Double-click   C:\HRAG\HRAG_project\start_frontend.bat
+
+   When the app asks for the server address, type:   http://localhost:8000
+
+STEP G. Sign in and test
+       ananya.krishnan   (employee)         password Demo-pass-123
+       rohan.mehta       (department head)  password Demo-pass-123
+       meera.iyer        (lab director)     password Demo-pass-123
+       anjali.rao        (headquarters)     password Demo-pass-123
+
+   Ask as ananya.krishnan:
+       What licence development fee does DPGA pay for the grid load forecasting project?
+   You should see a "restricted" notice with a Request access button.
+   Ask the same as rohan.mehta: you should get the figure.
+   More questions: docs\DEMO.md and docs\DEMO_TESTS.md
+
+
+--------------------------------------------------------------------------------
+EVERY TIME AFTER THAT (no setup again)
+--------------------------------------------------------------------------------
+   1. Ollama running (llama icon near the clock)
+   2. Double-click start_backend.bat and keep it open
+   3. Open the HRAG Client app (or start_frontend.bat)
+
+
+--------------------------------------------------------------------------------
+IF SOMETHING GOES WRONG
+--------------------------------------------------------------------------------
+"Python 3.12 not found"
+    Install it (step C), then open a NEW PowerShell window.
+
+"cannot connect to PostgreSQL"
+    Wrong password, or the PostgreSQL service is stopped (press Win+R, type
+    services.msc, find postgresql, click Start). If you typed a wrong password the
+    first time, delete the file C:\HRAG\HRAG_project\.env and run setup again.
+
+"Not available in Ollama" or "loading the demo failed"
+    Quit Ollama (right-click the llama icon > Quit), open it again, then check:
+        ollama list
+    It must show nomic-embed-text and llama3.2. Run the setup again.
+
+App says it cannot reach the server
+    Is the start_backend.bat window still open? Does
+    http://localhost:8000/health open in a browser?
+
+Login says wrong password
+    Demo users use Demo-pass-123. The "hq" user uses the password you typed
+    during setup.
+
+First answer is very slow
+    The AI model is loading. Without a graphics card an answer takes about 20-30
+    seconds.
+
+
+--------------------------------------------------------------------------------
+BEFORE YOU SHOW IT TO YOUR GUIDE
+--------------------------------------------------------------------------------
+   [ ] Run the whole demo once on PC 2 the day before
+   [ ] Ask one test question 5 minutes before, so the model is already loaded
+   [ ] Ask your IT team whether installers may be brought to PC 2 by USB
