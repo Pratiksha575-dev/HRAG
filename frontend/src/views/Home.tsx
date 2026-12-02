@@ -1,27 +1,25 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
-import { Badge, Card, Icon, ROLE_LABEL } from "../components/ui";
+import { Badge, Card, Icon, roleTitle } from "../components/ui";
+import { useProfile, type Profile } from "../profile";
 
 type Go = (tab: string) => void;
 
-const ABOUT: Record<api.Role, { scope: string; can: string[] }> = {
-  employee: {
-    scope: "Your department's public and internal content, the organisation-wide public tier, and anything other departments have shared with yours. Your administrator can raise your own-department level to confidential.",
-    can: ["Ask questions in Chat and get cited answers", "Upload documents to your department", "Request access when an answer is restricted", "Track your access requests"],
-  },
-  hod: {
-    scope: "Everything in your department, plus the public tier and anything shared with it.",
-    can: ["Everything an employee can do", "Approve or deny access requests to your department", "Share content with other departments or branches (grants) and revoke them any time", "Add projects, deactivate employees, and raise an employee's clearance", "View the audit log for your department"],
-  },
-  director: {
-    scope: "Everything across every department in your branch, plus the public tier and anything shared with your branch.",
-    can: ["Everything a Head of Department can do, for any department in your branch", "Add new departments to your branch (their private store is created automatically)", "Create Heads of Department and employees", "View the audit log for your branch"],
-  },
-  hq: {
-    scope: "Everything in the organisation.",
-    can: ["Everything a Branch Director can do, for every branch", "Create branches, departments and HQ users", "View the full audit log"],
-  },
-};
+function about(p: Profile, role: api.Role): { scope: string; can: string[] } {
+  const dept = p.unit_department.toLowerCase();
+  const wider = `${p.level_public}, ${p.level_cluster} and ${p.level_lab} content meant for you, and anything shared with you`;
+  if (role === "employee") return {
+    scope: `Your ${dept}'s content up to ${p.level_internal} level (and ${p.level_confidential} for projects you lead or are cleared for), plus ${wider}.`,
+    can: ["Ask questions in Chat and get cited answers", `Upload documents to your ${dept}`, "Request access when an answer is restricted", "Track your access requests"] };
+  if (role === "hod") return {
+    scope: `Everything in your ${dept}, plus ${wider}.`,
+    can: ["Approve or deny access requests", "Share content with other departments, units or people, and revoke it any time", "Manage people, projects, partners and project teams", "View the activity log of your people"] };
+  if (role === "director") return {
+    scope: `Everything in every ${dept} under your unit, plus ${wider}.`,
+    can: ["Everything a head can do, for every department below you", "Add and rename units and departments, appoint heads", "View the activity log of your unit"] };
+  return { scope: "Everything in the organisation.",
+    can: ["Manage the whole structure, people and projects", "Rename the organisation and its titles", "View the full activity log", "Empty the sample data and load your own"] };
+}
 
 export default function Home({ me, go }: { me: api.Me; go: Go }) {
   const manager = me.role !== "employee";
@@ -37,7 +35,8 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
     }
   }, [manager]);
 
-  const about = ABOUT[me.role];
+  const p = useProfile();
+  const mine = about(p, me.role);
   const tiles: { label: string; value?: number; icon: string; tab: string; show: boolean; grad: string; glow: string }[] = [
     { label: "Documents you can see", value: stats.docs, icon: "doc", tab: "upload", show: true, grad: "from-indigo-500 to-violet-500", glow: "from-indigo-500/15" },
     { label: "Your open requests", value: stats.mine, icon: "send", tab: "mine", show: true, grad: "from-sky-500 to-cyan-400", glow: "from-sky-500/15" },
@@ -50,7 +49,8 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
       <div className="on-dark relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-900 via-ink-800 to-brand-700 p-7 text-white shadow-soft">
         <div className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-brand-400/25 blur-3xl" />
         <div className="relative">
-          <Badge tone="brand">{ROLE_LABEL[me.role]}</Badge>
+          <Badge tone="brand">{roleTitle(p, me)}</Badge>
+          {(me.dept_name || me.unit_name) && <span className="ml-2 text-xs text-slate-300">{[me.unit_name, me.dept_name].filter(Boolean).join(" / ")}</span>}
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Hello, {me.full_name || me.username}</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">Ask questions about your organisation's documents. You only ever get answers from content you're allowed to see.</p>
           <button onClick={() => go("chat")} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#4338ca] shadow-sm transition hover:shadow-lift">
@@ -69,9 +69,9 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="What you can see"><p className="text-sm leading-relaxed text-slate-600">{about.scope}</p></Card>
+        <Card title="What you can see"><p className="text-sm leading-relaxed text-slate-600">{mine.scope}</p></Card>
         <Card title="What you can do">
-          <ul className="space-y-2">{about.can.map(c => (
+          <ul className="space-y-2">{mine.can.map(c => (
             <li key={c} className="flex items-start gap-2 text-sm text-slate-600"><span className="mt-0.5 text-emerald-500"><Icon name="check" /></span>{c}</li>))}</ul>
         </Card>
       </div>

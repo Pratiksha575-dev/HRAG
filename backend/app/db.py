@@ -47,5 +47,6 @@ def apply_migrations(conn: Connection, directory: Path) -> list:
             continue
         conn.execute(f.read_text(encoding="utf-8"))
         conn.execute("INSERT INTO schema_migrations(name) VALUES (%s)", (f.name,))
+        conn.commit()                 # one transaction per migration (new enum values need it before use)
         applied.append(f.name)
     return applied

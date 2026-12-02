@@ -2,10 +2,10 @@
 
 The client sends only the chat message id; the server reads the restricted department ids from that
 message's server-side metadata, so the client never learns or chooses them. The target department's
-HOD (or its Director / HQ) approves or denies. Approval creates a revocable grant to the requester's
-department (or branch, for a Director). A same-department request (the user lacks the clearance, not
-the department) is approved by raising that employee's clearance instead, since a grant never changes
-access to the grantor's own department."""
+HOD (or the Directors above it / HQ) approves or denies. Approval creates a revocable grant to the requester's
+department (or unit, for a Director), or to that one person if the decider chooses. A same-department request
+(the user lacks the clearance, not the department) is approved by raising that employee's clearance instead,
+since a grant never changes access to the grantor's own department."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -16,10 +16,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import audit, db
+from ..access import can_access_dept, subtree
 from ..deps import CurrentUser, get_current_user, require_roles
-from ..ingest import can_access_dept
 from ..policy import Role
-from .grants import _future, create_grant_row, validate_project_for_grantor
+from .grants import LevelName, _future, create_grant_row, validate_project_for_grantor
 
 router = APIRouter(prefix="/access-requests", tags=["access-requests"])
 
@@ -39,7 +39,8 @@ class RequestIn(BaseModel):
 
 class DecisionIn(BaseModel):
     approve: bool
-    max_level: Literal["public", "internal", "confidential"] = "internal"
+    max_level: LevelName = "internal"
+    grant_to: Literal["department", "person"] = "department"
     project_id: Optional[UUID] = None
     expires_at: Optional[datetime] = None
     note: Optional[str] = Field(default=None, max_length=500)
@@ -77,6 +78,8 @@ def create_requests(body: RequestIn, user: CurrentUser = Depends(get_current_use
         question = q["content"] if q else None
         out = []
         for did in dept_ids:
+            if not conn.execute("SELECT 1 FROM departments WHERE id = %s", (did,)).fetchone():
+                continue                                   # the department was removed since the reply
             existing = conn.execute(LISTING + "WHERE ar.requester_id = %s AND ar.target_dept_id = %s "
                                     "AND ar.status = 'open'", (uid, did)).fetchone()
             if existing:
@@ -95,23 +98,23 @@ def create_requests(body: RequestIn, user: CurrentUser = Depends(get_current_use
 def list_requests(box: Literal["mine", "inbox"] = "mine", status: Optional[Literal["open", "approved", "denied"]] = None,
                   user: CurrentUser = Depends(get_current_user)):
     r = user.row
-    args: list = []
-    if box == "mine":
-        where = "ar.requester_id = %s"
-        args.append(r["id"])
-    else:
-        if user.role is Role.EMPLOYEE:
-            raise HTTPException(403, "Only HODs, Directors and HQ have an inbox")
-        if user.role is Role.HQ:
-            where = "true"
-        elif user.role is Role.DIRECTOR:
-            where, args = "td.branch_id = %s", [r["branch_id"]]
-        else:
-            where, args = "ar.target_dept_id = %s", [r["dept_id"]]
-    if status:
-        where += " AND ar.status = %s"
-        args.append(status)
     with db.connection() as conn:
+        args: list = []
+        if box == "mine":
+            where = "ar.requester_id = %s"
+            args.append(r["id"])
+        else:
+            if user.role is Role.EMPLOYEE:
+                raise HTTPException(403, "Only HODs, Directors and HQ have an inbox")
+            if user.role is Role.HQ:
+                where = "true"
+            elif user.role is Role.DIRECTOR:
+                where, args = "td.branch_id = ANY(%s::uuid[])", [list(subtree(conn, r["branch_id"]))]
+            else:
+                where, args = "ar.target_dept_id = %s", [r["dept_id"]]
+        if status:
+            where += " AND ar.status = %s"
+            args.append(status)
         rows = conn.execute(LISTING + f"WHERE {where} ORDER BY ar.created_at DESC", args).fetchall()
     return [_public(x, box == "inbox") for x in rows]
 
@@ -126,7 +129,7 @@ def decide_request(request_id: UUID, body: DecisionIn,
         dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s",
                             (ar["target_dept_id"],)).fetchone() if ar else None
         # not found and not-yours look the same to a stranger
-        if not ar or not can_access_dept(user.row, dept):
+        if not ar or not can_access_dept(conn, user.row, dept):
             raise HTTPException(404, "Access request not found")
         if ar["status"] != "open":
             raise HTTPException(409, f"This request was already {ar['status']}")
@@ -145,9 +148,12 @@ def decide_request(request_id: UUID, body: DecisionIn,
                           {"target": str(req["id"]), "to": "confidential", "via_access_request": str(request_id)})
                 effect = "clearance_raised"
             else:
-                gtype, gid = ("dept", req["dept_id"]) if req["dept_id"] is not None else ("branch", req["branch_id"])
+                if body.grant_to == "person":
+                    gtype, gid = "user", req["id"]
+                else:
+                    gtype, gid = ("dept", req["dept_id"]) if req["dept_id"] is not None else ("branch", req["branch_id"])
                 if gid is None:
-                    raise HTTPException(400, "Requester has no department or branch to grant to")
+                    raise HTTPException(400, "Requester has no department or unit to grant to")
                 grant_id = create_grant_row(conn, user.row["id"], ar["target_dept_id"], gtype, gid,
                                             body.project_id, body.max_level, expires)
                 effect = f"grant_to_{gtype}"

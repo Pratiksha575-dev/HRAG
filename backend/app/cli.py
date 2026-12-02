@@ -3,6 +3,7 @@
     python -m app.cli init-db
     python -m app.cli create-hq --username admin --password 'S3cret-pass'
     python -m app.cli seed-demo --password 'Demo-pass-123'
+    python -m app.cli empty-data documents      (or: everything)
 """
 from __future__ import annotations
 
@@ -112,18 +113,31 @@ def main(argv=None) -> None:
     d = sub.add_parser("seed-demo")
     d.add_argument("--password", required=True)
     sub.add_parser("check-ollama")
+    e = sub.add_parser("empty-data", help="delete data so an organisation can load its own")
+    e.add_argument("mode", choices=["documents", "everything"])
     args = p.parse_args(argv)
 
     if args.cmd == "check-ollama":
         raise SystemExit(check_ollama())
 
     s = get_settings()
+    if args.cmd == "empty-data":
+        from psycopg.conninfo import conninfo_to_dict
+        phrase = "EMPTY " + args.mode.upper()
+        print(f"This permanently deletes {args.mode} in database '{conninfo_to_dict(s.database_url).get('dbname')}'.")
+        if input(f"Type {phrase} to continue: ").strip() != phrase:
+            raise SystemExit("aborted")
     db.init_pool(s.database_url)
     try:
         with db.connection() as conn:
             applied = db.apply_migrations(conn, s.migrations_dir)
             if args.cmd == "init-db":
                 print("migrations applied:", applied or "none (up to date)")
+            elif args.cmd == "empty-data":
+                from . import audit, maintenance
+                counts = maintenance.empty(conn, args.mode)
+                audit.log(conn, None, "empty_data", {"mode": args.mode, "removed": counts, "via": "command line"})
+                print("removed:", counts)
             elif args.cmd == "create-hq":
                 print("HQ user created" if bootstrap_hq(conn, args.username, args.password)
                       else "user already exists")

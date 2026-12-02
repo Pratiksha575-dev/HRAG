@@ -1,6 +1,6 @@
 # HRAG: Hierarchical, access-controlled RAG chatbot (fully offline)
 
-HRAG is a chatbot for an organisation with headquarters, branches (labs), departments and projects. It answers each
+HRAG is a chatbot for an organisation with headquarters, research clusters, laboratories, departments and projects. It answers each
 person using **only the documents their role allows**. If relevant information exists but they may not see it, the
 bot says it is **RESTRICTED** and lets them request access, without revealing the content.
 
@@ -13,11 +13,15 @@ It runs entirely on your own computers, with **no internet needed after setup**:
 ## What it can do
 
 - **Chat with your documents** and get answers with clickable sources (open the cited passage in a viewer).
-- **Four roles:** employee, head of department, branch director, HQ, each seeing only what they should.
-- **Three privacy levels** (public, internal, confidential) plus **dept-only**, set per file or per paragraph.
+- **Four roles:** staff, department head, director of a unit (cluster or laboratory), headquarters, plus Principal
+  Investigators and project teams.
+- **Five privacy levels** (institute-wide, cluster, laboratory, department, confidential) plus **department restricted**,
+  set per file or per paragraph, and **share with project partners** for joint projects.
+- **Your own organisation:** names, titles, units, departments, projects and people are all editable in the app, and
+  headquarters can empty the sample data to load its own.
 - **Restricted replies and access requests:** click *Request access*; the owner approves or denies.
-- **Grants:** departments share content with other departments or branches, limited by project and level, with an
-  optional expiry; revoking takes effect on the next question.
+- **Grants:** departments share content with departments, units or single people, limited by project and level, with
+  an optional expiry; revoking takes effect on the next question.
 - **Upload** PDF, Word and text files, with a paragraph-labelling helper.
 - **Admin screens:** organisation, users, clearance, projects, grants, requests, audit log.
 - **Light and dark themes**, streaming answers, and a source viewer that blurs paragraphs you may not read.
@@ -32,7 +36,7 @@ It runs entirely on your own computers, with **no internet needed after setup**:
 
 1. **Upload:** a file is read, split into small passages ("chunks") that never mix privacy labels, turned into
    vectors by the embedding model, and stored in the owning department's private database schema.
-2. **Ask:** the server works out what the user may read (role, department, clearance, active grants), searches only
+2. **Ask:** the server works out what the user may read (role, position, projects, clearance, active grants), searches only
    those passages, double-checks every one, and gives the AI **only** those passages to write the answer from.
 3. **Verify:** an output check rejects invented figures and identifiers; the conversation is saved per user and audited.
 
@@ -122,6 +126,20 @@ to type `RESET`).
 In the app, enter the server address: `http://localhost:8000` on the same PC, or `http://<server-ip>:8000` from other
 PCs on the network (allow port 8000 in the server's firewall). Check the server is up at `http://localhost:8000/health`.
 
+## Updating an existing installation
+
+New code applies its database changes by itself when the server starts; existing data is kept. Back up first if the data
+matters.
+
+## Using your own data
+
+Sign in as headquarters, open **Organisation**: rename the organisation and titles under *Names and titles*, and use
+*Empty the data* to remove the sample documents (or everything). The same from `backend\`:
+
+```powershell
+..\.venv\Scripts\python.exe -m app.cli empty-data documents
+```
+
 ## The demo organisation
 
 A fictional research institute, **Meridian Institute for Applied Research**: 3 labs (Bengaluru, Hyderabad, Pune),
@@ -208,7 +226,7 @@ The complete list is in `docs/ARCHITECTURE.md` (section 12) and `.env.example`.
 
 ## Tests
 
-178 automated tests. The API tests need a **scratch** database whose name ends in `_test`; it is wiped on every run and
+221 automated tests. The API tests need a **scratch** database whose name ends in `_test`; it is wiped on every run and
 the tests refuse any other name. **Never point them at the real `hrag` database.**
 
 ```powershell

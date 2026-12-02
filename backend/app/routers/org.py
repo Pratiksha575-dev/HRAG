@@ -1,131 +1,259 @@
-"""Organization admin: branches, departments (leaf nodes), users."""
+"""Organisation admin: the unit tree (headquarters, clusters, laboratories), departments (leaf nodes) and users.
+Everything can be created AND renamed here; no organisation names live in code.
+
+`branches` is the unit table. A Director heads one unit and manages everything below it."""
 from __future__ import annotations
 
 from typing import Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from psycopg import errors
+from fastapi import APIRouter, Depends, HTTPException, Response
+from psycopg import errors, sql
 from pydantic import BaseModel, Field
 
 from .. import audit, db
+from ..access import can_access_dept, subtree
 from ..deps import CurrentUser, get_current_user, require_roles
 from ..policy import Role
+from ..retrieval import SCHEMA_RE
 from ..security import hash_password
 
 router = APIRouter(prefix="/org", tags=["org"])
 
-USER_COLS = "id, username, full_name, role, branch_id, dept_id, is_active, clearance, created_at"
+USER_COLS = "id, username, full_name, role, branch_id, dept_id, is_active, clearance, designation, created_at"
+UNIT_COLS = "id, name, kind, code, parent_id"
+DEPT_COLS = "id, branch_id, name, rag_schema, audit_wide"
+Kind = Literal["headquarters", "cluster", "laboratory"]
+MANAGERS = (Role.HQ, Role.DIRECTOR, Role.HOD)
 
 
 class BranchIn(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
+    name: str = Field(min_length=2, max_length=120)
+    kind: Kind = "laboratory"
+    parent_id: Optional[UUID] = None
+    code: Optional[str] = Field(default=None, max_length=32)
+
+
+class BranchPatch(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    code: Optional[str] = Field(default=None, max_length=32)
+    kind: Optional[Kind] = None
+    parent_id: Optional[UUID] = None
 
 
 class DeptIn(BaseModel):
     branch_id: UUID
-    name: str = Field(min_length=2, max_length=100)
+    name: str = Field(min_length=2, max_length=120)
+    audit_wide: bool = False
+
+
+class DeptPatch(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    branch_id: Optional[UUID] = None
+    audit_wide: Optional[bool] = None
 
 
 class UserIn(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     password: str = Field(min_length=8, max_length=128)
-    full_name: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    designation: Optional[str] = Field(default=None, max_length=120)
     role: Role
     branch_id: Optional[UUID] = None
     dept_id: Optional[UUID] = None
 
 
-class ActiveIn(BaseModel):
-    is_active: bool
+class UserPatch(BaseModel):
+    is_active: Optional[bool] = None
+    username: Optional[str] = Field(default=None, min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    designation: Optional[str] = Field(default=None, max_length=120)
+    new_password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    dept_id: Optional[UUID] = None          # move an employee or HOD to another department
 
 
 def _same(a, b) -> bool:
     return a is not None and b is not None and str(a) == str(b)
 
 
+def _in(value, ids) -> bool:
+    return value is not None and str(value) in ids
+
+
+def _scope_ids(conn, user: CurrentUser) -> set:
+    """Units a Director manages (the headed unit and everything below)."""
+    return subtree(conn, user.row["branch_id"]) if user.role is Role.DIRECTOR else set()
+
+
+def _set(conn, table: str, row_id, values: dict, returning: str):
+    assert table in ("branches", "departments", "users")
+    cols = sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(k)) for k in values)
+    q = sql.SQL("UPDATE {} SET {} WHERE id = %s RETURNING " + returning).format(sql.Identifier(table), cols)
+    return conn.execute(q, list(values.values()) + [row_id]).fetchone()
+
+
 # ---------------------------------------------------------------- tree
 @router.get("/tree")
 def tree(user: CurrentUser = Depends(get_current_user)):
-    """Org structure visible to the caller."""
+    """Units (each with its departments) visible to the caller, as a flat list carrying parent_id."""
     with db.connection() as conn:
         if user.role is Role.HQ:
-            branches = conn.execute("SELECT id, name FROM branches ORDER BY name").fetchall()
-            depts = conn.execute(
-                "SELECT id, branch_id, name, rag_schema FROM departments ORDER BY name"
-            ).fetchall()
+            units = conn.execute(f"SELECT {UNIT_COLS} FROM branches ORDER BY name").fetchall()
+            depts = conn.execute(f"SELECT {DEPT_COLS} FROM departments ORDER BY name").fetchall()
         elif user.role is Role.DIRECTOR:
-            branches = conn.execute(
-                "SELECT id, name FROM branches WHERE id = %s", (user.row["branch_id"],)
-            ).fetchall()
-            depts = conn.execute(
-                "SELECT id, branch_id, name, rag_schema FROM departments "
-                "WHERE branch_id = %s ORDER BY name",
-                (user.row["branch_id"],),
-            ).fetchall()
+            ids = list(_scope_ids(conn, user))
+            units = conn.execute(f"SELECT {UNIT_COLS} FROM branches WHERE id = ANY(%s::uuid[]) ORDER BY name",
+                                 (ids,)).fetchall()
+            depts = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE branch_id = ANY(%s::uuid[]) "
+                                 "ORDER BY name", (ids,)).fetchall()
         else:
-            branches = conn.execute(
-                "SELECT id, name FROM branches WHERE id = %s", (user.row["branch_id"],)
-            ).fetchall()
-            depts = conn.execute(
-                "SELECT id, branch_id, name, rag_schema FROM departments WHERE id = %s",
-                (user.row["dept_id"],),
-            ).fetchall()
-    return [
-        {
-            "id": b["id"],
-            "name": b["name"],
-            "departments": [
-                {"id": d["id"], "name": d["name"], "rag_schema": d["rag_schema"]}
-                for d in depts
-                if _same(d["branch_id"], b["id"])
-            ],
-        }
-        for b in branches
-    ]
+            units = conn.execute(f"SELECT {UNIT_COLS} FROM branches WHERE id = %s",
+                                 (user.row["branch_id"],)).fetchall()
+            depts = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE id = %s",
+                                 (user.row["dept_id"],)).fetchall()
+    return [{**u, "departments": [d for d in depts if _same(d["branch_id"], u["id"])]} for u in units]
 
 
-# ------------------------------------------------------------- branches
+# ------------------------------------------------------------- units
 @router.post("/branches", status_code=201)
-def create_branch(body: BranchIn, user: CurrentUser = Depends(require_roles(Role.HQ))):
+def create_branch(body: BranchIn, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))):
     try:
         with db.connection() as conn:
+            if user.role is Role.DIRECTOR and not _in(body.parent_id, _scope_ids(conn, user)):
+                raise HTTPException(403, "Directors can only add units below their own unit")
+            if body.parent_id and not conn.execute("SELECT 1 FROM branches WHERE id = %s",
+                                                   (body.parent_id,)).fetchone():
+                raise HTTPException(404, "Parent unit not found")
+            if body.kind == "headquarters" and body.parent_id:
+                raise HTTPException(400, "Headquarters has no parent unit")
             row = conn.execute(
-                "INSERT INTO branches(name) VALUES (%s) RETURNING id, name", (body.name,)
-            ).fetchone()
-            audit.log(conn, str(user.row["id"]), "branch_create", {"name": body.name})
+                f"INSERT INTO branches(name, kind, parent_id, code) VALUES (%s,%s,%s,%s) RETURNING {UNIT_COLS}",
+                (body.name, body.kind, body.parent_id, body.code)).fetchone()
+            audit.log(conn, str(user.row["id"]), "branch_create", {"name": body.name, "kind": body.kind})
     except errors.UniqueViolation:
-        raise HTTPException(409, "A branch with that name already exists")
+        raise HTTPException(409, "A unit with that name already exists")
     return row
+
+
+@router.patch("/branches/{unit_id}")
+def edit_branch(unit_id: UUID, body: BranchPatch,
+                user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))):
+    """Rename a unit; moving it or changing its kind is for headquarters."""
+    values = body.model_dump(exclude_unset=True)
+    if not values:
+        raise HTTPException(422, "Nothing to change")
+    try:
+        with db.connection() as conn:
+            if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (unit_id,)).fetchone():
+                raise HTTPException(404, "Unit not found")
+            if user.role is Role.DIRECTOR:
+                if not _in(unit_id, _scope_ids(conn, user)):
+                    raise HTTPException(403, "Outside your unit")
+                if {"parent_id", "kind"} & set(values):
+                    raise HTTPException(403, "Only headquarters can move a unit or change its kind")
+            if values.get("parent_id") is not None:
+                if str(values["parent_id"]) in subtree(conn, unit_id):
+                    raise HTTPException(400, "A unit cannot be placed under itself")
+                if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (values["parent_id"],)).fetchone():
+                    raise HTTPException(404, "Parent unit not found")
+            if "name" in values and values["name"] is None:
+                values.pop("name")
+            row = _set(conn, "branches", unit_id, values, UNIT_COLS)
+            audit.log(conn, str(user.row["id"]), "branch_update",
+                      {"unit_id": str(unit_id), "fields": sorted(values)})
+    except errors.UniqueViolation:
+        raise HTTPException(409, "A unit with that name already exists")
+    return row
+
+
+@router.delete("/branches/{unit_id}", status_code=204)
+def delete_branch(unit_id: UUID, user: CurrentUser = Depends(require_roles(Role.HQ))):
+    with db.connection() as conn:
+        used = conn.execute(
+            "SELECT (SELECT count(*) FROM branches WHERE parent_id = %(u)s) + "
+            "(SELECT count(*) FROM departments WHERE branch_id = %(u)s) + "
+            "(SELECT count(*) FROM users WHERE branch_id = %(u)s) + "
+            "(SELECT count(*) FROM grants WHERE grantee_type = 'branch' AND grantee_id = %(u)s) AS n",
+            {"u": unit_id}).fetchone()["n"]
+        if used:
+            raise HTTPException(409, "This unit still has units, departments, people or grants. Move or remove them first")
+        if not conn.execute("DELETE FROM branches WHERE id = %s", (unit_id,)).rowcount:
+            raise HTTPException(404, "Unit not found")
+        audit.log(conn, str(user.row["id"]), "branch_delete", {"unit_id": str(unit_id)})
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------- departments
 @router.post("/departments", status_code=201)
-def create_department(
-    body: DeptIn, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))
-):
-    if user.role is Role.DIRECTOR and not _same(body.branch_id, user.row["branch_id"]):
-        raise HTTPException(403, "Directors can only add departments to their own branch")
+def create_department(body: DeptIn, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))):
+    if body.audit_wide and user.role is not Role.HQ:
+        raise HTTPException(403, "Only headquarters can give a department organisation-wide audit access")
     try:
         with db.connection() as conn:
-            if not conn.execute(
-                "SELECT 1 FROM branches WHERE id = %s", (body.branch_id,)
-            ).fetchone():
-                raise HTTPException(404, "Branch not found")
+            if user.role is Role.DIRECTOR and not _in(body.branch_id, _scope_ids(conn, user)):
+                raise HTTPException(403, "Directors can only add departments below their own unit")
+            if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (body.branch_id,)).fetchone():
+                raise HTTPException(404, "Unit not found")
             new = conn.execute(
-                "INSERT INTO departments(branch_id, name) VALUES (%s, %s) RETURNING id",
-                (body.branch_id, body.name),
-            ).fetchone()
+                "INSERT INTO departments(branch_id, name, audit_wide) VALUES (%s, %s, %s) RETURNING id",
+                (body.branch_id, body.name, body.audit_wide)).fetchone()
             # the AFTER INSERT trigger provisioned the isolated leaf schema
-            row = conn.execute(
-                "SELECT id, branch_id, name, rag_schema FROM departments WHERE id = %s",
-                (new["id"],),
-            ).fetchone()
+            row = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE id = %s", (new["id"],)).fetchone()
             audit.log(conn, str(user.row["id"]), "department_create",
                       {"name": body.name, "branch_id": str(body.branch_id)})
     except errors.UniqueViolation:
-        raise HTTPException(409, "That department already exists in this branch")
+        raise HTTPException(409, "That department already exists in this unit")
     return row
+
+
+@router.patch("/departments/{dept_id}")
+def edit_department(dept_id: UUID, body: DeptPatch, user: CurrentUser = Depends(require_roles(*MANAGERS))):
+    values = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    if not values:
+        raise HTTPException(422, "Nothing to change")
+    try:
+        with db.connection() as conn:
+            dept = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE id = %s", (dept_id,)).fetchone()
+            if not dept:
+                raise HTTPException(404, "Department not found")
+            if not can_access_dept(conn, user.row, dept):
+                raise HTTPException(403, "You cannot manage this department")
+            if "audit_wide" in values and user.role is not Role.HQ:
+                raise HTTPException(403, "Only headquarters can change audit access")
+            if "branch_id" in values:
+                if user.role is not Role.HQ:
+                    raise HTTPException(403, "Only headquarters can move a department")
+                if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (values["branch_id"],)).fetchone():
+                    raise HTTPException(404, "Unit not found")
+                conn.execute("UPDATE users SET branch_id = %s WHERE dept_id = %s", (values["branch_id"], dept_id))
+            row = _set(conn, "departments", dept_id, values, DEPT_COLS)
+            audit.log(conn, str(user.row["id"]), "department_update",
+                      {"dept_id": str(dept_id), "fields": sorted(values)})
+    except errors.UniqueViolation:
+        raise HTTPException(409, "That department name is already used in this unit")
+    return row
+
+
+@router.delete("/departments/{dept_id}", status_code=204)
+def delete_department(dept_id: UUID, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))):
+    with db.connection() as conn:
+        dept = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE id = %s", (dept_id,)).fetchone()
+        if not dept or not can_access_dept(conn, user.row, dept):
+            raise HTTPException(404, "Department not found")
+        used = conn.execute(
+            "SELECT (SELECT count(*) FROM documents WHERE dept_id = %(d)s) + "
+            "(SELECT count(*) FROM users WHERE dept_id = %(d)s) + "
+            "(SELECT count(*) FROM projects WHERE owner_dept_id = %(d)s) + "
+            "(SELECT count(*) FROM project_departments WHERE dept_id = %(d)s) + "
+            "(SELECT count(*) FROM grants WHERE grantor_dept_id = %(d)s OR (grantee_type = 'dept' AND grantee_id = %(d)s)) "
+            "+ (SELECT count(*) FROM access_requests WHERE target_dept_id = %(d)s) AS n", {"d": dept_id}).fetchone()["n"]
+        if used:
+            raise HTTPException(409, "This department still has documents, people, projects, grants or requests")
+        if SCHEMA_RE.match(dept["rag_schema"] or ""):
+            conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(dept["rag_schema"])))
+        conn.execute("DELETE FROM departments WHERE id = %s", (dept_id,))
+        audit.log(conn, str(user.row["id"]), "department_delete", {"dept_id": str(dept_id), "name": dept["name"]})
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------------- users
@@ -140,27 +268,28 @@ def _resolve_new_user_scope(actor: CurrentUser, body: UserIn, conn) -> tuple:
         return None, None
 
     if role is Role.DIRECTOR:
-        if actor.role is not Role.HQ:
-            raise HTTPException(403, "Only HQ can create branch Directors")
+        if actor.role is Role.HOD:
+            raise HTTPException(403, "HODs can only create employees")
         if not body.branch_id or body.dept_id:
-            raise HTTPException(400, "A Director needs a branch and no department")
+            raise HTTPException(400, "A Director needs a unit and no department")
+        if actor.role is Role.DIRECTOR and (not _in(body.branch_id, _scope_ids(conn, actor))
+                                            or _same(body.branch_id, actor.row["branch_id"])):
+            raise HTTPException(403, "Directors can only appoint directors of units below their own")
         if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (body.branch_id,)).fetchone():
-            raise HTTPException(404, "Branch not found")
+            raise HTTPException(404, "Unit not found")
         return body.branch_id, None
 
     # employee / hod need a department
     if not body.dept_id:
         raise HTTPException(400, "Employees and HODs need a department")
-    dept = conn.execute(
-        "SELECT id, branch_id FROM departments WHERE id = %s", (body.dept_id,)
-    ).fetchone()
+    dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (body.dept_id,)).fetchone()
     if not dept:
         raise HTTPException(404, "Department not found")
     if body.branch_id and not _same(body.branch_id, dept["branch_id"]):
-        raise HTTPException(400, "Department does not belong to that branch")
+        raise HTTPException(400, "Department does not belong to that unit")
 
-    if actor.role is Role.DIRECTOR and not _same(dept["branch_id"], actor.row["branch_id"]):
-        raise HTTPException(403, "Outside your branch")
+    if actor.role is Role.DIRECTOR and not can_access_dept(conn, actor.row, dept):
+        raise HTTPException(403, "Outside your unit")
     if actor.role is Role.HOD:
         if role is not Role.EMPLOYEE:
             raise HTTPException(403, "HODs can only create employees")
@@ -170,18 +299,15 @@ def _resolve_new_user_scope(actor: CurrentUser, body: UserIn, conn) -> tuple:
 
 
 @router.post("/users", status_code=201)
-def create_user(
-    body: UserIn,
-    actor: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD)),
-):
+def create_user(body: UserIn, actor: CurrentUser = Depends(require_roles(*MANAGERS))):
     try:
         with db.connection() as conn:
             branch_id, dept_id = _resolve_new_user_scope(actor, body, conn)
             row = conn.execute(
-                f"INSERT INTO users(username, full_name, password_hash, role, branch_id, dept_id) "
-                f"VALUES (%s, %s, %s, %s, %s, %s) RETURNING {USER_COLS}",
+                f"INSERT INTO users(username, full_name, password_hash, role, branch_id, dept_id, designation) "
+                f"VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {USER_COLS}",
                 (body.username, body.full_name, hash_password(body.password),
-                 body.role.value, branch_id, dept_id),
+                 body.role.value, branch_id, dept_id, body.designation),
             ).fetchone()
             audit.log(conn, str(actor.row["id"]), "user_create",
                       {"username": body.username, "role": body.role.value})
@@ -191,14 +317,14 @@ def create_user(
 
 
 @router.get("/users")
-def list_users(user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
+def list_users(user: CurrentUser = Depends(require_roles(*MANAGERS))):
     with db.connection() as conn:
         if user.role is Role.HQ:
             return conn.execute(f"SELECT {USER_COLS} FROM users ORDER BY username").fetchall()
         if user.role is Role.DIRECTOR:
             return conn.execute(
-                f"SELECT {USER_COLS} FROM users WHERE branch_id = %s ORDER BY username",
-                (user.row["branch_id"],),
+                f"SELECT {USER_COLS} FROM users WHERE branch_id = ANY(%s::uuid[]) ORDER BY username",
+                (list(_scope_ids(conn, user)),),
             ).fetchall()
         return conn.execute(
             f"SELECT {USER_COLS} FROM users WHERE dept_id = %s ORDER BY username",
@@ -206,36 +332,58 @@ def list_users(user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR,
         ).fetchall()
 
 
-def _can_manage(actor: CurrentUser, target: dict) -> bool:
+def _can_manage(conn, actor: CurrentUser, target: dict) -> bool:
     if _same(actor.row["id"], target["id"]):
         return False  # nobody deactivates themselves
     if actor.role is Role.HQ:
         return True
     if actor.role is Role.DIRECTOR:
-        return _same(target["branch_id"], actor.row["branch_id"]) and target["role"] in ("hod", "employee")
+        if not _in(target["branch_id"], _scope_ids(conn, actor)):
+            return False
+        if target["role"] in ("hod", "employee"):
+            return True
+        return target["role"] == "director" and not _same(target["branch_id"], actor.row["branch_id"])
     if actor.role is Role.HOD:
         return _same(target["dept_id"], actor.row["dept_id"]) and target["role"] == "employee"
     return False
 
 
 @router.patch("/users/{user_id}")
-def set_user_active(
-    user_id: UUID,
-    body: ActiveIn,
-    actor: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD)),
-):
-    with db.connection() as conn:
-        target = conn.execute(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user_id,)).fetchone()
-        if not target:
-            raise HTTPException(404, "User not found")
-        if not _can_manage(actor, target):
-            raise HTTPException(403, "You cannot manage this user")
-        row = conn.execute(
-            f"UPDATE users SET is_active = %s WHERE id = %s RETURNING {USER_COLS}",
-            (body.is_active, user_id),
-        ).fetchone()
-        audit.log(conn, str(actor.row["id"]), "user_set_active",
-                  {"target": str(user_id), "is_active": body.is_active})
+def edit_user(user_id: UUID, body: UserPatch, actor: CurrentUser = Depends(require_roles(*MANAGERS))):
+    """Rename, retitle, reset the password, (de)activate or move a person. Anyone may correct their own name."""
+    sent = body.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(422, "Nothing to change")
+    try:
+        with db.connection() as conn:
+            target = conn.execute(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user_id,)).fetchone()
+            if not target:
+                raise HTTPException(404, "User not found")
+            own_name_only = _same(actor.row["id"], user_id) and set(sent) <= {"full_name", "designation"}
+            if not own_name_only and not _can_manage(conn, actor, target):
+                raise HTTPException(403, "You cannot manage this user")
+            values = {k: sent[k] for k in ("is_active", "username", "full_name", "designation")
+                      if k in sent and (sent[k] is not None or k in ("full_name", "designation"))}
+            if sent.get("new_password"):
+                values["password_hash"] = hash_password(sent["new_password"])
+            if sent.get("dept_id"):
+                if target["role"] not in ("hod", "employee"):
+                    raise HTTPException(400, "Only employees and HODs belong to a department")
+                dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (sent["dept_id"],)).fetchone()
+                if not dept:
+                    raise HTTPException(404, "Department not found")
+                if actor.role is Role.HOD or not can_access_dept(conn, actor.row, dept):
+                    raise HTTPException(403, "You cannot move people to that department")
+                values.update(dept_id=dept["id"], branch_id=dept["branch_id"], clearance=None)
+                conn.execute("DELETE FROM project_members WHERE user_id = %s", (user_id,))   # fail safe
+            if not values:
+                raise HTTPException(422, "Nothing to change")
+            row = _set(conn, "users", user_id, values, USER_COLS)
+            audit.log(conn, str(actor.row["id"]), "user_set_active" if set(sent) == {"is_active"} else "user_update",
+                      {"target": str(user_id), "fields": sorted(sent),
+                       **({"is_active": sent["is_active"]} if "is_active" in sent else {})})
+    except errors.UniqueViolation:
+        raise HTTPException(409, "Username already exists, or that department already has a HOD")
     return row
 
 
@@ -244,19 +392,16 @@ class ClearanceIn(BaseModel):
 
 
 @router.patch("/users/{user_id}/clearance")
-def set_user_clearance(
-    user_id: UUID,
-    body: ClearanceIn,
-    actor: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD)),
-):
+def set_user_clearance(user_id: UUID, body: ClearanceIn,
+                       actor: CurrentUser = Depends(require_roles(*MANAGERS))):
     """Raise (or reset) an employee's level inside their own department. Same authority as
-    deactivation: HQ anyone, Director their branch, HOD their own department's employees.
+    deactivation: HQ anyone, a Director below their unit, a HOD their own department's employees.
     Takes effect on the user's next request (scopes are recomputed per request)."""
     with db.connection() as conn:
         target = conn.execute(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user_id,)).fetchone()
         if not target:
             raise HTTPException(404, "User not found")
-        if not _can_manage(actor, target):
+        if not _can_manage(conn, actor, target):
             raise HTTPException(403, "You cannot manage this user")
         if target["role"] != "employee":
             raise HTTPException(400, "Only employees have a clearance override; other roles already see everything in scope")

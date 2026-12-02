@@ -23,7 +23,14 @@ class PasswordChangeIn(BaseModel):
 
 
 def _public(row: dict) -> dict:
-    return {k: row[k] for k in ("id", "username", "full_name", "role", "branch_id", "dept_id")}
+    out = {k: row[k] for k in ("id", "username", "full_name", "role", "branch_id", "dept_id")}
+    with db.connection() as conn:                       # names shown by the app come from the data, never from code
+        names = conn.execute(
+            "SELECT b.name AS unit_name, b.kind AS unit_kind, d.name AS dept_name, "
+            "COALESCE(d.audit_wide, false) AS audit_wide FROM (SELECT 1) x "
+            "LEFT JOIN branches b ON b.id = %s LEFT JOIN departments d ON d.id = %s",
+            (row["branch_id"], row["dept_id"])).fetchone()
+    return {**out, **names}
 
 
 @router.post("/login")

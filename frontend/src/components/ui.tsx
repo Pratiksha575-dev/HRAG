@@ -1,4 +1,6 @@
 import React from "react";
+import type { Me } from "../api";
+import { useProfile, type Profile } from "../profile";
 
 /* ------------------------------------------------------------------ icons (inline, offline) */
 const PATHS: Record<string, string> = {
@@ -72,11 +74,16 @@ export const Ok = ({ msg }: { msg: string | null }) => msg ? (
 
 const LV: Record<string, string> = {
   public: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  cluster: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  lab: "bg-brand-50 text-brand-700 ring-brand-200",
   internal: "bg-amber-50 text-amber-700 ring-amber-200",
   confidential: "bg-rose-50 text-rose-700 ring-rose-200",
 };
-export const LevelBadge = ({ level }: { level?: string }) => level ? (
-  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ring-1 ring-inset ${LV[level] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>{level}</span>) : null;
+export const levelLabel = (p: Profile, level: string) => p[`level_${level}`] ?? level;
+export const LevelBadge = ({ level }: { level?: string }) => {
+  const p = useProfile();
+  return level ? <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${LV[level] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>{levelLabel(p, level)}</span> : null;
+};
 
 export const Badge = ({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "brand" | "green" | "amber" | "red" }) => {
   const t = { slate: "bg-slate-100 text-slate-600", brand: "bg-brand-50 text-brand-700", green: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-700", red: "bg-rose-50 text-rose-700" }[tone];
@@ -104,4 +111,7 @@ export const Spinner = () => <span className="inline-block h-4 w-4 animate-spin 
 export const fmt = (iso?: string | null) => iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
 export const errMsg = (e: unknown) => e instanceof Error ? e.message : String(e);
 
-export const ROLE_LABEL: Record<string, string> = { employee: "Employee", hod: "Head of Department", director: "Branch Director", hq: "Headquarters" };
+/** Role title in the organisation's own words; a Director's title depends on the kind of unit they head. */
+export const roleTitle = (p: Profile, me: { role: Me["role"]; unit_kind?: Me["unit_kind"] }) =>
+  me.role === "director" ? p[`role_director_${me.unit_kind ?? "laboratory"}`] : p[`role_${me.role}`];
+export const unitKindLabel = (p: Profile, kind: string) => p[`unit_${kind}`] ?? kind;

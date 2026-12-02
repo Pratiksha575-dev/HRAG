@@ -21,7 +21,7 @@ export default function Setup({ initial, onDone }: { initial: { serverUrl?: stri
   };
 
   return (
-    <AuthShell title="Connect to your server" subtitle="HRAG keeps all data on your organisation's server. Enter its address once; this PC will remember it.">
+    <AuthShell title="Connect to your server" subtitle="All data stays on your organisation's server. Enter its address once; this PC will remember it.">
       <form onSubmit={save} className="space-y-4">
         <Field label="Server address"><Input value={url} onChange={e => setUrl(e.target.value)} placeholder="http://192.168.1.10:8000" autoFocus /></Field>
         <p className="-mt-2 text-xs text-slate-500">Ask your IT admin, or use <code className="rounded bg-slate-100 px-1">http://localhost:8000</code> if the server runs on this PC.</p>

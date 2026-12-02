@@ -51,23 +51,30 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
 ## 2. The organisation model
 
 ```
-  HQ (headquarters)
+  Headquarters (root unit)
    |
-   +-- Branch (a "lab" or "cluster", for example Pune Lab)
+   +-- Headquarters divisions (departments directly under headquarters: HR, Finance, Internal Audit ...)
+   |
+   +-- Research cluster (unit)
         |
-        +-- Department (a LEAF: owns its own private document store, for example Battery Materials)
+        +-- Laboratory (unit)
              |
-             +-- Project (for example NaStore Sodium-Ion Cells)
+             +-- Department (a LEAF: owns its own private document store)
                   |
-                  +-- Documents (PDF, Word, text) split into chunks
+                  +-- Project (may have partner departments anywhere; has a team)
+                       |
+                       +-- Documents (PDF, Word, text) split into chunks
 ```
 
-- A **branch** groups departments (in the demo: Bengaluru Lab, Hyderabad Lab, Pune Lab).
-- A **department** is a leaf. Each department has its **own isolated store**. Departments and branches can be added
-  while the system is running; creating a department automatically creates its private store.
-- A **project** belongs to one department, and may list **participant departments** in other branches (a
-  cross-lab project).
-- A **user** has a role and belongs to a branch and department (HQ users belong to neither).
+- Headquarters, clusters and laboratories are **units** in one tree (`branches` is the unit table: `parent_id` and
+  `kind`). Units manage; they hold no documents. The tree can be as deep or shallow as an organisation needs.
+- A **department** is a leaf with its **own isolated store**. Units and departments can be added while the system is
+  running; creating a department automatically creates its private store.
+- A **project** belongs to one department and may list **partner departments** (other departments, laboratories or
+  clusters). Its **team** consists of Principal Investigators and members.
+- **Nothing about a particular organisation is written into the software.** Its name, the words for the layers, role
+  titles, privacy level names and flag names are settings (`GET /org/profile`, editable by headquarters), and every unit,
+  department, project and person can be renamed in the app.
 
 ---
 
@@ -77,14 +84,15 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
 
 | Table | Holds |
 |---|---|
-| `branches`, `departments` | The organisation. Each department row points to its private store. |
-| `users` | Username, password hash (argon2), role, branch, department, optional `clearance`, active flag. |
-| `projects`, `project_departments` | Projects, their owner department and participant departments. |
-| `documents` | One row per uploaded file: filename, type, default level, shareable flag, the highest level found inside, chunk count, uploader. **It holds no document text.** |
-| `grants` | Sharing rules between departments (section 8). |
+| `branches`, `departments` | The unit tree and the leaf departments. Each department row points to its private store; `audit_wide` lets a department (Internal Audit) read the whole activity log. |
+| `users` | Username, password hash (argon2), role, unit, department, job title, optional `clearance`, active flag. |
+| `projects`, `project_departments`, `project_members` | Projects, their owner and partner departments, and their teams (Principal Investigator or member, optionally cleared). |
+| `documents` | One row per uploaded file: filename, type, default level, shareable and partner-sharing flags, the highest level found inside, chunk count, uploader. **It holds no document text.** |
+| `grants` | Sharing rules (section 8). |
 | `access_requests` | Requests for access to restricted content (section 9). |
 | `chat_sessions`, `chat_messages` | Each user's private conversations; the answer's metadata (status, sources). |
 | `audit_log` | Who did what and when (section 11). |
+| `org_settings` | The organisation's own names and titles. |
 
 ### 3.2 One private store per department (schema `leaf_<id>`)
 
@@ -94,8 +102,9 @@ When a department is created, a database trigger creates a separate schema conta
 |---|---|
 | `id`, `document_id`, `project_id`, `ordinal` | Which chunk, from which document and project, and its position in the document |
 | `content` | The text of this passage (about 900 characters) |
-| `level` | `public`, `internal` or `confidential` |
-| `shareable` | `false` means **dept-only** (never shared outside the department) |
+| `level` | `public`, `cluster`, `lab`, `internal` or `confidential` |
+| `shareable` | `false` means **department restricted** (never shared outside the department) |
+| `partner_shared` | `true` means readable by the project's partners |
 | `embedding` | The vector (768 numbers) stored as raw bytes (`bytea`) |
 | `tsv` | A full-text search index generated automatically from `content` |
 
@@ -107,20 +116,24 @@ in Python with numpy; keyword search uses PostgreSQL's built-in full-text search
 
 All uploads (the app and the demo loader) go through one function, `ingest.py`:
 
-1. **Permission check.** HQ may upload anywhere, a Director in their own branch, an HOD or employee in their own
-   department. **Employees can never store confidential content** (neither as the file's level nor through a
-   paragraph label). The project must be owned by, or include, the department.
+1. **Permission check.** HQ may upload anywhere, a Director in any department under their unit, an HOD or employee in
+   their own department. An employee **cannot store confidential content** (neither as the file's level nor through a
+   paragraph label) unless they have a raised clearance, or are Principal Investigator or cleared member of the
+   document's project. The project must be owned by, or include, the department.
 2. **Read the file.** Text files as they are. PDFs and Word files are read with their layout kept: paragraphs, table
    rows and bullet points survive, and page-number footers are removed.
 3. **Split into chunks, respecting labels.** Authors may label paragraphs inline:
 
    | Marker | Meaning |
    |---|---|
-   | `[[PUBLIC]] ... [[/PUBLIC]]` | This part is public |
-   | `[[INTERNAL]] ... [[/INTERNAL]]` | This part is internal |
-   | `[[CONFIDENTIAL]] ... [[/CONFIDENTIAL]]` | This part is confidential |
-   | `[[DEPT-ONLY]] ... [[/DEPT-ONLY]]` | This part never leaves the department |
+   | `[[PUBLIC]]` or `[[INSTITUTE]]` | Readable by the whole organisation |
+   | `[[CLUSTER]]` | Readable by the research cluster |
+   | `[[LAB]]` or `[[LABORATORY]]` | Readable by the laboratory |
+   | `[[INTERNAL]]` or `[[DEPARTMENT]]` | Readable by the department |
+   | `[[CONFIDENTIAL]]` | Confidential |
+   | `[[DEPARTMENT-RESTRICTED]]` or `[[DEPT-ONLY]]` | This part never leaves the department |
 
+   Each marker is closed with `[[/NAME]]`.
    The text is cut at every marker and each piece is chunked separately, so **a chunk never mixes labels**. Markers
    can be nested; inside an open marker the **highest level wins**, so a nested marker can never lower a label. The
    markers themselves are removed from the stored text. Unlabelled text gets the file's default level.
@@ -136,80 +149,79 @@ therefore listed as confidential for document-listing purposes, even though its 
 
 ## 4. User roles
 
-There are four roles. **HQ** is a single role that sees everything.
+There are four roles. What they are *called* is a setting (for example "Director General", "Laboratory Director").
 
-| Role | Reads | Can also do |
+| Role | Reads in full | Can also do |
 |---|---|---|
-| **Employee** | Own department up to **internal**; all **public** content of every department; anything **granted** to the department | Chat; upload (never confidential) to the own department; request access; view their own conversations |
-| **HOD** (head of department) | **Everything** in the own department (including dept-only); public content elsewhere; grants to the department | Everything an employee can; approve or deny access requests to the department; create and revoke grants from the department; create employees; activate or deactivate employees; raise an employee's clearance; create projects; view the department's audit log |
-| **Director** (head of a branch / lab) | **Everything** in every department of the branch; public content elsewhere; grants to the branch | Everything an HOD can, for any department in the branch; add departments; create HODs and employees; view the branch's audit log |
-| **HQ** | **Everything**, everywhere | Everything; create branches, departments and HQ users; the full audit log |
+| **Employee** (staff) | Own department up to **internal** | Chat; upload to the own department; request access |
+| **HOD** (department head) | **Everything** in the own department | Approve or deny access requests; create and revoke grants; create and edit the department's staff; raise clearance; create projects, add partners and team members; view the department's activity log |
+| **Director** (heads a unit: a cluster or a laboratory) | **Everything** in every department under the unit | Everything an HOD can, for any department below; add and edit units and departments below; appoint heads and the directors of lower units; view the unit's activity log |
+| **HQ** | **Everything** | Everything; rename the organisation and its titles; empty the data; full activity log |
 
-Two points are deliberate:
+On top of the role, everyone reads (shareable content only): **public** content of every department, **cluster**
+content of their own cluster, and **laboratory** content of their own laboratory.
 
-- **No secrets from the management chain.** An HOD sees everything in their department, a Director everything in
-  their branch, HQ everything, including content marked dept-only.
-- **Management authority stops at the border.** A Director does not see another lab's confidential content, and an
-  HOD does not see another department's confidential content, unless a grant or an approved request gives them access.
+Further ways to read more:
 
-### Employee clearance (optional)
+- **Principal Investigator or cleared member** of a project: confidential content of *that project* in their own
+  department.
+- **Employee clearance** (optional): an admin raises one employee to confidential inside their own department. It never
+  lowers access and never crosses departments.
+- **Project partners** (section 8.6), **grants** (section 8) and **access requests** (section 9).
 
-An admin (HQ, the branch Director or the department's HOD) can raise one **employee** from *internal* to
-*confidential* **inside their own department only**. It never lowers access, never crosses departments, and takes
-effect on the employee's very next request. Other departments still need grants.
+Two points are deliberate: there are **no secrets from the management chain** (an HOD sees everything in the
+department, a Director everything below the unit, HQ everything), and **authority stops at the border** (a Director does
+not see another unit's department or confidential content without a grant or an approved request). **Headquarters
+divisions** are managed like departments: private store, own head, no automatic access to research. A department marked
+for audit (Internal Audit) can read the whole activity log, which never contains document text.
+
+Names and accounts can be edited at any time: full name, job title, user name, password, active flag and department.
+Moving someone to another department clears their clearance and project memberships.
 
 ---
 
 ## 5. Privacy levels
 
-Every chunk has a **level** and a **shareable** flag, set by the owning department when the document is uploaded
-(per file, and per paragraph with markers).
+Every chunk has a **level** and two flags, set by the owning department at upload (per file, and per paragraph).
 
-| Level | Meaning | Typical content |
-|---|---|---|
-| **public** | Anyone in the organisation may read it | Project briefs, announcements |
-| **internal** | Members of the owning department (and its management chain) | Technical reports, working notes |
-| **confidential** | Only the department's HOD, the branch Director and HQ (employees only with a raised clearance) | Budgets, prices, licence terms, patent plans |
+| Level (default name) | Readable without special permission by |
+|---|---|
+| `public` (Institute-wide) | Everyone |
+| `cluster` (Cluster) | Everyone in the same research cluster |
+| `lab` (Laboratory) | Everyone in the same laboratory |
+| `internal` (Department) | Members of the department and its management chain |
+| `confidential` (Confidential) | Department head, management chain, HQ; employees only as Principal Investigator, cleared member or with clearance |
 
-Order: `public < internal < confidential`.
+Order: `public < cluster < lab < internal < confidential`.
 
-**Dept-only** (`shareable = false`) is an extra flag, independent of the level. Dept-only content is **never exposed
-through a grant and never through the public tier**. Only the department itself and its management chain (HOD,
-Director, HQ) can read it. Use it for things like a staffing and salary review.
+- **Department restricted** (`shareable = false`): never exposed through the public, cluster or laboratory audiences, a
+  grant or project partners. Only the department and its management chain read it.
+- **Share with project partners** (`partner_shared`): see section 8.6.
 
-### Who can read what
-
-| Content | Employee (own dept) | HOD (own dept) | Director (own branch) | Another department, no grant | With a grant |
-|---|---|---|---|---|---|
-| public | Yes | Yes | Yes | **Yes** (public tier) | Yes |
-| public + dept-only | Yes | Yes | Yes | No | No |
-| internal | Yes | Yes | Yes | No | Yes, if the grant allows internal |
-| confidential | No (unless clearance) | Yes | Yes | No | Yes, only if the grant allows confidential |
-| any level + dept-only | Yes up to their level | Yes | Yes | No | **Never** |
-
-*The public tier is organisation-wide by default; it can be restricted with `HRAG_PUBLIC_ORG_WIDE=false`.*
+*The public audience is organisation-wide by default; it can be switched off with `HRAG_PUBLIC_ORG_WIDE=false`.*
 
 ---
 
 ## 6. Where the permission rules live: `policy.py`
 
-All access rules are in one pure, tested module, `backend/app/policy.py`. It has two functions:
+All access rules are in one pure, tested module, `backend/app/policy.py`:
 
-- **`effective_scopes(user, ..., grants, now)`** returns the list of ways the user may read each department. A
-  scope is: a department, the highest level, an optional project limit, and whether only shareable content counts. It is
-  recomputed on every request.
-- **`decide(scopes, chunk)`** answers "may this user read this chunk?". It is used as a second, independent check.
+- **`effective_scopes(user, departments, grants, now, ..., projects)`** returns the ways the user may read each
+  department. A scope is: a department, the highest level, an optional project limit, whether only shareable content
+  counts and whether only partner-shared content counts. It is recomputed on every request.
+- **`decide(scopes, chunk)`** answers "may this user read this chunk?" and is used as a second, independent check.
 
-How scopes are built for a user:
+`backend/app/access.py` loads the unit tree, grants, projects and memberships from the database for it.
 
-| Role | Scopes |
+| Who | Scopes |
 |---|---|
-| HQ | Every department, confidential, any project |
-| Director | Every department of their branch, confidential |
-| HOD | Their own department, confidential |
-| Employee | Their own department, internal (or confidential with clearance) |
-| Everyone | Plus: every department at **public**, **shareable only** (the public tier) |
-| Everyone | Plus: one scope per **active grant** that targets their department or branch (section 8) |
+| HQ | Every department, confidential |
+| Director | Every department under the unit, confidential |
+| HOD | Own department, confidential |
+| Employee | Own department up to internal (or raised clearance); confidential for projects where Principal Investigator or cleared |
+| Everyone | Public everywhere; cluster level in the own cluster; laboratory level in the own laboratory (shareable only) |
+| Project team members and partner heads | Partner-shared documents of the project in the other participating departments |
+| Grant receivers | One scope per active grant targeting their department, any unit above them, or them personally (section 8) |
 
 ---
 
@@ -261,73 +273,77 @@ returns "not found", so even its existence stays hidden.
 
 ---
 
-## 8. Grants: controlled sharing between departments
+## 8. Grants: controlled sharing
 
-A **grant** lets one department (the *grantor*, which owns the content) share some of its content with another
-department or a whole branch (the *grantee*). Grants are defined by the owner and are always revocable.
+A **grant** lets a department (the *grantor*, which owns the content) share some of its content with a department, a
+unit (laboratory or cluster) or one person. Grants are defined by the owner and are always revocable.
 
 ### 8.1 What a grant contains
 
 | Field | Meaning |
 |---|---|
 | **Grantor department** | The department that owns and shares the content |
-| **Grantee** | One other department, **or** a whole branch |
+| **Grantee** | A department, a whole unit (all departments below it), or one person |
 | **Project** (optional) | Share only this project's content; empty means all shareable content of the grantor |
-| **Maximum level** | `public`, `internal` or `confidential`: the highest level the grantee may read |
+| **Maximum level** | The highest level the receiver may read |
 | **Expiry** (optional) | A future date and time after which the grant stops working |
-| **Revoked** | Set when the owner cancels it |
+| **Revoked** | Set when the grant is cancelled |
 
 ### 8.2 The rules
 
-1. **A grant only ever exposes shareable content.** Dept-only content is never included.
-2. **It is capped by the maximum level.** A grant at *internal* never exposes confidential paragraphs, even inside the
-   same file.
-3. **It can be limited to one project.** A grant for project A does not expose project B.
-4. **It never changes access to the grantee's own department.** A grant whose grantor is the user's own department is
-   ignored, so a grant can never lift a user's access to their own department's content.
-5. **It takes effect, and ends, immediately.** Grants are re-read on every request, so revoking or expiring one
-   changes the very next answer. Nothing is cached across requests.
-6. **Self-grants are rejected**, and a grant's project must belong to the grantor.
+1. **A grant only ever exposes shareable content.** Department-restricted content is never included.
+2. **It is capped by the maximum level**, even inside the same file.
+3. **It can be limited to one project.**
+4. **It never changes access to the receiver's own department.** A grant whose grantor is the user's own department is
+   ignored.
+5. **It takes effect, and ends, immediately.** Grants are re-read on every request.
+6. A department cannot grant to itself or to its own staff, and a grant's project must include the grantor.
 
 ### 8.3 Who can create and revoke grants
 
-The grantor department's **HOD**, the **Director of its branch**, or **HQ**. Every creation, revocation and request
-decision is written to the audit log.
+The grantor department's **HOD**, any **Director above it**, or **HQ**. A **Principal Investigator** may share their own
+project, up to department level, with individual people. Whoever created a grant may also revoke it.
 
-### 8.4 Example (from the demo)
+### 8.4 Example (from the Meridian demo)
 
 > **Pune Lab / Battery Materials** grants **Bengaluru Lab / AI & Machine Learning** access to its project **NaStore**,
-> maximum level **internal**, no expiry.
+> maximum level **internal**.
 
-- An AI & Machine Learning employee in Bengaluru can now read NaStore's technical report (internal) and gets answers
-  such as its round-trip efficiency.
-- The cost paragraph inside that same report is marked **confidential**, so it stays hidden from them.
-- Other Pune Battery Materials projects (for example SSE-Screen) stay restricted, because the grant is limited to
-  NaStore.
-- Other Bengaluru departments (Robotics, Embedded) get nothing: the grantee was one department.
-- When the Pune head **revokes** the grant, the Bengaluru employee loses access on their next question.
+The Bengaluru employee can now read NaStore's internal technical report, but not its confidential cost paragraph and not
+other Pune projects. Revoking the grant ends the access on their next question.
 
-### 8.5 Branch grants and time-limited grants
+### 8.5 Unit grants and time-limited grants
 
-- A **branch grant** (for example *Pune Solar & Photonics to the whole Bengaluru Lab*, project Agri-PV) gives every
-  department in that branch the same access.
-- A grant with an **expiry** (for example 45 days for a validation study) stops working by itself at that time.
+A grant to a unit reaches every department below it. A grant with an expiry stops working by itself.
+
+### 8.6 Share with project partners (no request needed)
+
+For joint projects (between departments, laboratories or clusters) the owner can tick **Share with project partners** on
+a document, at upload or later. Then the project's team members, the partner department heads and their management read
+it without any request. The rules:
+
+- Only shareable (not department-restricted) content, and only up to the document's own default level: a paragraph
+  marked higher stays private.
+- Works in both directions between the owner and its partners.
+- Unticking it, removing the partner or removing a team member ends the access at once.
+- Department managers or the project's Principal Investigator may toggle it.
+
+Project teams: the owner's management names Principal Investigators and members, each partner's management names its own
+people, a Principal Investigator may add members, and only a person's own management can clear them for confidential
+content.
 
 ---
 
 ## 9. Access requests: asking the owner for access
 
-When a reply is restricted (or partly restricted), the user can click **Request access**.
-
-1. The app sends only the **chat message id**. The server reads which departments were restricted from its own stored
-   metadata, so the client never learns or chooses department ids.
+1. After a restricted (or partly restricted) reply the user clicks **Request access**. The app sends only the chat
+   message id; the server reads the restricted departments from its own metadata.
 2. One request is created per owning department (duplicates are merged while open).
-3. The owning department's HOD, its branch Director, or HQ sees it in the **Requests inbox** and approves or denies it,
-   choosing a maximum level, an optional project, an optional expiry and a note.
-4. **Approving** a request from another department **creates a grant** to the requester's department (or to the
-   branch, if a Director asked). Approving a request from the **same** department (an employee who lacks clearance)
-   **raises that employee's clearance** instead.
-5. The requester sees the result under **My requests**, and the new access applies on their next question.
+3. The department's HOD, a Director above it, or HQ decides: maximum level, optional project and expiry, a note, and
+   whether the access goes to **that person only** or to their **whole department**.
+4. **Approving** a request from another department creates a grant. Approving a request from the **same** department
+   raises that employee's clearance instead.
+5. The requester sees the result under **My requests**; access applies on the next question.
 
 ---
 
@@ -343,17 +359,24 @@ When a reply is restricted (or partly restricted), the user can click **Request 
 6. **Departments are physically isolated** in separate database schemas.
 7. **Prompt-injection hardening:** sources are escaped inside tags and treated as data; the output guard rejects
    made-up figures, identifiers, e-mails and links.
-8. **Employees cannot upload confidential material**, and hidden documents are reported as "not found".
+8. **Uploading confidential material needs the right to read it**, and hidden documents are reported as "not found".
 9. **Everything is audited.**
 
 ---
 
 ## 11. Audit log
 
-Every login (including failures), question, upload, document view, deletion, project creation, grant creation or
-revocation, access request and decision, and clearance change is recorded with the user and time. A question's entry
-holds the scopes used, the chunk ids, the answer's status and timings, and **never the question or document text**.
-HQ sees everything, a Director sees their branch's users, an HOD sees their department's users, employees see none.
+Every login (including failures), question, upload, document view, change to the organisation, people, projects,
+sharing, grants, requests, clearance and names, and every emptying of data is recorded with the user and time. A
+question's entry holds the scopes used, chunk ids, status and timings, and **never the question or document text**. HQ
+and audit departments see everything, a Director their unit, an HOD their department.
+
+### Emptying the data
+
+HQ can remove the sample data and feed the organisation's own: **documents** (all documents, chats and requests; keeps
+the structure and people) or **everything** (also units, departments, people except HQ accounts, projects, grants and
+names). In the app it needs the exact confirmation phrase and the password; from the command line:
+`python -m app.cli empty-data documents|everything`. It cannot be undone.
 
 ---
 
@@ -392,14 +415,15 @@ All settings are environment variables in `.env`:
 
 ## 13. API overview
 
-All endpoints except `/health` and `/auth/login` need a login token.
+All endpoints except `/health`, `/auth/login` and `GET /org/profile` need a login token.
 
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /auth/login`, `GET /auth/me`, `POST /auth/change-password` |
-| Organisation | `GET /org/tree`, `POST /org/branches`, `POST /org/departments`, `POST /org/users`, `GET /org/users`, `PATCH /org/users/{id}`, `PATCH /org/users/{id}/clearance` |
-| Projects | `POST /projects`, `GET /projects` |
-| Documents | `POST /documents`, `GET /documents`, `GET /documents/{id}`, `GET /documents/{id}/view`, `DELETE /documents/{id}` |
+| Names and data | `GET /org/profile` (no login: names for the sign-in screen), `PATCH /org/profile`, `POST /admin/empty-data` |
+| Organisation | `GET /org/tree`; `POST`/`PATCH`/`DELETE` `/org/branches` and `/org/departments`; `GET`/`POST /org/users`, `PATCH /org/users/{id}`, `PATCH /org/users/{id}/clearance` |
+| Projects | `POST /projects`, `GET /projects`, `PATCH /projects/{id}`, `/projects/{id}/partners`, `/projects/{id}/members` |
+| Documents | `POST /documents`, `GET /documents`, `GET /documents/{id}`, `GET /documents/{id}/view`, `PATCH /documents/{id}/sharing`, `DELETE /documents/{id}` |
 | Chat | `POST /chat`, `POST /chat/stream`, `GET /chat/sessions`, `GET /chat/sessions/{id}` |
 | Grants | `POST /grants`, `GET /grants`, `POST /grants/{id}/revoke` |
 | Access requests | `POST /access-requests`, `GET /access-requests?box=mine\|inbox`, `POST /access-requests/{id}/decide` |
@@ -411,10 +435,10 @@ Interactive documentation of every endpoint is served by the running backend at 
 
 ## 14. Testing and verification
 
-The project has **178 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
+The project has **221 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
 `_test`; the real database is never touched). They cover the permission engine, chunking and labels, ingestion, the
 chat pipeline, grants and access requests (including revocation and expiry through the chat), the audit log, the
-source viewer, streaming, and a **leak matrix**: every demo user is asked about every planted secret, and none may
+source viewer, streaming, the layered organisation (levels, partners, teams, editing, emptying data), and a **leak matrix**: every demo user is asked about every planted secret, and none may
 ever see a secret from a document they may not read. Mutation checks confirmed that turning off the SQL filter or the
 second check makes the leak tests fail.
 
@@ -428,6 +452,7 @@ second check makes the leak tests fail.
 - **The relevance threshold (0.55)** was tuned on a small set of examples.
 - **Not yet done:** automated user-interface tests, installing the app on a clean PC, a formal leakage-evaluation
   suite with adversarial prompts, running the server as a Windows service, and an automated offline installer.
+- **A Principal Investigator is not yet a decider of access requests**; the department head and management decide.
 - **Embedding model changes** require re-embedding the stored chunks (a leaf must not mix models).
 
 ---
@@ -439,8 +464,9 @@ second check makes the leak tests fail.
 | **RAG** | Retrieval-Augmented Generation: find the relevant passages first, then have the AI answer from them |
 | **Chunk** | A passage of about 900 characters; the unit that is stored, labelled and searched |
 | **Embedding / vector** | A list of numbers that captures the meaning of a text, used to find similar passages |
+| **Unit** | Headquarters, a cluster or a laboratory: a node of the tree that manages what is below it |
 | **Leaf** | A department; the lowest level of the hierarchy, with its own private store |
-| **Scope** | One way a user may read a department: which level, which project, shareable only or not |
-| **Grant** | A revocable rule by which an owner department shares content with another department or a branch |
-| **Dept-only** | Content that never leaves the owning department's management chain |
+| **Scope** | One way a user may read a department: which level, which project, which flags |
+| **Grant** | A revocable rule by which an owner department shares content with a department, unit or person |
+| **Department restricted** | Content that never leaves the department and its management chain |
 | **Shadow check** | The existence-only check for content the user may not read |

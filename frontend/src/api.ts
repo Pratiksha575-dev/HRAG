@@ -1,7 +1,8 @@
 // Thin HTTP client. The client holds no permission logic: every decision is made by the server.
 // The JWT lives in memory only (never written to disk); closing the app signs the user out.
 export type Role = "employee" | "hod" | "director" | "hq";
-export interface Me { id: string; username: string; full_name: string | null; role: Role; branch_id: string | null; dept_id: string | null }
+export interface Me { id: string; username: string; full_name: string | null; role: Role; branch_id: string | null; dept_id: string | null; unit_name?: string | null; unit_kind?: UnitKind | null; dept_name?: string | null; audit_wide?: boolean }
+export type UnitKind = "headquarters" | "cluster" | "laboratory";
 
 let base = "";
 let token: string | null = null;
@@ -49,9 +50,10 @@ export interface ChatReply {
   session_id: string; message_id: string; status: "answered" | "restricted" | "no_match" | "guard_blocked";
   answer: string; citations: Citation[]; restricted: { dept_names: string[]; can_request_access: boolean } | null;
 }
-export interface Dept { id: string; name: string; rag_schema: string }
-export interface Branch { id: string; name: string; departments: Dept[] }
-export const LEVELS = ["public", "internal", "confidential"] as const;
+export interface Dept { id: string; name: string; rag_schema: string; branch_id?: string; audit_wide?: boolean }
+export interface Branch { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; departments: Dept[] }
+export const LEVELS = ["public", "cluster", "lab", "internal", "confidential"] as const;
+export type LevelName = (typeof LEVELS)[number];
 
 /* ---------------------------------------------------------------- streaming chat (NDJSON) */
 export type StreamEvent =

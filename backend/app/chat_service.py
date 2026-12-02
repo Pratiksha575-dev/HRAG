@@ -17,12 +17,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterator, List, Optional
 
-from . import audit, db
+from . import access, audit, db
+from .access import load_grants as _load_grants, load_org as _load_org   # noqa: F401  (used by tools)
 from .config import get_settings
 from .embeddings import EmbeddingError, get_embedder
 from .guard import check_answer
 from .llm import LLMError, get_llm
-from .policy import Grant, Level, User, effective_scopes
+from .policy import User
 from .retrieval import fetch_chunks, search
 
 log = logging.getLogger("hrag.chat")
@@ -51,30 +52,6 @@ class ChatError(Exception):
     def __init__(self, status: int, message: str):
         super().__init__(message)
         self.status, self.message = status, message
-
-
-def _load_org(conn):
-    rows = conn.execute(
-        "SELECT d.id, d.branch_id, d.rag_schema, b.name || ' / ' || d.name AS display "
-        "FROM departments d JOIN branches b ON b.id = d.branch_id WHERE d.rag_schema IS NOT NULL").fetchall()
-    dept_branch = {str(r["id"]): str(r["branch_id"]) for r in rows}
-    leaves = {str(r["id"]): r["rag_schema"] for r in rows}
-    names = {str(r["id"]): r["display"] for r in rows}
-    return dept_branch, leaves, names
-
-
-def _load_grants(conn, now: datetime) -> List[Grant]:
-    """Active grants only; policy.Grant.is_active re-checks expiry/revocation. Recomputed on EVERY
-    request, which is what makes revocation and expiry immediate."""
-    out = []
-    for r in conn.execute(
-        "SELECT id, grantor_dept_id, grantee_type, grantee_id, project_id, max_level, expires_at, revoked_at "
-        "FROM grants WHERE (revoked_at IS NULL OR revoked_at > %s) AND (expires_at IS NULL OR expires_at > %s)",
-        (now, now)):
-        out.append(Grant(str(r["id"]), str(r["grantor_dept_id"]), r["grantee_type"], str(r["grantee_id"]),
-                         Level[r["max_level"].upper()],
-                         str(r["project_id"]) if r["project_id"] else None, r["expires_at"], r["revoked_at"]))
-    return out
 
 
 def _build_user_message(question: str, sources: List[dict], history: List[str]) -> str:
@@ -150,13 +127,12 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
                                (session_id, uid)).fetchone()
             if not own:
                 raise ChatError(404, "Chat session not found")
-        dept_branch, leaves, names = _load_org(conn)
-        grants = _load_grants(conn, now)
+        places, leaves, names = access.load_org(conn)
         history = _recent_questions(conn, session_id, uid, s.history_turns)
         p = Prepared(uid, question, session_id, history, names)
 
         # 1. scopes (fresh for this request, incl. active grants)
-        p.scopes = effective_scopes(policy_user, dept_branch, grants, now, s.public_org_wide)
+        p.scopes = access.scopes_for(conn, policy_user, places, now)
 
         # 2. retrieval query: current question, plus the previous one so short follow-ups still resolve
         search_text = (history[-1] + " " + question) if history else question
@@ -237,7 +213,8 @@ def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
                           "retrieval_ms": p.retrieval_ms, "generation_ms": generation_ms},
                   scope=[{"leaf": x.leaf_id, "max_level": x.max_level.name.lower(),
                           "projects": sorted(x.project_ids) if x.project_ids is not None else None,
-                          "shareable_only": x.shareable_only, "source": x.source} for x in p.scopes],
+                          "shareable_only": x.shareable_only, "partner_only": x.partner_only, "source": x.source}
+                         for x in p.scopes],
                   chunk_ids=[f"{x['leaf_id']}:{x['chunk_id']}" for x in p.sources] if status != "restricted" else [])
 
     resp = {"session_id": str(session_id), "message_id": str(msg_id), "status": status, "answer": text,

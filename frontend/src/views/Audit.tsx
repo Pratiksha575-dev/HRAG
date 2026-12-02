@@ -22,7 +22,7 @@ export default function Audit() {
       <div className="mb-3 flex gap-2">
         <Select value={action} onChange={e => { setAction(e.target.value); setOffset(0); }}>
           <option value="">all actions</option>
-          {["login", "login_failed", "query", "upload", "document_delete", "project_create", "grant_create", "grant_revoke", "access_request_create", "access_request_decide", "user_set_clearance", "user_set_active"].map(a => <option key={a}>{a}</option>)}
+          {["login", "login_failed", "password_change", "query", "upload", "document_view", "document_delete", "document_partner_sharing", "project_create", "project_update", "project_partner_add", "project_partner_remove", "project_member_set", "project_member_remove", "grant_create", "grant_revoke", "access_request_create", "access_request_decide", "user_create", "user_update", "user_set_active", "user_set_clearance", "branch_create", "branch_update", "branch_delete", "department_create", "department_update", "department_delete", "profile_update", "empty_data"].map(a => <option key={a}>{a}</option>)}
         </Select>
         <Input className="max-w-xs" placeholder="username" value={user} onChange={e => { setUser(e.target.value); setOffset(0); }} />
       </div>

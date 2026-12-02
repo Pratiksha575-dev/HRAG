@@ -16,7 +16,7 @@ export default function Login({ server, onLogin, onChangeServer }: { server: str
   return (
     <AuthShell title="Welcome back" subtitle="Sign in with the account your administrator gave you.">
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Username"><Input value={u} onChange={e => setU(e.target.value)} autoFocus autoComplete="username" placeholder="e.g. emp1.africa.health" /></Field>
+        <Field label="Username"><Input value={u} onChange={e => setU(e.target.value)} autoFocus autoComplete="username" placeholder="Your user name" /></Field>
         <Field label="Password"><Input type="password" value={p} onChange={e => setP(e.target.value)} autoComplete="current-password" placeholder="Your password" /></Field>
         <ErrorBox msg={err} />
         <Button className="w-full py-2.5" disabled={busy || !u || !p}>{busy ? <Spinner /> : <Icon name="key" />} Sign in</Button>

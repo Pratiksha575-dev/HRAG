@@ -10,6 +10,7 @@ from typing import Optional
 from psycopg import sql
 
 from . import audit, db
+from .access import can_access_dept, check_partner_sharing, is_project_confidential
 from .chunking import make_chunks
 from .config import get_settings
 from .embeddings import EmbeddingError, get_embedder, to_bytes
@@ -33,16 +34,6 @@ class IngestResult:
     max_level: Level
 
 
-def can_access_dept(actor: dict, dept: dict) -> bool:
-    """Upload/list/delete authority over a department (dept: row with id, branch_id)."""
-    role = Role(actor["role"])
-    if role is Role.HQ:
-        return True
-    if role is Role.DIRECTOR:
-        return str(dept["branch_id"]) == str(actor["branch_id"])
-    return str(dept["id"]) == str(actor["dept_id"])
-
-
 def own_dept_level(actor: dict) -> Level:
     """Highest level the actor may read/store in their own department scope."""
     if Role(actor["role"]) is not Role.EMPLOYEE:
@@ -51,9 +42,16 @@ def own_dept_level(actor: dict) -> Level:
     return max(Level.INTERNAL, LEVEL_NAMES[c]) if c else Level.INTERNAL
 
 
+def shared_chunk(partner_shared: bool, shareable: bool, level: Level, default_level: Level) -> bool:
+    """"Share with project partners" covers the document up to its own level: a paragraph marked higher, or marked
+    department restricted, is never shared."""
+    return partner_shared and shareable and level <= default_level
+
+
 def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
                     default_level: Level = Level.INTERNAL, shareable: bool = True,
-                    project_id=None, doc_type: Optional[str] = None) -> IngestResult:
+                    project_id=None, doc_type: Optional[str] = None,
+                    partner_shared: bool = False) -> IngestResult:
     s = get_settings()
     role = Role(actor["role"])
     if len(data) > s.max_upload_mb * 1024 * 1024:
@@ -65,7 +63,7 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
         ).fetchone()
         if not dept:
             raise IngestError(404, "Department not found")
-        if not can_access_dept(actor, dept):
+        if not can_access_dept(conn, actor, dept):
             raise IngestError(403, "You cannot upload to that department")
         if project_id is not None:
             ok = conn.execute(
@@ -75,6 +73,14 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
             ).fetchone()
             if not ok:
                 raise IngestError(400, "Project not found, or it does not include that department")
+        if partner_shared:
+            try:
+                check_partner_sharing(conn, project_id, shareable)
+            except ValueError as e:
+                raise IngestError(400, str(e))
+        allowed_level = own_dept_level(actor)
+        if is_project_confidential(conn, actor, project_id, dept_id):
+            allowed_level = Level.CONFIDENTIAL
     schema = dept["rag_schema"]
     if not schema or not SCHEMA_RE.match(schema):
         raise IngestError(500, "Department has no valid RAG schema")
@@ -93,7 +99,7 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
         raise IngestError(422, "The file contains no text")
 
     max_level = max(d.level for d in drafts)
-    if max_level > own_dept_level(actor):
+    if max_level > allowed_level:
         raise IngestError(403, "Your clearance does not allow storing confidential content")
 
     try:                                   # network/CPU work: outside any DB transaction
@@ -104,19 +110,20 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
     with db.connection() as conn:          # one transaction: all or nothing
         doc = conn.execute(
             "INSERT INTO documents(dept_id, project_id, filename, doc_type, default_level, shareable, "
-            "uploaded_by, status, chunk_count, size_bytes, sha256, max_level) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,'indexed',%s,%s,%s,%s) RETURNING id",
+            "uploaded_by, status, chunk_count, size_bytes, sha256, max_level, partner_shared) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'indexed',%s,%s,%s,%s,%s) RETURNING id",
             (dept_id, project_id, filename, doc_type, default_level.name.lower(), shareable,
              actor["id"], len(drafts), len(data), hashlib.sha256(data).hexdigest(),
-             max_level.name.lower()),
+             max_level.name.lower(), partner_shared),
         ).fetchone()
         ins = sql.SQL(
-            "INSERT INTO {}.chunks(document_id, project_id, ordinal, content, level, shareable, embedding) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s)"
+            "INSERT INTO {}.chunks(document_id, project_id, ordinal, content, level, shareable, partner_shared, embedding) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
         ).format(sql.Identifier(schema))
         with conn.cursor() as cur:
             cur.executemany(ins, [
-                (doc["id"], project_id, i, d.text, d.level.name.lower(), d.shareable, to_bytes(v))
+                (doc["id"], project_id, i, d.text, d.level.name.lower(), d.shareable,
+                 shared_chunk(partner_shared, d.shareable, d.level, default_level), to_bytes(v))
                 for i, (d, v) in enumerate(zip(drafts, vectors))
             ])
         counts: dict = {}
@@ -139,7 +146,7 @@ def delete_document(actor: dict, doc_id) -> None:
         if not doc:
             raise IngestError(404, "Document not found")
         dept = {"id": doc["dept_id"], "branch_id": doc["branch_id"]}
-        if Role(actor["role"]) is Role.EMPLOYEE or not can_access_dept(actor, dept):
+        if Role(actor["role"]) is Role.EMPLOYEE or not can_access_dept(conn, actor, dept):
             raise IngestError(403, "You cannot delete this document")
         if not SCHEMA_RE.match(doc["rag_schema"] or ""):
             raise IngestError(500, "Department has no valid RAG schema")
@@ -148,3 +155,30 @@ def delete_document(actor: dict, doc_id) -> None:
         conn.execute("DELETE FROM documents WHERE id = %s", (doc_id,))
         audit.log(conn, str(actor["id"]), "document_delete",
                   {"document_id": str(doc_id), "dept_id": str(doc["dept_id"]), "filename": doc["filename"]})
+
+
+def set_partner_sharing(actor: dict, doc_id, partner_shared: bool) -> None:
+    """Tick or untick "share with project partners" on a stored document (effective on the next question)."""
+    with db.connection() as conn:
+        doc = conn.execute(
+            "SELECT d.id, d.dept_id, d.project_id, d.default_level, d.shareable, dp.branch_id, dp.rag_schema "
+            "FROM documents d JOIN departments dp ON dp.id = d.dept_id WHERE d.id = %s", (doc_id,)).fetchone()
+        if not doc:
+            raise IngestError(404, "Document not found")
+        dept = {"id": doc["dept_id"], "branch_id": doc["branch_id"]}
+        manager = Role(actor["role"]) is not Role.EMPLOYEE and can_access_dept(conn, actor, dept)
+        if not manager and not is_project_confidential(conn, actor, doc["project_id"], doc["dept_id"]):
+            raise IngestError(404, "Document not found")
+        if partner_shared:
+            try:
+                check_partner_sharing(conn, doc["project_id"], doc["shareable"])
+            except ValueError as e:
+                raise IngestError(400, str(e))
+        if not SCHEMA_RE.match(doc["rag_schema"] or ""):
+            raise IngestError(500, "Department has no valid RAG schema")
+        conn.execute("UPDATE documents SET partner_shared = %s WHERE id = %s", (partner_shared, doc_id))
+        conn.execute(sql.SQL("UPDATE {}.chunks SET partner_shared = (%s AND shareable AND level <= %s::sensitivity) "
+                             "WHERE document_id = %s").format(sql.Identifier(doc["rag_schema"])),
+                     (partner_shared, doc["default_level"], doc_id))
+        audit.log(conn, str(actor["id"]), "document_partner_sharing",
+                  {"document_id": str(doc_id), "partner_shared": partner_shared})

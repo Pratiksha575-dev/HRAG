@@ -1,8 +1,9 @@
 """Label-aware chunking.
 
 Authors mark text inline:   [[CONFIDENTIAL]] ... [[/CONFIDENTIAL]]
-                            [[INTERNAL]] ... [[/INTERNAL]]   [[PUBLIC]] ... [[/PUBLIC]]
-                            [[DEPT-ONLY]] ... [[/DEPT-ONLY]]   (never shared outside the dept)
+                            [[INTERNAL]] or [[DEPARTMENT]]     [[LAB]] or [[LABORATORY]]
+                            [[CLUSTER]]                        [[PUBLIC]] or [[INSTITUTE]]
+                            [[DEPARTMENT-RESTRICTED]] (or [[DEPT-ONLY]])   never shared outside the department
 Markers are removed from the stored text. Text is split into segments at every marker and
 each segment is chunked on its own, so a chunk NEVER mixes content of different labels.
 """
@@ -14,8 +15,12 @@ from typing import List
 
 from .policy import Level
 
-MARK = re.compile(r"\[\[\s*(/?)\s*(public|internal|confidential|dept[-_ ]?only)\s*\]\]", re.I)
-_LEVELS = {"public": Level.PUBLIC, "internal": Level.INTERNAL, "confidential": Level.CONFIDENTIAL}
+MARK = re.compile(r"\[\[\s*(/?)\s*(public|institute|cluster|laboratory|lab|internal|department[-_ ]?restricted|"
+                  r"department|confidential|dept[-_ ]?only)\s*\]\]", re.I)
+_LEVELS = {"public": Level.PUBLIC, "institute": Level.PUBLIC, "cluster": Level.CLUSTER, "lab": Level.LAB,
+           "laboratory": Level.LAB, "internal": Level.INTERNAL, "department": Level.INTERNAL,
+           "confidential": Level.CONFIDENTIAL}
+_RESTRICTED = {"deptonly", "departmentrestricted"}
 
 
 @dataclass(frozen=True)
@@ -58,7 +63,7 @@ def parse_segments(text: str, default_level: Level, default_shareable: bool = Tr
         pos = m.end()
         closing = bool(m.group(1))
         kind = re.sub(r"[-_ ]", "", m.group(2).lower())
-        if kind == "deptonly":
+        if kind in _RESTRICTED:
             deptonly = max(0, deptonly - 1) if closing else deptonly + 1
         elif not closing:
             levels.append(_LEVELS[kind])

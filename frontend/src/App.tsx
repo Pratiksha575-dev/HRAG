@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
-import { Avatar, Icon, PageHeader, ROLE_LABEL } from "./components/ui";
+import { Avatar, Icon, PageHeader, roleTitle } from "./components/ui";
+import { PLACEHOLDER, ProfileProvider, type Profile } from "./profile";
 import Admin from "./views/Admin";
 import Audit from "./views/Audit";
 import Chat from "./views/Chat";
@@ -22,7 +23,7 @@ const TABS: TabDef[] = [
   { id: "upload", label: "Documents", icon: "doc", title: "Documents", subtitle: "Upload files and choose who can read each part.", group: "Workspace" },
   { id: "mine", label: "My requests", icon: "send", title: "My access requests", subtitle: "Requests you made for restricted content.", group: "Workspace" },
   { id: "inbox", label: "Requests inbox", icon: "inbox", title: "Requests to decide", subtitle: "People asking for access to your content.", roles: MGR, group: "Manage" },
-  { id: "grants", label: "Sharing", icon: "share", title: "Sharing (grants)", subtitle: "Share shareable content with other departments or branches. Revoke any time.", roles: MGR, group: "Manage" },
+  { id: "grants", label: "Sharing", icon: "share", title: "Sharing (grants)", subtitle: "Share content with other departments, units or people. Revoke any time.", roles: MGR, group: "Manage" },
   { id: "admin", label: "Organisation", icon: "org", title: "Organisation", subtitle: "Structure, people, clearance and projects.", roles: MGR, group: "Manage" },
   { id: "audit", label: "Audit log", icon: "shield", title: "Audit log", subtitle: "Who did what, and when.", roles: MGR, group: "Manage" },
 ];
@@ -39,6 +40,11 @@ export default function App() {
     try { localStorage.setItem("hrag.theme", dark ? "dark" : "light"); } catch { /* ignore */ }
   }, [dark]);
 
+  const [profile, setProfile] = useState<Profile>(PLACEHOLDER);
+  const loadProfile = () => { api.get<Profile>("/org/profile").then(x => setProfile({ ...PLACEHOLDER, ...x })).catch(() => {}); };
+  useEffect(() => { if (server) loadProfile(); }, [server]);
+  useEffect(() => { document.title = profile.org_name ? `${profile.org_short_name} - ${profile.org_name}` : profile.org_short_name; }, [profile]);
+
   const logout = () => { api.setToken(null); setMe(null); setTab("home"); };
   useEffect(() => { api.setUnauthorizedHandler(logout); }, []);
   useEffect(() => {
@@ -53,18 +59,20 @@ export default function App() {
   if (!server || changing) {
     return <Setup initial={cfg} onDone={u => { api.setBase(u); setServer(u); setCfg({ ...cfg, serverUrl: u }); setChanging(false); logout(); }} />;
   }
-  if (!me) return <Login server={server} onLogin={setMe} onChangeServer={() => setChanging(true)} />;
+  const wrap = (x: JSX.Element) => <ProfileProvider profile={profile} reload={loadProfile}>{x}</ProfileProvider>;
+  if (!me) return wrap(<Login server={server} onLogin={setMe} onChangeServer={() => setChanging(true)} />);
 
-  const tabs = TABS.filter(t => !t.roles || t.roles.includes(me.role));
+  const tabs = TABS.filter(t => !t.roles || t.roles.includes(me.role) || (t.id === "audit" && me.audit_wide));
   const cur = tabs.find(t => t.id === tab) ?? tabs[0];
   const groups = ["Workspace", "Manage"] as const;
 
-  return (
+  return wrap(
     <div className="flex h-screen">
       <aside className="on-dark flex w-60 shrink-0 flex-col bg-gradient-to-b from-ink-900 to-ink-800 text-slate-300">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-500 text-white shadow-lift"><Icon name="spark" className="h-5 w-5" /></div>
-          <span className="text-lg font-semibold tracking-tight text-white">HRAG</span>
+          <div className="min-w-0"><div className="truncate text-lg font-semibold tracking-tight text-white">{profile.org_short_name}</div>
+            <div className="truncate text-[11px] text-slate-400" title={profile.org_name}>{profile.org_name}</div></div>
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
           {groups.map(g => {
@@ -86,7 +94,7 @@ export default function App() {
             <Avatar name={me.username} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium text-white">{me.full_name || me.username}</div>
-              <div className="truncate text-xs text-slate-400">{ROLE_LABEL[me.role]}</div>
+              <div className="truncate text-xs text-slate-400" title={me.dept_name ?? me.unit_name ?? ""}>{roleTitle(profile, me)}</div>
             </div>
             <button onClick={() => setDark(!dark)} title={dark ? "Switch to light theme" : "Switch to dark theme"} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"><Icon name={dark ? "sun" : "moon"} /></button>
             <button onClick={logout} title="Sign out" className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"><Icon name="logout" /></button>

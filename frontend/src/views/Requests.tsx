@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
-import { Button, Card, Empty, ErrorBox, Field, Input, Ok, Select, StatusBadge, errMsg, fmt } from "../components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, Ok, Select, StatusBadge, errMsg, fmt, levelLabel } from "../components/ui";
+import { useProfile } from "../profile";
 
 interface Req { id: string; status: string; question: string; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_branch?: string; requester_dept?: string }
 
@@ -36,11 +37,14 @@ export default function Requests({ box }: { box: "mine" | "inbox" }) {
 }
 
 function Decide({ onApprove, onDeny }: { onApprove: (b: object) => void; onDeny: (note: string) => void }) {
+  const p = useProfile();
+  const [to, setTo] = useState<"department" | "person">("person");
   const [level, setLevel] = useState<(typeof api.LEVELS)[number]>("internal"); const [exp, setExp] = useState(""); const [note, setNote] = useState("");
-  return <div className="mt-2 grid grid-cols-4 items-end gap-2 rounded bg-slate-50 p-2">
-    <Field label="Max level"><Select className="w-full" value={level} onChange={e => setLevel(e.target.value as typeof level)}>{api.LEVELS.map(l => <option key={l}>{l}</option>)}</Select></Field>
+  return <div className="mt-2 grid items-end gap-2 md:grid-cols-5 rounded bg-slate-50 p-2">
+    <Field label="Max level"><Select className="w-full" value={level} onChange={e => setLevel(e.target.value as typeof level)}>{api.LEVELS.map(l => <option key={l} value={l}>{levelLabel(p, l)}</option>)}</Select></Field>
     <Field label="Expires (optional)"><Input type="datetime-local" value={exp} onChange={e => setExp(e.target.value)} /></Field>
+    <Field label="Give access to"><Select className="w-full" value={to} onChange={e => setTo(e.target.value as "department" | "person")}><option value="person">this person only</option><option value="department">their whole department</option></Select></Field>
     <Field label="Note (optional)"><Input value={note} onChange={e => setNote(e.target.value)} maxLength={500} /></Field>
-    <div className="flex gap-2"><Button onClick={() => onApprove({ max_level: level, expires_at: exp ? new Date(exp).toISOString() : null, note: note || null })}>Approve</Button>
+    <div className="flex gap-2"><Button onClick={() => onApprove({ grant_to: to, max_level: level, expires_at: exp ? new Date(exp).toISOString() : null, note: note || null })}>Approve</Button>
       <Button variant="danger" onClick={() => onDeny(note)}>Deny</Button></div></div>;
 }

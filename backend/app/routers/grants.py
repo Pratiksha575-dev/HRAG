@@ -1,5 +1,6 @@
-"""Revocable grants: an owning department shares its SHAREABLE content with another department or
-a whole branch, optionally limited to one project, capped at a level, optionally expiring.
+"""Revocable grants: an owning department shares its SHAREABLE content with another department, a whole unit
+(laboratory, cluster) or one person, optionally limited to one project, capped at a level, optionally expiring.
+A Principal Investigator may grant their own project (up to Department level) to individual collaborators.
 Scopes are recomputed on every /chat request, so revocation and expiry apply immediately."""
 from __future__ import annotations
 
@@ -11,15 +12,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from .. import audit, db
-from ..deps import CurrentUser, require_roles
-from ..ingest import can_access_dept
-from ..policy import Role
+from ..access import can_access_dept, subtree
+from ..deps import CurrentUser, get_current_user, require_roles
+from ..policy import Level, Role
 
 router = APIRouter(prefix="/grants", tags=["grants"])
 
+LevelName = Literal["public", "cluster", "lab", "internal", "confidential"]
+
 LISTING = (
     "SELECT g.id, g.grantor_dept_id, gb.name || ' / ' || gd.name AS grantor, g.grantee_type, g.grantee_id, "
-    "COALESCE(tdb.name || ' / ' || td.name, tb.name) AS grantee, g.project_id, p.name AS project, "
+    "COALESCE(tdb.name || ' / ' || td.name, tb.name, COALESCE(tu.full_name, tu.username)) AS grantee, "
+    "g.project_id, p.name AS project, "
     "g.max_level, g.expires_at, g.created_by, g.created_at, g.revoked_at, g.revoked_by, "
     "CASE WHEN g.revoked_at IS NOT NULL THEN 'revoked' "
     "     WHEN g.expires_at IS NOT NULL AND g.expires_at <= now() THEN 'expired' ELSE 'active' END AS status "
@@ -27,16 +31,17 @@ LISTING = (
     "LEFT JOIN departments td ON g.grantee_type = 'dept' AND td.id = g.grantee_id "
     "LEFT JOIN branches tdb ON tdb.id = td.branch_id "
     "LEFT JOIN branches tb ON g.grantee_type = 'branch' AND tb.id = g.grantee_id "
+    "LEFT JOIN users tu ON g.grantee_type = 'user' AND tu.id = g.grantee_id "
     "LEFT JOIN projects p ON p.id = g.project_id "
 )
 
 
 class GrantIn(BaseModel):
     grantor_dept_id: UUID
-    grantee_type: Literal["dept", "branch"]
+    grantee_type: Literal["dept", "branch", "user"]
     grantee_id: UUID
     project_id: Optional[UUID] = None
-    max_level: Literal["public", "internal", "confidential"] = "internal"
+    max_level: LevelName = "internal"
     expires_at: Optional[datetime] = None
 
 
@@ -71,20 +76,33 @@ def create_grant_row(conn, actor_id, grantor_dept_id, grantee_type, grantee_id, 
     return row["id"]
 
 
+def _is_pi_grant(conn, user: CurrentUser, body: GrantIn) -> bool:
+    """A Principal Investigator sharing their own project with one person, up to Department level."""
+    return (body.grantee_type == "user" and body.project_id is not None
+            and str(user.row["dept_id"]) == str(body.grantor_dept_id)
+            and Level[body.max_level.upper()] <= Level.INTERNAL
+            and conn.execute("SELECT 1 FROM project_members WHERE project_id = %s AND user_id = %s AND role = 'pi'",
+                             (body.project_id, user.row["id"])).fetchone() is not None)
+
+
 @router.post("", status_code=201)
-def create_grant(body: GrantIn, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
+def create_grant(body: GrantIn, user: CurrentUser = Depends(get_current_user)):
     expires = _future(body.expires_at)
     with db.connection() as conn:
         dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (body.grantor_dept_id,)).fetchone()
         if not dept:
             raise HTTPException(404, "Granting department not found")
-        if not can_access_dept(user.row, dept):
-            raise HTTPException(403, "You cannot grant access to another department's content")
-        table = "departments" if body.grantee_type == "dept" else "branches"
+        manager = user.role is not Role.EMPLOYEE and can_access_dept(conn, user.row, dept)
+        if not manager and not _is_pi_grant(conn, user, body):
+            raise HTTPException(403, "You cannot grant access to this department's content")
+        table = {"dept": "departments", "branch": "branches", "user": "users"}[body.grantee_type]
         if not conn.execute(f"SELECT 1 FROM {table} WHERE id = %s", (body.grantee_id,)).fetchone():
             raise HTTPException(404, "Grantee not found")
         if body.grantee_type == "dept" and str(body.grantee_id) == str(body.grantor_dept_id):
             raise HTTPException(400, "A department cannot grant to itself")
+        if body.grantee_type == "user" and conn.execute(
+                "SELECT 1 FROM users WHERE id = %s AND dept_id = %s", (body.grantee_id, body.grantor_dept_id)).fetchone():
+            raise HTTPException(400, "That person belongs to the department: use clearance or the project team instead")
         if body.project_id is not None:
             validate_project_for_grantor(conn, body.project_id, body.grantor_dept_id)
         gid = create_grant_row(conn, user.row["id"], body.grantor_dept_id, body.grantee_type, body.grantee_id,
@@ -96,31 +114,35 @@ def create_grant(body: GrantIn, user: CurrentUser = Depends(require_roles(Role.H
 def list_grants(active_only: bool = False,
                 user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
     r = user.row
-    if user.role is Role.HQ:
-        where, args = "true", []
-    elif user.role is Role.DIRECTOR:
-        where = ("(gd.branch_id = %s OR td.branch_id = %s OR (g.grantee_type = 'branch' AND g.grantee_id = %s))")
-        args = [r["branch_id"]] * 3
-    else:
-        where = ("(g.grantor_dept_id = %s OR (g.grantee_type = 'dept' AND g.grantee_id = %s) "
-                 "OR (g.grantee_type = 'branch' AND g.grantee_id = %s))")
-        args = [r["dept_id"], r["dept_id"], r["branch_id"]]
-    if active_only:
-        where += " AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())"
     with db.connection() as conn:
+        if user.role is Role.HQ:
+            where, args = "true", {}
+        elif user.role is Role.DIRECTOR:
+            args = {"u": list(subtree(conn, r["branch_id"]))}
+            where = ("(gd.branch_id = ANY(%(u)s::uuid[]) OR td.branch_id = ANY(%(u)s::uuid[]) "
+                     "OR tu.branch_id = ANY(%(u)s::uuid[]) "
+                     "OR (g.grantee_type = 'branch' AND g.grantee_id = ANY(%(u)s::uuid[])))")
+        else:
+            args = {"d": r["dept_id"], "b": r["branch_id"]}
+            where = ("(g.grantor_dept_id = %(d)s OR (g.grantee_type = 'dept' AND g.grantee_id = %(d)s) "
+                     "OR (g.grantee_type = 'branch' AND g.grantee_id = %(b)s) OR tu.dept_id = %(d)s)")
+        if active_only:
+            where += " AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())"
         return conn.execute(LISTING + f"WHERE {where} ORDER BY g.created_at DESC", args).fetchall()
 
 
 @router.post("/{grant_id}/revoke")
-def revoke_grant(grant_id: UUID, user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
+def revoke_grant(grant_id: UUID, user: CurrentUser = Depends(get_current_user)):
     with db.connection() as conn:
-        g = conn.execute("SELECT g.id, g.revoked_at, d.id AS dept_id, d.branch_id FROM grants g "
+        g = conn.execute("SELECT g.id, g.revoked_at, g.created_by, d.id AS dept_id, d.branch_id FROM grants g "
                          "JOIN departments d ON d.id = g.grantor_dept_id WHERE g.id = %s FOR UPDATE OF g",
                          (grant_id,)).fetchone()
         if not g:
             raise HTTPException(404, "Grant not found")
-        if not can_access_dept(user.row, {"id": g["dept_id"], "branch_id": g["branch_id"]}):
-            raise HTTPException(403, "Only the granting department's HOD, its Director or HQ can revoke")
+        manager = user.role is not Role.EMPLOYEE and can_access_dept(
+            conn, user.row, {"id": g["dept_id"], "branch_id": g["branch_id"]})
+        if not manager and str(g["created_by"]) != str(user.row["id"]):
+            raise HTTPException(403, "Only the granting department's management (or whoever created it) can revoke")
         if g["revoked_at"] is not None:
             raise HTTPException(409, "Grant is already revoked")
         conn.execute("UPDATE grants SET revoked_at = now(), revoked_by = %s WHERE id = %s",

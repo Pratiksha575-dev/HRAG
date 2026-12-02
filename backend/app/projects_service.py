@@ -6,7 +6,7 @@ from typing import List, Optional
 from psycopg import errors
 
 from . import audit, db
-from .ingest import can_access_dept
+from .access import can_access_dept
 
 
 class ProjectError(Exception):
@@ -23,7 +23,7 @@ def create_project(actor: dict, name: str, owner_dept_id, external_id: Optional[
             owner = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (owner_dept_id,)).fetchone()
             if not owner:
                 raise ProjectError(404, "Owner department not found")
-            if not can_access_dept(actor, owner):
+            if not can_access_dept(conn, actor, owner):
                 raise ProjectError(403, "You cannot create projects for that department")
             parts = sorted(set(participant_dept_ids or []) - {owner_dept_id}, key=str)
             if parts:

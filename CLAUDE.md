@@ -17,7 +17,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 ## Locked decisions
 - Scale: demo = 3 labs x 3 departments (see Dataset); the design supports 35+ isolated leaf RAGs. Branches/departments must
   be addable at runtime (creating a department auto-provisions its schema via a DB trigger).
-- Roles: employee, hod, director (branch), hq (employee level can be raised to confidential per user by an admin). HQ is ONE role and sees everything. Director sees everything in
+- Roles (extended by the NIART upgrade below): employee, hod, director (branch), hq (employee level can be raised to confidential per user by an admin). HQ is ONE role and sees everything. Director sees everything in
   their branch (no secrets from the management chain). HOD sees everything in own dept. Employee sees own
   dept up to INTERNAL.
 - Levels: public < internal < confidential. Content flag shareable=false means "dept-only": never exposed via
@@ -57,7 +57,7 @@ Sharing across departments/branches is by revocable "grants" defined by the owni
 - If the folder is not a git repo, run git init and make a first commit (excluding .venv, .env, data/raw,
   data/processed).
 
-## What exists and is verified (180 tests passing on Windows against real PostgreSQL; Ollama path run for real)
+## What exists and is verified (221 tests passing on Windows against real PostgreSQL; Ollama path run for real)
 - backend/app/policy.py: pure permission engine. effective_scopes(user, dept_branch, grants, now,
   public_org_wide) -> list of LeafScope; decide(scopes, chunk_label) is the second-line check.
   Single source of truth for access.
@@ -210,6 +210,31 @@ runtime deps, so React lives in devDependencies (Vite bundles it). Installer: `n
   correctly with the right sources (e.g. MAPE 3.1 vs 4.8 percent; INR 2.8 crore for the owning HOD), ~15-20 s each.
 - 178 tests (new: tests/test_demo_org.py: PDF quality, label correctness, planted-secret uniqueness, and a leak matrix of
   every demo user against every planted secret; guard markup test).
+
+### NIART upgrade (agreed Dec 2026; plan in docs/NIART_PLAN.md) - IN PROGRESS
+Decisions: hierarchy HQ -> 7 research clusters -> 28 labs -> 107 departments -> projects, plus 8 HQ divisions managed like
+departments. Generic unit tree: table `branches` IS the unit table (parent_id, kind headquarters|cluster|laboratory);
+`departments.branch_id` = parent unit; role `director` heads any unit and sees all departments under it. Levels:
+public ("Institute-wide") < cluster < lab < internal ("Department") < confidential. Flags: shareable=false is shown as
+"Department restricted"; documents.partner_shared = "Share with project partners" (team members, partner HOD and their
+management read it without a request; paragraphs above the document's level are not shared). Principal Investigator /
+cleared members (project_members) read confidential content of that project. HQ can empty all documents or everything.
+OFFLINE UPDATE CONSTRAINT: the offline PC already has installers, wheels, models and node_modules; updates travel as a
+code zip only, so DO NOT ADD new Python or npm dependencies. Phases: 1 hierarchy/access (backend), 2 NIART seed + bulk
+import + vector cache, 3 chat (greetings, better answers), 4 UI redesign/responsive/org explorer, 5 project data,
+6 leak evaluation + offline update script.
+
+Phase 1 status: DONE (221 tests passing). Code: policy.py (5 levels; unit tree via DeptPlace; projects, memberships,
+partner sharing, person/unit grants), app/access.py (loads org/grants/projects for the policy; can_access_dept lives
+here), app/profile.py + routers/admin.py (editable names via GET/PATCH /org/profile; POST /admin/empty-data and
+`cli empty-data`), db/007-009 (applied automatically at API start; upgrade of a seeded older database verified on the
+scratch DB, as was the Meridian seeder including --reset). routers: org/projects/grants/access_requests/documents/audit
+rewritten for the tree. Client: src/profile.tsx supplies every title (never hardcode organisation, level or role names
+in screens); Organisation screen edits names, people, units, departments, project partners/teams, titles, empties data.
+Behaviour to remember: partner sharing needs shareable content and covers only chunks up to the document's default
+level; a grant to the user's own department is ignored; moving a person clears clearance and memberships.
+Not built: PI as a decider of access requests (HOD and management decide). Client changes are not in a rebuilt
+installer.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role

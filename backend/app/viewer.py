@@ -13,9 +13,8 @@ from uuid import UUID
 
 from psycopg import sql
 
-from . import audit, chat_service, db
-from .config import get_settings
-from .policy import ChunkLabel, Level, User, decide, effective_scopes
+from . import access, audit, db
+from .policy import ChunkLabel, Level, User, decide
 from .retrieval import SCHEMA_RE
 
 
@@ -27,7 +26,6 @@ class ViewError(Exception):
 
 def view_document(user_row: dict, policy_user: User, doc_id: UUID, focus_chunk: Optional[int] = None) -> dict:
     now = datetime.now(timezone.utc)
-    s = get_settings()
     with db.connection() as conn:
         doc = conn.execute(
             "SELECT d.id, d.dept_id, d.project_id, d.filename, d.doc_type, d.default_level, d.created_at, "
@@ -35,22 +33,21 @@ def view_document(user_row: dict, policy_user: User, doc_id: UUID, focus_chunk: 
             "WHERE d.id = %s", (doc_id,)).fetchone()
         if doc is None:
             raise ViewError(404, "Document not found")
-        dept_branch, leaves, names = chat_service._load_org(conn)
+        places, leaves, names = access.load_org(conn)
         leaf = str(doc["dept_id"])
         schema = leaves.get(leaf)
-        scopes = effective_scopes(policy_user, dept_branch, chat_service._load_grants(conn, now), now,
-                                  s.public_org_wide)
+        scopes = access.scopes_for(conn, policy_user, places, now)
         if schema is None or not SCHEMA_RE.match(schema) or not any(x.leaf_id == leaf for x in scopes):
             raise ViewError(404, "Document not found")
         rows = conn.execute(
-            sql.SQL("SELECT id, ordinal, content, project_id, level, shareable FROM {}.chunks "
+            sql.SQL("SELECT id, ordinal, content, project_id, level, shareable, partner_shared FROM {}.chunks "
                     "WHERE document_id = %s ORDER BY ordinal").format(sql.Identifier(schema)), (doc_id,)).fetchall()
 
         passages: List[dict] = []
         readable = 0
         for r in rows:
             label = ChunkLabel(leaf, str(r["project_id"]) if r["project_id"] else None,
-                               Level[r["level"].upper()], bool(r["shareable"]))
+                               Level[r["level"].upper()], bool(r["shareable"]), bool(r["partner_shared"]))
             if decide(scopes, label):                       # second line: the policy engine decides per passage
                 readable += 1
                 passages.append({"id": r["id"], "ordinal": r["ordinal"], "level": r["level"],

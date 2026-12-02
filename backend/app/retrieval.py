@@ -48,6 +48,8 @@ def _scope_sql(scopes: Sequence[LeafScope]) -> Tuple[str, list]:
             params.append(sorted(s.project_ids))
         if s.shareable_only:
             conds.append("shareable")
+        if s.partner_only:
+            conds.append("partner_shared")
         parts.append("(" + " AND ".join(conds) + ")")
     return " OR ".join(parts), params
 
@@ -62,7 +64,7 @@ def query_terms(text: str, limit: int = 24) -> List[str]:
 
 def _label(leaf_id: str, row: dict) -> ChunkLabel:
     return ChunkLabel(leaf_id, str(row["project_id"]) if row["project_id"] else None,
-                      Level[row["level"].upper()], bool(row["shareable"]))
+                      Level[row["level"].upper()], bool(row["shareable"]), bool(row["partner_shared"]))
 
 
 def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, cparams: list,
@@ -75,7 +77,7 @@ def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, c
 
     # --- vector ranking: load (label, embedding) of rows passing the filter, rank with numpy
     rows = conn.execute(
-        sql.SQL("SELECT id, project_id, level, shareable, embedding FROM {}.chunks WHERE " + where)
+        sql.SQL("SELECT id, project_id, level, shareable, partner_shared, embedding FROM {}.chunks WHERE " + where)
         .format(sql.Identifier(schema)), cparams).fetchall()
     rows = [r for r in rows if r["embedding"] is not None and len(bytes(r["embedding"])) == qvec.size * 4]
     if rows:
@@ -89,7 +91,7 @@ def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, c
     if terms:
         or_q = " | ".join(terms)
         fts = conn.execute(
-            sql.SQL("SELECT id, project_id, level, shareable, "
+            sql.SQL("SELECT id, project_id, level, shareable, partner_shared, "
                     "ts_rank(tsv, to_tsquery('english', %s)) AS r, "
                     "(tsv @@ plainto_tsquery('english', %s)) AS strict "
                     "FROM {}.chunks WHERE " + where + " AND tsv @@ to_tsquery('english', %s) "
