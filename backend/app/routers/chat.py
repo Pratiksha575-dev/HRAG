@@ -49,6 +49,13 @@ def chat_stream(body: ChatIn, user: CurrentUser = Depends(get_current_user)):
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
+@router.get("/suggestions")
+def suggestions(user: CurrentUser = Depends(get_current_user)):
+    """Opening questions, built only from documents the caller may read."""
+    with db.connection() as conn:
+        return {"suggestions": chat_service.starters_for(conn, user.row, user.policy_user)}
+
+
 @router.get("/sessions")
 def list_sessions(user: CurrentUser = Depends(get_current_user)):
     with db.connection() as conn:

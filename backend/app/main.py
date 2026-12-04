@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import chat_service, db
 from .config import get_settings
-from .routers import access_requests, admin, audit_view, auth, chat, documents, grants, org, projects
+from .routers import (access_requests, account_requests, admin, audit_view, auth, chat, coprojects, cowork, documents,
+                      grants, notifications, org, overview, projects)
 
 
 @asynccontextmanager
@@ -38,6 +39,11 @@ def create_app() -> FastAPI:
     app.include_router(access_requests.router)
     app.include_router(audit_view.router)
     app.include_router(admin.router)
+    app.include_router(account_requests.router)
+    app.include_router(overview.router)
+    app.include_router(coprojects.router)
+    app.include_router(cowork.router)
+    app.include_router(notifications.router)
 
     @app.get("/health")
     def health():

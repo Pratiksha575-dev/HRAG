@@ -185,7 +185,7 @@ class DemoSeedTests(unittest.TestCase):
             self.assertNotIn(s, blob)
 
     def test_dept_only_review_stays_in_its_department(self):
-        q = "approved salary band new research scientist retention bonus promotion headcount plan"
+        q = "compensation and promotions: approved salary band new research scientist retention bonus headcount plan"
         other_hod = org.username("Dr. Sunita Rao")        # Robotics HOD, same lab, other department
         self.assertNotIn("PEOPLE", json.dumps(self.ask(other_hod, q)))
         self.assertNotIn("staffing_review", json.dumps(self.ask(other_hod, q)))

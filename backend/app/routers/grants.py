@@ -110,24 +110,62 @@ def create_grant(body: GrantIn, user: CurrentUser = Depends(get_current_user)):
         return conn.execute(LISTING + "WHERE g.id = %s", (gid,)).fetchone()
 
 
+def _units_of(conn, unit_id) -> list:
+    """The unit and every unit above it: a grant to any of them reaches the people below."""
+    if not unit_id:
+        return []
+    rows = conn.execute(
+        "WITH RECURSIVE up AS (SELECT id, parent_id FROM branches WHERE id = %s "
+        "UNION SELECT b.id, b.parent_id FROM branches b JOIN up ON b.id = up.parent_id) SELECT id FROM up",
+        (unit_id,)).fetchall()
+    return [str(r["id"]) for r in rows]
+
+
+def received_by(conn, user: CurrentUser):
+    """(condition, parameters) on LISTING for the grants that give this person something: to them, to their
+    department, or to a unit they belong to."""
+    r = user.row
+    return ("((g.grantee_type = 'user' AND g.grantee_id = %(me)s) "
+            "OR (g.grantee_type = 'dept' AND g.grantee_id = %(own)s) "
+            "OR (g.grantee_type = 'branch' AND g.grantee_id = ANY(%(chain)s::uuid[])))",
+            {"me": r["id"], "own": r["dept_id"], "chain": _units_of(conn, r["branch_id"])})
+
+
+def concerning(conn, user: CurrentUser):
+    """(condition, parameters) on LISTING for every grant that is this person's business: what they receive and, for
+    management, what their departments give or their people receive. Headquarters: every grant."""
+    if user.role is Role.HQ:
+        return "true", {}
+    where, args = received_by(conn, user)
+    if user.role is Role.DIRECTOR:
+        args["u"] = list(subtree(conn, user.row["branch_id"]))
+        where = (f"({where} OR gd.branch_id = ANY(%(u)s::uuid[]) OR td.branch_id = ANY(%(u)s::uuid[]) "
+                 "OR tu.branch_id = ANY(%(u)s::uuid[]) "
+                 "OR (g.grantee_type = 'branch' AND g.grantee_id = ANY(%(u)s::uuid[])))")
+    elif user.role is Role.HOD:
+        where = f"({where} OR g.grantor_dept_id = %(own)s OR tu.dept_id = %(own)s)"
+    return where, args
+
+
+ACTIVE = " AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())"
+
+
 @router.get("")
 def list_grants(active_only: bool = False,
                 user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
-    r = user.row
     with db.connection() as conn:
-        if user.role is Role.HQ:
-            where, args = "true", {}
-        elif user.role is Role.DIRECTOR:
-            args = {"u": list(subtree(conn, r["branch_id"]))}
-            where = ("(gd.branch_id = ANY(%(u)s::uuid[]) OR td.branch_id = ANY(%(u)s::uuid[]) "
-                     "OR tu.branch_id = ANY(%(u)s::uuid[]) "
-                     "OR (g.grantee_type = 'branch' AND g.grantee_id = ANY(%(u)s::uuid[])))")
-        else:
-            args = {"d": r["dept_id"], "b": r["branch_id"]}
-            where = ("(g.grantor_dept_id = %(d)s OR (g.grantee_type = 'dept' AND g.grantee_id = %(d)s) "
-                     "OR (g.grantee_type = 'branch' AND g.grantee_id = %(b)s) OR tu.dept_id = %(d)s)")
-        if active_only:
-            where += " AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())"
+        where, args = concerning(conn, user)
+        return conn.execute(LISTING + f"WHERE {where}{ACTIVE if active_only else ''} ORDER BY g.created_at DESC",
+                            args).fetchall()
+
+
+@router.get("/received")
+def list_received(user: CurrentUser = Depends(get_current_user)):
+    """Anyone: what has been shared with them, including what has since been revoked or has expired."""
+    if user.role is Role.HQ:
+        return []                                        # headquarters reads everything without being given it
+    with db.connection() as conn:
+        where, args = received_by(conn, user)
         return conn.execute(LISTING + f"WHERE {where} ORDER BY g.created_at DESC", args).fetchall()
 
 

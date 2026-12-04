@@ -23,6 +23,29 @@ from .policy import ChunkLabel, LeafScope, Level, decide
 RRF_K = 60
 SCHEMA_RE = re.compile(r"^leaf_[0-9a-f]{32}$")
 
+# Vectors only, never text and never labels: (store schema) -> {chunk id: (row version, vector)}. WHICH rows a user
+# may touch, and their labels, still come from the scope-filtered query on every request, so nothing in here can grant
+# access or go stale in a way that matters. A changed row gets a new version (PostgreSQL's xmin) and is read again.
+_VECTORS: Dict[str, Dict[int, Tuple[str, np.ndarray]]] = {}
+
+
+def clear_vector_cache() -> None:
+    _VECTORS.clear()
+
+
+def _vectors(conn: Connection, schema: str, rows: list, where: str, cparams: list, dim: int) -> Tuple[list, np.ndarray]:
+    """(rows that have a usable vector, their matrix) for rows ALREADY selected by the pre-filter."""
+    cache = _VECTORS.setdefault(schema, {})
+    missing = [r["id"] for r in rows if cache.get(r["id"], (None,))[0] != r["ver"]]
+    if missing:
+        for r in conn.execute(
+                sql.SQL("SELECT id, xmin::text AS ver, embedding FROM {}.chunks WHERE id = ANY(%s) AND " + where)
+                .format(sql.Identifier(schema)), [missing] + cparams):
+            raw = bytes(r["embedding"]) if r["embedding"] is not None else b""
+            cache[r["id"]] = (r["ver"], from_bytes(raw) if raw and len(raw) % 4 == 0 else np.empty(0, np.float32))
+    usable = [r for r in rows if r["id"] in cache and cache[r["id"]][1].size == dim]
+    return usable, (np.stack([cache[r["id"]][1] for r in usable]) if usable else np.empty((0, dim), np.float32))
+
 
 @dataclass
 class Candidate:
@@ -75,13 +98,12 @@ def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, c
     where = f"NOT ({clause})" if negate else f"({clause})"
     out: Dict[int, Candidate] = {}
 
-    # --- vector ranking: load (label, embedding) of rows passing the filter, rank with numpy
+    # --- vector ranking: the filter picks the rows (and reads their labels) every time; vectors come from the cache
     rows = conn.execute(
-        sql.SQL("SELECT id, project_id, level, shareable, partner_shared, embedding FROM {}.chunks WHERE " + where)
+        sql.SQL("SELECT id, project_id, level, shareable, partner_shared, xmin::text AS ver FROM {}.chunks WHERE " + where)
         .format(sql.Identifier(schema)), cparams).fetchall()
-    rows = [r for r in rows if r["embedding"] is not None and len(bytes(r["embedding"])) == qvec.size * 4]
+    rows, mat = _vectors(conn, schema, rows, where, cparams, qvec.size) if rows else ([], None)
     if rows:
-        mat = np.stack([from_bytes(r["embedding"]) for r in rows])
         sims = mat @ qvec
         for i in np.argsort(-sims)[:per_leaf]:
             r = rows[int(i)]

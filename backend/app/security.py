@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Optional, Tuple
 
 import jwt
 from argon2 import PasswordHasher
@@ -23,15 +23,16 @@ def verify_password(hashed: str, password: str) -> bool:
         return False
 
 
-def create_token(user_id: str) -> str:
+def create_token(user_id: str, version: int = 0) -> str:
     s = get_settings()
     exp = datetime.now(timezone.utc) + timedelta(minutes=s.jwt_ttl_minutes)
-    return jwt.encode({"sub": user_id, "exp": exp}, s.jwt_secret, algorithm="HS256")
+    return jwt.encode({"sub": user_id, "ver": version, "exp": exp}, s.jwt_secret, algorithm="HS256")
 
 
-def decode_token(token: str) -> Optional[str]:
+def decode_token(token: str) -> Optional[Tuple[str, int]]:
+    """(user id, token version), or None for a bad or expired token."""
     try:
         data = jwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"])
-        return data.get("sub")
     except jwt.PyJWTError:
         return None
+    return (data["sub"], int(data.get("ver", 0))) if data.get("sub") else None

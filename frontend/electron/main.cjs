@@ -42,6 +42,23 @@ app.on("certificate-error", (event, _wc, url, _err, certificate, callback) => {
   }
 });
 
+// Zoom. Electron's built-in shortcut is Ctrl+Shift+= only, so "Ctrl +" appeared dead after zooming out. Handle every
+// usual key (and Ctrl + mouse wheel) here and remember the choice.
+const zoomFile = () => path.join(app.getPath("userData"), "zoom.json");
+const clampZoom = (z) => Math.min(2, Math.max(0.6, Math.round((Number(z) || 1) * 10) / 10));
+function readZoom() {
+  try { return clampZoom(JSON.parse(fs.readFileSync(zoomFile(), "utf8")).factor); } catch { return 1; }
+}
+function applyZoom(wc, action) {
+  const now = wc.getZoomFactor();
+  const next = action === "in" ? clampZoom(now + 0.1) : action === "out" ? clampZoom(now - 0.1) : action === "reset" ? 1 : clampZoom(now);
+  wc.setZoomFactor(next);
+  try { fs.writeFileSync(zoomFile(), JSON.stringify({ factor: next })); } catch { /* zoom still applies */ }
+  wc.send("zoom:changed", next);
+  return next;
+}
+ipcMain.handle("zoom", (e, action) => applyZoom(e.sender, ["in", "out", "reset"].includes(action) ? action : "get"));
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 820, title: "HRAG",
@@ -51,6 +68,15 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  win.maximize();
+  const wc = win.webContents;
+  wc.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || !(input.control || input.meta) || input.alt) return;
+    const action = ["+", "="].includes(input.key) ? "in" : ["-", "_"].includes(input.key) ? "out" : input.key === "0" ? "reset" : null;
+    if (action) { event.preventDefault(); applyZoom(wc, action); }
+  });
+  wc.on("zoom-changed", (_e, direction) => applyZoom(wc, direction === "in" ? "in" : "out"));
+  wc.on("did-finish-load", () => { wc.setZoomFactor(readZoom()); wc.send("zoom:changed", readZoom()); });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   if (process.env.HRAG_DEV_URL) win.loadURL(process.env.HRAG_DEV_URL);
   else win.loadFile(path.join(__dirname, "..", "dist", "index.html"));

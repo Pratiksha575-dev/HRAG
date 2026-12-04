@@ -1,0 +1,199 @@
+HRAG - TAKE THE NEW CODE TO THE OFFICE, RUN IT, AND BUILD THE .EXE THERE
+=======================================================================
+
+PCs:
+  LAPTOP        where the code is
+  OFFLINE PC    the office server. It already has Python, PostgreSQL, Ollama, the
+                AI models and the earlier HRAG folder. No internet.
+  INTERNET PC   optional, only used to receive the files (or to build, PART 6)
+
+The .exe is NOT carried from the laptop: it is built at the office with a script
+(scripts\build_client_exe.ps1).
+
+This update needs NO new Python packages, NO new Node packages and NO new AI models.
+
+The application is called HRAG and its chat assistant is VYOMA. Your organisation's
+short name (for example NIART) appears quietly; change it under Administration >
+Settings > Names and titles.
+
+
+--------------------------------------------------------------------------------
+PART 1 - ON THE LAPTOP: MAKE THE TWO FILES
+--------------------------------------------------------------------------------
+Open PowerShell in C:\Projects\HRAG_project.
+
+1. The code (a few MB, lands on your Desktop as HRAG_update.zip):
+
+     cd C:\Projects\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\make_update_zip.ps1
+
+2. The build kit (about 40 MB, HRAG_build_kit.zip). Needed ONCE, so that the
+   offline PC can build the .exe without internet:
+
+     cd C:\Projects\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\make_build_kit.ps1
+
+   If the offline PC has no folder <HRAG folder>\frontend\node_modules, add
+   -WithPackages to that command (the zip becomes much bigger).
+
+Neither file contains your .env, your passwords or your database.
+
+
+--------------------------------------------------------------------------------
+PART 2 - CARRY THEM TO THE OFFICE
+--------------------------------------------------------------------------------
+Copy both files to a USB drive. If they have to come through the internet PC,
+upload them to Google Drive or OneDrive and mail yourself the links (mail services
+usually block zips that contain scripts), then copy them to the USB drive there.
+
+
+--------------------------------------------------------------------------------
+PART 3 - ON THE OFFLINE PC: APPLY THE UPDATE
+--------------------------------------------------------------------------------
+1. Copy both zips from the USB drive, for example into C:\HRAG_usb
+2. Right-click HRAG_update.zip > Extract All > destination C:\HRAG_new
+   You should have  C:\HRAG_new\HRAG_project
+3. Find your EXISTING HRAG folder: the one with start_backend.bat, .env and
+   offline_files. Below it is written as C:\HRAG\HRAG_project - use yours.
+4. Close the backend window and every open HRAG app. PostgreSQL must be running.
+5. In PowerShell:
+
+     cd C:\HRAG_new\HRAG_project
+
+     powershell -ExecutionPolicy Bypass -File scripts\apply_update.ps1 -Target "C:\HRAG\HRAG_project"
+
+   It backs up your database and old code into <your folder>\backups, copies the
+   new version, keeps .env and the downloaded files, and upgrades the database.
+   It ends with "== Updated".
+6. Process the stored documents again, so they get the improved reading and cutting
+   (Ollama running; keeps users, grants and chats; about a minute for 44 documents):
+
+     cd C:\HRAG\HRAG_project\backend; ..\.venv\Scripts\python.exe -m app.cli reindex
+
+   Read its report. "Highest label changed" lists documents that are now protected
+   differently (a table inside [[CONFIDENTIAL]] in a Word file used to be stored
+   unprotected). Documents under "no stored original" must be deleted and uploaded
+   again. Skip this step if you are going to load NIART afresh in PART 5.
+
+NO working HRAG folder on that PC yet? Follow SETUP_GUIDE.txt first.
+
+
+--------------------------------------------------------------------------------
+PART 4 - ON THE OFFLINE PC: BUILD THE .EXE
+--------------------------------------------------------------------------------
+Run this in your HRAG folder (change the path of the kit if yours differs):
+
+     cd C:\HRAG\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1 -Kit "C:\HRAG_usb\HRAG_build_kit.zip"
+
+It takes a few minutes and ends with "== Built". The two files are in
+C:\HRAG\HRAG_project\frontend\release :
+
+     HRAG Client Portable 0.3.0.exe     double-click, nothing is installed
+     HRAG Client Setup 0.3.0.exe        installer
+
+Next time you can leave out -Kit: the tools stay in the folder.
+To see first whether anything is missing, add -CheckOnly.
+If it mentions "symbolic link": open PowerShell with "Run as administrator" and
+run the same command again.
+
+
+--------------------------------------------------------------------------------
+PART 5 - START, (LOAD NIART), CONNECT OTHER PCs
+--------------------------------------------------------------------------------
+1. Ollama running (llama icon near the clock).
+2. In your HRAG folder double-click start_backend.bat. Keep the window open.
+   Check http://localhost:8000/health in a browser: {"status":"ok"}
+3. Double-click "HRAG Client Portable 0.3.0.exe" in frontend\release.
+   If Windows says "Windows protected your PC": More info > Run anyway.
+   Server address on this PC:  http://localhost:8000
+4. Sign in with your headquarters account (the earlier setup created "hq").
+   Forgot its password?
+     cd C:\HRAG\HRAG_project\backend; ..\.venv\Scripts\python.exe -m app.cli reset-password --username hq
+5. ONLY if you want the NIART sample there (it REPLACES the data on that PC):
+     Administration > Settings > Import your organisation > Your folder
+     choose  <your folder>\data\niart  > Check
+     First passwords: "the same one for everyone", type one,
+     untick "choose their own password at first sign-in" (easier for testing)
+     type REPLACE ORGANISATION, your password, Replace and import
+   Download the account sheet. Documents upload for about 1-2 minutes.
+6. OTHER PCs ON THE NETWORK
+   On the server PC, open PowerShell with "Run as administrator":
+
+     cd C:\HRAG\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\allow_lan.ps1
+
+   It prints the address, for example http://192.168.1.20:8000
+   Copy "HRAG Client Portable 0.3.0.exe" to another PC, double-click it and type
+   that address. The other PC needs nothing else installed. Replace older copies of
+   the app on other PCs with this one.
+
+
+--------------------------------------------------------------------------------
+PART 6 - ALTERNATIVE: BUILD ON AN OFFICE PC THAT HAS INTERNET
+--------------------------------------------------------------------------------
+Needs about 3 GB free; the first build downloads about 600 MB. Nothing is
+installed on that PC.
+
+1. Extract HRAG_update.zip to C:\HRAG_update
+2. Run:
+
+     cd C:\HRAG_update\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1 -Zip
+
+   You get the two .exe files and C:\HRAG_update\HRAG_for_offline.zip (about
+   150 MB: new code, screens and both .exe files).
+3. Carry that zip to the offline PC and use it in PART 3 instead of
+   HRAG_update.zip. PART 4 is then already done (the .exe files are copied into
+   <your folder>\frontend\release by the update). No build kit is needed.
+
+
+--------------------------------------------------------------------------------
+PART 7 - CHECKLIST AT THE OFFICE (NIART sign-ins, password as you chose)
+--------------------------------------------------------------------------------
+Sign-ins: dg.niart (headquarters), dir.cai, head.cai.ml, head.cai.dl,
+          pi.cai.vision, sci.cai.ml, sci.esrl.battery, head.hr
+
+[ ] http://localhost:8000/health shows {"status":"ok"}
+[ ] hello / what can I see?                      instant reply from VYOMA
+[ ] sci.cai.ml: "What is the licence development fee and patent number for the
+    grid load forecasting project?"              RESTRICTED, with Request access
+[ ] head.cai.ml: the same question               answer with a source
+[ ] sci.cai.ml presses Request access; head.cai.ml approves under Requests &
+    grants (bell); sci.cai.ml asks again         now answered
+    (afterwards set sci.cai.ml's clearance back under Administration > People)
+[ ] "What is the capital of France?"             politely not found
+[ ] ask about a project, then "explain in detail" a longer answer, same project
+[ ] Documents: files folded under projects; open a source from the chat
+[ ] pi.cai.vision opens the pilot agreement      readable, view only
+[ ] head.cai.dl: "list the documents shared with me"
+[ ] Requests & grants > Co-working: invite a department; its head accepts; end it
+[ ] Upload a small file under a project, then delete it
+[ ] Administration as head.cai.ml: ask for an account; dg.niart approves
+[ ] Explorer, Search (Ctrl+K), Audit log, dark theme, Ctrl -, Ctrl +, Ctrl 0
+[ ] From a second PC with the portable .exe: sign in and ask a question
+
+The full list is docs\MANUAL_TEST.md; questions with expected results are in
+docs\NIART_TESTS.md; the test results from the laptop are in
+docs\HRAG_Test_Matrix.xlsx.
+
+Without a graphics card an answer takes about 15-45 seconds. Questions that ask
+the model to compare figures sometimes have a sentence left out, or are withheld,
+by the safety check.
+
+
+--------------------------------------------------------------------------------
+IF SOMETHING GOES WRONG
+--------------------------------------------------------------------------------
+"no Python environment" during the update
+    The -Target folder is not the installed one, or setup never ran there.
+The build says a part is MISSING and cannot download it
+    Give it the build kit with -Kit. If "client packages" are missing, make the
+    kit on the laptop with -WithPackages.
+"that zip is not a HRAG build kit"
+    You gave it HRAG_update.zip. The kit is HRAG_build_kit.zip.
+App cannot reach the server
+    Is the start_backend window open? From another PC, does
+    http://<address>:8000/health open? If not, run allow_lan.ps1 (as
+    administrator) and check both PCs are on the same network.
+"Embedding service failed"
+    Ollama is not running: open it, then run:  ollama list
+GO BACK to the old version
+    Your old code is in <your folder>\backups\code_<date>.zip (extract over the
+    folder). To restore the database (this replaces current data, backend closed):
+      & "C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -U postgres -h localhost -d hrag --clean --if-exists "<your folder>\backups\<file>.dump"

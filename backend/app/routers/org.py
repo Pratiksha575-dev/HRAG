@@ -20,7 +20,8 @@ from ..security import hash_password
 
 router = APIRouter(prefix="/org", tags=["org"])
 
-USER_COLS = "id, username, full_name, role, branch_id, dept_id, is_active, clearance, designation, created_at"
+USER_COLS = ("id, username, full_name, role, branch_id, dept_id, is_active, clearance, designation, "
+             "must_change_password, created_at")
 UNIT_COLS = "id, name, kind, code, parent_id"
 DEPT_COLS = "id, branch_id, name, rag_schema, audit_wide"
 Kind = Literal["headquarters", "cluster", "laboratory"]
@@ -53,9 +54,18 @@ class DeptPatch(BaseModel):
     audit_wide: Optional[bool] = None
 
 
+def Username(**kw):
+    return Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$", **kw)
+
+
+def NewPassword(**kw):
+    return Field(min_length=8, max_length=128, **kw)
+
+
 class UserIn(BaseModel):
-    username: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
-    password: str = Field(min_length=8, max_length=128)
+    username: str = Username()
+    password: str = NewPassword()
+    require_change: bool = False            # make the person choose their own password at first sign-in
     full_name: Optional[str] = Field(default=None, max_length=120)
     designation: Optional[str] = Field(default=None, max_length=120)
     role: Role
@@ -65,10 +75,11 @@ class UserIn(BaseModel):
 
 class UserPatch(BaseModel):
     is_active: Optional[bool] = None
-    username: Optional[str] = Field(default=None, min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    username: Optional[str] = Username(default=None)
     full_name: Optional[str] = Field(default=None, max_length=120)
     designation: Optional[str] = Field(default=None, max_length=120)
-    new_password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    new_password: Optional[str] = NewPassword(default=None)
+    require_change: bool = False            # with new_password: it is temporary
     dept_id: Optional[UUID] = None          # move an employee or HOD to another department
 
 
@@ -112,6 +123,17 @@ def tree(user: CurrentUser = Depends(get_current_user)):
             depts = conn.execute(f"SELECT {DEPT_COLS} FROM departments WHERE id = %s",
                                  (user.row["dept_id"],)).fetchall()
     return [{**u, "departments": [d for d in depts if _same(d["branch_id"], u["id"])]} for u in units]
+
+
+@router.get("/directory")
+def directory(user: CurrentUser = Depends(require_roles(*MANAGERS))):
+    """Names of every unit and department, for managers choosing whom to share with or whom to add as a project
+    partner. Names and places only: no people, projects, documents or stores."""
+    with db.connection() as conn:
+        units = conn.execute(f"SELECT {UNIT_COLS} FROM branches ORDER BY name").fetchall()
+        depts = conn.execute("SELECT id, branch_id, name FROM departments ORDER BY name").fetchall()
+    return [{**u, "departments": [{"id": d["id"], "name": d["name"]} for d in depts if _same(d["branch_id"], u["id"])]}
+            for u in units]
 
 
 # ------------------------------------------------------------- units
@@ -257,63 +279,68 @@ def delete_department(dept_id: UUID, user: CurrentUser = Depends(require_roles(R
 
 
 # ---------------------------------------------------------------- users
-def _resolve_new_user_scope(actor: CurrentUser, body: UserIn, conn) -> tuple:
-    """Validate who may create which user. Returns (branch_id, dept_id)."""
-    role = body.role
+def resolve_new_user_scope(actor: CurrentUser, role: Role, branch_id, dept_id, conn) -> tuple:
+    """Validate who may add (HQ) or ask for (others) which kind of user. Returns (branch_id, dept_id)."""
     if role is Role.HQ:
         if actor.role is not Role.HQ:
             raise HTTPException(403, "Only HQ can create HQ users")
-        if body.branch_id or body.dept_id:
+        if branch_id or dept_id:
             raise HTTPException(400, "HQ users have no branch or department")
         return None, None
 
     if role is Role.DIRECTOR:
         if actor.role is Role.HOD:
-            raise HTTPException(403, "HODs can only create employees")
-        if not body.branch_id or body.dept_id:
+            raise HTTPException(403, "A department head can only add staff")
+        if not branch_id or dept_id:
             raise HTTPException(400, "A Director needs a unit and no department")
-        if actor.role is Role.DIRECTOR and (not _in(body.branch_id, _scope_ids(conn, actor))
-                                            or _same(body.branch_id, actor.row["branch_id"])):
+        if actor.role is Role.DIRECTOR and (not _in(branch_id, _scope_ids(conn, actor))
+                                            or _same(branch_id, actor.row["branch_id"])):
             raise HTTPException(403, "Directors can only appoint directors of units below their own")
-        if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (body.branch_id,)).fetchone():
+        if not conn.execute("SELECT 1 FROM branches WHERE id = %s", (branch_id,)).fetchone():
             raise HTTPException(404, "Unit not found")
-        return body.branch_id, None
+        return branch_id, None
 
     # employee / hod need a department
-    if not body.dept_id:
+    if not dept_id:
         raise HTTPException(400, "Employees and HODs need a department")
-    dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (body.dept_id,)).fetchone()
+    dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (dept_id,)).fetchone()
     if not dept:
         raise HTTPException(404, "Department not found")
-    if body.branch_id and not _same(body.branch_id, dept["branch_id"]):
+    if branch_id and not _same(branch_id, dept["branch_id"]):
         raise HTTPException(400, "Department does not belong to that unit")
 
     if actor.role is Role.DIRECTOR and not can_access_dept(conn, actor.row, dept):
         raise HTTPException(403, "Outside your unit")
     if actor.role is Role.HOD:
         if role is not Role.EMPLOYEE:
-            raise HTTPException(403, "HODs can only create employees")
+            raise HTTPException(403, "A department head can only add staff")
         if not _same(dept["id"], actor.row["dept_id"]):
             raise HTTPException(403, "Outside your department")
     return dept["branch_id"], dept["id"]
 
 
-@router.post("/users", status_code=201)
-def create_user(body: UserIn, actor: CurrentUser = Depends(require_roles(*MANAGERS))):
+def insert_user(conn, actor_id, *, username, password, role: Role, branch_id, dept_id, full_name=None,
+                designation=None, require_change=False) -> dict:
     try:
-        with db.connection() as conn:
-            branch_id, dept_id = _resolve_new_user_scope(actor, body, conn)
-            row = conn.execute(
-                f"INSERT INTO users(username, full_name, password_hash, role, branch_id, dept_id, designation) "
-                f"VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {USER_COLS}",
-                (body.username, body.full_name, hash_password(body.password),
-                 body.role.value, branch_id, dept_id, body.designation),
-            ).fetchone()
-            audit.log(conn, str(actor.row["id"]), "user_create",
-                      {"username": body.username, "role": body.role.value})
+        row = conn.execute(
+            f"INSERT INTO users(username, full_name, password_hash, role, branch_id, dept_id, designation, "
+            f"must_change_password) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING {USER_COLS}",
+            (username, full_name, hash_password(password), role.value, branch_id, dept_id, designation,
+             require_change)).fetchone()
     except errors.UniqueViolation:
         raise HTTPException(409, "Username already exists, or that department already has a HOD")
+    audit.log(conn, str(actor_id), "user_create", {"username": username, "role": role.value})
     return row
+
+
+@router.post("/users", status_code=201)
+def create_user(body: UserIn, actor: CurrentUser = Depends(require_roles(Role.HQ))):
+    """Headquarters only. Directors and department heads ask through /account-requests."""
+    with db.connection() as conn:
+        branch_id, dept_id = resolve_new_user_scope(actor, body.role, body.branch_id, body.dept_id, conn)
+        return insert_user(conn, actor.row["id"], username=body.username, password=body.password, role=body.role,
+                           branch_id=branch_id, dept_id=dept_id, full_name=body.full_name,
+                           designation=body.designation, require_change=body.require_change)
 
 
 @router.get("/users")
@@ -348,12 +375,20 @@ def _can_manage(conn, actor: CurrentUser, target: dict) -> bool:
     return False
 
 
+def target_version(conn, user_id) -> int:
+    return conn.execute("SELECT token_version FROM users WHERE id = %s", (user_id,)).fetchone()["token_version"]
+
+
 @router.patch("/users/{user_id}")
 def edit_user(user_id: UUID, body: UserPatch, actor: CurrentUser = Depends(require_roles(*MANAGERS))):
-    """Rename, retitle, reset the password, (de)activate or move a person. Anyone may correct their own name."""
+    """Rename, retitle, reset the password, (de)activate or move a person. Anyone may correct their own name.
+    Sign-in names and passwords belong to headquarters."""
     sent = body.model_dump(exclude_unset=True)
+    require_change = sent.pop("require_change", False)
     if not sent:
         raise HTTPException(422, "Nothing to change")
+    if actor.role is not Role.HQ and ("username" in sent or sent.get("new_password")):
+        raise HTTPException(403, "Only headquarters can change sign-in names and passwords")
     try:
         with db.connection() as conn:
             target = conn.execute(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user_id,)).fetchone()
@@ -365,7 +400,8 @@ def edit_user(user_id: UUID, body: UserPatch, actor: CurrentUser = Depends(requi
             values = {k: sent[k] for k in ("is_active", "username", "full_name", "designation")
                       if k in sent and (sent[k] is not None or k in ("full_name", "designation"))}
             if sent.get("new_password"):
-                values["password_hash"] = hash_password(sent["new_password"])
+                values.update(password_hash=hash_password(sent["new_password"]), must_change_password=require_change,
+                              token_version=target_version(conn, user_id) + 1)      # old sign-ins end
             if sent.get("dept_id"):
                 if target["role"] not in ("hod", "employee"):
                     raise HTTPException(400, "Only employees and HODs belong to a department")

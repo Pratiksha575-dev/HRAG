@@ -11,7 +11,7 @@ from psycopg import sql
 
 from . import audit, db
 from .access import can_access_dept, check_partner_sharing, is_project_confidential
-from .chunking import make_chunks
+from .chunking import embedding_text, make_chunks
 from .config import get_settings
 from .embeddings import EmbeddingError, get_embedder, to_bytes
 from .parsing import SUPPORTED, UnsupportedFile, extract_text
@@ -48,10 +48,30 @@ def shared_chunk(partner_shared: bool, shareable: bool, level: Level, default_le
     return partner_shared and shareable and level <= default_level
 
 
+def embed_passages(drafts, filename: str, project_name: Optional[str]) -> list:
+    """One vector per passage, made from the passage under its project and file name."""
+    return get_embedder().embed_documents([embedding_text(d.text, filename, project_name) for d in drafts])
+
+
+def insert_passages(conn, schema: str, doc_id, project_id, drafts, vectors, partner_shared: bool,
+                    default_level: Level) -> None:
+    """Store a document's passages in its department's own store. `schema` must already be checked."""
+    ins = sql.SQL(
+        "INSERT INTO {}.chunks(document_id, project_id, ordinal, content, level, shareable, partner_shared, embedding) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
+    ).format(sql.Identifier(schema))
+    with conn.cursor() as cur:
+        cur.executemany(ins, [
+            (doc_id, project_id, i, d.text, d.level.name.lower(), d.shareable,
+             shared_chunk(partner_shared, d.shareable, d.level, default_level), to_bytes(v))
+            for i, (d, v) in enumerate(zip(drafts, vectors))
+        ])
+
+
 def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
                     default_level: Level = Level.INTERNAL, shareable: bool = True,
                     project_id=None, doc_type: Optional[str] = None,
-                    partner_shared: bool = False) -> IngestResult:
+                    partner_shared: bool = False, view_only: bool = False) -> IngestResult:
     s = get_settings()
     role = Role(actor["role"])
     if len(data) > s.max_upload_mb * 1024 * 1024:
@@ -65,14 +85,16 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
             raise IngestError(404, "Department not found")
         if not can_access_dept(conn, actor, dept):
             raise IngestError(403, "You cannot upload to that department")
+        project_name = None
         if project_id is not None:
             ok = conn.execute(
-                "SELECT 1 FROM projects p WHERE p.id = %s AND (p.owner_dept_id = %s OR EXISTS "
+                "SELECT p.name FROM projects p WHERE p.id = %s AND (p.owner_dept_id = %s OR EXISTS "
                 "(SELECT 1 FROM project_departments pd WHERE pd.project_id = p.id AND pd.dept_id = %s))",
                 (project_id, dept_id, dept_id),
             ).fetchone()
             if not ok:
                 raise IngestError(400, "Project not found, or it does not include that department")
+            project_name = ok["name"]
         if partner_shared:
             try:
                 check_partner_sharing(conn, project_id, shareable)
@@ -103,29 +125,21 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
         raise IngestError(403, "Your clearance does not allow storing confidential content")
 
     try:                                   # network/CPU work: outside any DB transaction
-        vectors = get_embedder().embed_documents([d.text for d in drafts])
+        vectors = embed_passages(drafts, filename, project_name)
     except EmbeddingError as e:
         raise IngestError(502, f"Embedding service failed: {e}")
 
     with db.connection() as conn:          # one transaction: all or nothing
         doc = conn.execute(
             "INSERT INTO documents(dept_id, project_id, filename, doc_type, default_level, shareable, "
-            "uploaded_by, status, chunk_count, size_bytes, sha256, max_level, partner_shared) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,'indexed',%s,%s,%s,%s,%s) RETURNING id",
+            "uploaded_by, status, chunk_count, size_bytes, sha256, max_level, partner_shared, view_only) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,'indexed',%s,%s,%s,%s,%s,%s) RETURNING id",
             (dept_id, project_id, filename, doc_type, default_level.name.lower(), shareable,
              actor["id"], len(drafts), len(data), hashlib.sha256(data).hexdigest(),
-             max_level.name.lower(), partner_shared),
+             max_level.name.lower(), partner_shared, view_only),
         ).fetchone()
-        ins = sql.SQL(
-            "INSERT INTO {}.chunks(document_id, project_id, ordinal, content, level, shareable, partner_shared, embedding) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
-        ).format(sql.Identifier(schema))
-        with conn.cursor() as cur:
-            cur.executemany(ins, [
-                (doc["id"], project_id, i, d.text, d.level.name.lower(), d.shareable,
-                 shared_chunk(partner_shared, d.shareable, d.level, default_level), to_bytes(v))
-                for i, (d, v) in enumerate(zip(drafts, vectors))
-            ])
+        conn.execute("INSERT INTO document_files(document_id, content) VALUES (%s, %s)", (doc["id"], data))
+        insert_passages(conn, schema, doc["id"], project_id, drafts, vectors, partner_shared, default_level)
         counts: dict = {}
         for d in drafts:
             counts[d.level.name.lower()] = counts.get(d.level.name.lower(), 0) + 1
@@ -182,3 +196,17 @@ def set_partner_sharing(actor: dict, doc_id, partner_shared: bool) -> None:
                      (partner_shared, doc["default_level"], doc_id))
         audit.log(conn, str(actor["id"]), "document_partner_sharing",
                   {"document_id": str(doc_id), "partner_shared": partner_shared})
+
+
+def set_view_only(actor: dict, doc_id, view_only: bool) -> None:
+    """The owning department's management decides whether others may download the file."""
+    with db.connection() as conn:
+        doc = conn.execute("SELECT d.id, d.dept_id, dp.branch_id FROM documents d JOIN departments dp ON dp.id = d.dept_id "
+                           "WHERE d.id = %s", (doc_id,)).fetchone()
+        if not doc:
+            raise IngestError(404, "Document not found")
+        if Role(actor["role"]) is Role.EMPLOYEE or not can_access_dept(
+                conn, actor, {"id": doc["dept_id"], "branch_id": doc["branch_id"]}):
+            raise IngestError(403, "Only the owning department's management can change this")
+        conn.execute("UPDATE documents SET view_only = %s WHERE id = %s", (view_only, doc_id))
+        audit.log(conn, str(actor["id"]), "document_view_only", {"document_id": str(doc_id), "view_only": view_only})

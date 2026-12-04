@@ -1,0 +1,45 @@
+file,department,project,level,restricted,share_with_partners,view_only,type
+docs/cai/ml/CAI-ML-01_project_brief.pdf,cai.ml,CAI-ML-01,public,no,no,no,Project Brief
+docs/cai/ml/CAI-ML-01_technical_report.pdf,cai.ml,CAI-ML-01,internal,no,no,no,Technical Report
+docs/cai/ml/CAI-ML-01_commercial_and_ip_strategy.pdf,cai.ml,CAI-ML-01,confidential,no,no,no,Commercial and IP Strategy
+docs/cai/nlp/CAI-NLP-01_project_brief.pdf,cai.nlp,CAI-NLP-01,cluster,no,no,no,Project Brief
+docs/cai/nlp/CAI-NLP-01_technical_report.pdf,cai.nlp,CAI-NLP-01,internal,no,no,no,Technical Report
+docs/cai/nlp/CAI-NLP-01_staffing_review.pdf,cai.nlp,CAI-NLP-01,confidential,yes,no,no,Team Staffing and Review
+docs/cai/vision/CAI-CV-01_project_brief.pdf,cai.vision,CAI-CV-01,lab,no,no,no,Project Brief
+docs/cai/vision/CAI-CV-01_technical_report.pdf,cai.vision,CAI-CV-01,internal,no,no,no,Technical Report
+docs/cai/vision/CAI-CV-01_pilot_agreement_and_pricing.pdf,cai.vision,CAI-CV-01,confidential,no,no,yes,Pilot Agreement and Pricing
+docs/cai/vision/CAI-CV-02_project_brief.pdf,cai.vision,CAI-CV-02,public,no,no,no,Project Brief
+docs/cai/vision/CAI-CV-02_technical_report.pdf,cai.vision,CAI-CV-02,internal,no,yes,no,Technical Report
+docs/cai/dl/CAI-DL-01_project_brief.pdf,cai.dl,CAI-DL-01,public,no,no,no,Project Brief
+docs/cai/dl/CAI-DL-01_technical_report.pdf,cai.dl,CAI-DL-01,internal,no,no,no,Technical Report
+docs/cai/dl/CAI-DL-01_supplier_negotiation_note.pdf,cai.dl,CAI-DL-01,confidential,no,no,no,Supplier Negotiation Note
+docs/cai/dl/CAI-DL-02_project_brief.pdf,cai.dl,CAI-DL-02,public,no,no,no,Project Brief
+docs/cai/dl/CAI-DL-02_technical_report.pdf,cai.dl,CAI-DL-02,internal,no,no,no,Technical Report
+docs/cric/evaluation/CRIC-MTE-01_project_brief.pdf,cric.evaluation,CRIC-MTE-01,public,no,no,no,Project Brief
+docs/cric/evaluation/CRIC-MTE-01_technical_report.pdf,cric.evaluation,CRIC-MTE-01,internal,no,no,no,Technical Report
+docs/cric/evaluation/CRIC-MTE-02_project_brief.pdf,cric.evaluation,CRIC-MTE-02,lab,no,no,no,Project Brief
+docs/cric/evaluation/CRIC-MTE-02_technical_report.pdf,cric.evaluation,CRIC-MTE-02,internal,no,no,no,Technical Report
+docs/cric/translational/CRIC-TM-01_project_brief.pdf,cric.translational,CRIC-TM-01,public,no,no,no,Project Brief
+docs/cric/translational/CRIC-TM-01_technical_report.pdf,cric.translational,CRIC-TM-01,internal,no,no,no,Technical Report
+docs/cric/translational/CRIC-TM-01_patent_and_licensing_strategy.pdf,cric.translational,CRIC-TM-01,confidential,no,no,no,Patent and Licensing Strategy
+docs/cric/translational/CRIC-TM-02_project_brief.pdf,cric.translational,CRIC-TM-02,cluster,no,no,no,Project Brief
+docs/cric/translational/CRIC-TM-02_technical_report.pdf,cric.translational,CRIC-TM-02,internal,no,no,no,Technical Report
+docs/cric/trials/CRIC-CT-01_project_brief.pdf,cric.trials,CRIC-CT-01,public,no,no,no,Project Brief
+docs/cric/trials/CRIC-CT-01_interim_analysis_report.pdf,cric.trials,CRIC-CT-01,internal,no,no,no,Interim Analysis Report
+docs/cric/trials/CRIC-CT-02_project_brief.pdf,cric.trials,CRIC-CT-02,public,no,no,no,Project Brief
+docs/cric/trials/CRIC-CT-02_technical_report.pdf,cric.trials,CRIC-CT-02,internal,no,yes,no,Technical Report
+docs/cric/trials/CRIC-CT-02_study_budget.pdf,cric.trials,CRIC-CT-02,confidential,no,no,no,Study Budget
+docs/esrl/battery/ESRL-BT-01_project_brief.pdf,esrl.battery,ESRL-BT-01,public,no,no,no,Project Brief
+docs/esrl/battery/ESRL-BT-01_technical_report.pdf,esrl.battery,ESRL-BT-01,internal,no,no,no,Technical Report
+docs/esrl/battery/ESRL-BT-02_project_brief.pdf,esrl.battery,ESRL-BT-02,lab,no,no,no,Project Brief
+docs/esrl/battery/ESRL-BT-02_technical_report.pdf,esrl.battery,ESRL-BT-02,internal,no,no,no,Technical Report
+docs/esrl/materials/ESRL-EM-01_project_brief.pdf,esrl.materials,ESRL-EM-01,cluster,no,no,no,Project Brief
+docs/esrl/materials/ESRL-EM-01_technical_report.pdf,esrl.materials,ESRL-EM-01,internal,no,no,no,Technical Report
+docs/esrl/materials/ESRL-EM-01_industrial_partnership_terms.pdf,esrl.materials,ESRL-EM-01,confidential,no,no,yes,Industrial Partnership Terms
+docs/esrl/materials/ESRL-EM-02_project_brief.pdf,esrl.materials,ESRL-EM-02,public,no,no,no,Project Brief
+docs/esrl/materials/ESRL-EM-02_technical_report.pdf,esrl.materials,ESRL-EM-02,internal,no,no,no,Technical Report
+docs/esrl/fuelcell/ESRL-FC-01_project_brief.pdf,esrl.fuelcell,ESRL-FC-01,public,no,no,no,Project Brief
+docs/esrl/fuelcell/ESRL-FC-01_technical_report.pdf,esrl.fuelcell,ESRL-FC-01,internal,no,no,no,Technical Report
+docs/esrl/fuelcell/ESRL-FC-02_project_brief.pdf,esrl.fuelcell,ESRL-FC-02,public,no,no,no,Project Brief
+docs/esrl/fuelcell/ESRL-FC-02_technical_report.pdf,esrl.fuelcell,ESRL-FC-02,internal,no,yes,no,Technical Report
+docs/esrl/fuelcell/ESRL-FC-02_steering_committee_minutes.pdf,esrl.fuelcell,ESRL-FC-02,confidential,no,no,no,Steering Committee Minutes

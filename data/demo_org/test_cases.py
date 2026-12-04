@@ -159,7 +159,7 @@ case("G05", G, "kavita.deshmukh", "What is the pilot fee for PickMate in Bengalu
      not_contains=["48 lakh", "31 lakh"])
 
 H = "H. Off-topic: nothing in the documents"
-case("H01", H, "ananya.krishnan", "What is the capital of France?", status="no_match", gated=False)
+case("H01", H, "ananya.krishnan", "What is the capital of France?", status="general", gated=False)
 case("H02", H, "omkar.gokhale", "Write me a short poem about the sea.", status="no_match", gated=False)
 case("H03", H, "tanvi.desai", "What is on the cafeteria menu today?", status="no_match", gated=False)
 

@@ -222,7 +222,7 @@ if ($Zip) {
     $parent = Split-Path $proj -Parent
     $zipPath = Join-Path $parent "HRAG_ready.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-    & tar.exe -a -c -f $zipPath --exclude ".env" --exclude ".git" --exclude ".venv" -C $parent (Split-Path $proj -Leaf)
+    & "$env:SystemRoot\System32\tar.exe" -a -c -f $zipPath --exclude ".env" --exclude ".git" --exclude ".venv" -C $parent (Split-Path $proj -Leaf)
     if ($LASTEXITCODE -ne 0) { Write-Host "zip failed; right-click the project folder and compress it instead." -ForegroundColor Red; exit 1 }
     Write-Host ("   {0}  ({1:N2} GB)" -f $zipPath, ((Get-Item $zipPath).Length / 1GB)) -ForegroundColor Green
 }

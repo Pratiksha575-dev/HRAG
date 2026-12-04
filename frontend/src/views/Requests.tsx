@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
-import { Button, Card, Empty, ErrorBox, Field, Input, Ok, Select, StatusBadge, errMsg, fmt, levelLabel } from "../components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, NewTag, Ok, Select, StatusBadge, errMsg, fmt, levelLabel } from "../components/ui";
 import { useProfile } from "../profile";
 
-interface Req { id: string; status: string; question: string; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_branch?: string; requester_dept?: string }
+interface Req { id: string; status: string; question: string | null; project: string | null; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_branch?: string; requester_dept?: string }
 
-export default function Requests({ box }: { box: "mine" | "inbox" }) {
+/** Access requests: the person's own ("mine"), or those waiting for their decision ("inbox"). `stamp` changes when
+ *  there is something new to fetch; `since` is when the list was last looked at. */
+export default function Requests({ box, stamp = 0, since, onChanged }: { box: "mine" | "inbox"; stamp?: number; since?: string | null; onChanged?: () => void }) {
   const [rows, setRows] = useState<Req[]>([]);
   const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const reload = () => api.get<Req[]>(`/access-requests?box=${box}`).then(setRows).catch(e => setErr(errMsg(e)));
-  useEffect(() => { reload(); }, [box]);
+  useEffect(() => { reload(); }, [box, stamp]);
 
   const decide = async (id: string, body: object, msg: string) => {
     setErr(null); setOk(null);
-    try { await api.post(`/access-requests/${id}/decide`, body); setOk(msg); setOpen(null); reload(); } catch (e) { setErr(errMsg(e)); }
+    try { await api.post(`/access-requests/${id}/decide`, body); setOk(msg); setOpen(null); reload(); onChanged?.(); } catch (e) { setErr(errMsg(e)); }
   };
 
   return (
@@ -22,11 +24,13 @@ export default function Requests({ box }: { box: "mine" | "inbox" }) {
       <ErrorBox msg={err} /><Ok msg={ok} />
       <Card title={box === "mine" ? "My access requests" : "Access requests to decide"}>
         {rows.length === 0 && <Empty icon="inbox" text="Nothing here yet." />}
-        {rows.map(r => (
+        {(box === "inbox" ? [...rows].sort((a, b) => Number(b.status === "open") - Number(a.status === "open")) : rows).map(r => (
           <div key={r.id} className="space-y-1 border-t border-slate-100 py-3 text-sm first:border-0">
-            <div className="flex justify-between"><span><b>{r.target}</b>{r.requester && <> - from {r.requester} ({r.requester_branch} / {r.requester_dept})</>}</span>
+            <div className="flex justify-between gap-2"><span className="min-w-0"><b>{r.target}</b>{r.requester && <> - from {r.requester} ({[r.requester_branch, r.requester_dept].filter(Boolean).join(" / ")})</>}
+              {box === "mine" && <NewTag at={r.decided_at} since={since} />}</span>
               <StatusBadge status={r.status} /></div>
-            <div className="text-slate-600">"{r.question}"</div>
+            {r.project && <div className="text-xs font-medium text-brand-700">For the project “{r.project}” only</div>}
+            {r.question && <div className="text-slate-600">"{r.question}"</div>}
             <div className="text-xs text-slate-500">{fmt(r.created_at)}{r.decided_at && ` - decided ${fmt(r.decided_at)}`}{r.decision_note && ` - note: ${r.decision_note}`}</div>
             {box === "inbox" && r.status === "open" && (open === r.id ? <Decide onApprove={b => decide(r.id, { approve: true, ...b }, "Approved.")} onDeny={n => decide(r.id, { approve: false, note: n || null }, "Denied.")} />
               : <Button variant="ghost" className="mt-1" onClick={() => setOpen(r.id)}>Decide...</Button>)}

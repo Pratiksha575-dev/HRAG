@@ -72,6 +72,11 @@ class PolicyTests(unittest.TestCase):
                   revoked_at=NOW - timedelta(minutes=1))
         self.assertFalse(can(empB, chunk("A-health"), [g]))
 
+    def test_revoked_grant_is_dead_even_if_stamped_just_ahead_of_our_clock(self):
+        g = Grant("g1", "A-health", "dept", "B-health", Level.INTERNAL,
+                  revoked_at=NOW + timedelta(milliseconds=15))
+        self.assertFalse(can(empB, chunk("A-health"), [g]))
+
     def test_expired_grant(self):
         g = Grant("g1", "A-health", "dept", "B-health", Level.INTERNAL,
                   expires_at=NOW - timedelta(days=1))

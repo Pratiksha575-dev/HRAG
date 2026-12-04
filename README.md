@@ -1,73 +1,203 @@
-# HRAG: Hierarchical, access-controlled RAG chatbot (fully offline)
+# HRAG: the complete guide
 
-HRAG is a chatbot for an organisation with headquarters, research clusters, laboratories, departments and projects. It answers each
-person using **only the documents their role allows**. If relevant information exists but they may not see it, the
-bot says it is **RESTRICTED** and lets them request access, without revealing the content.
+**HRAG** (Hierarchical, access-controlled Retrieval-Augmented Generation) is a chatbot for an organisation with
+headquarters, research clusters, laboratories, departments and projects. Its assistant, **VYOMA**, answers each person
+using **only the documents their role allows**. If relevant information exists but the person may not see it, VYOMA says
+it is **restricted** and lets them ask the owner for access, without revealing what it says.
 
-It runs entirely on your own computers, with **no internet needed after setup**: one server PC runs PostgreSQL, Ollama
-(the local AI) and the backend; any number of PCs run the desktop app over the local network.
+It runs entirely on your own computers, with **no internet after setup**: one **server PC** runs PostgreSQL, Ollama (the
+local AI) and the backend; any number of **client PCs** run the desktop app over the local network.
 
-> Read `docs/ARCHITECTURE.md` for the full explanation of the architecture, user roles, privacy levels and grants.
-> Read `docs/DEMO.md` for logins and a step-by-step demo script.
+Client version **0.3.0**. This page is the starting point for everyone; deeper material is linked in
+[section 18](#18-all-documents-in-this-project).
 
-## What it can do
+## Contents
 
-- **Chat with your documents** and get answers with clickable sources (open the cited passage in a viewer).
-- **Four roles:** staff, department head, director of a unit (cluster or laboratory), headquarters, plus Principal
-  Investigators and project teams.
-- **Five privacy levels** (institute-wide, cluster, laboratory, department, confidential) plus **department restricted**,
-  set per file or per paragraph, and **share with project partners** for joint projects.
-- **Your own organisation:** names, titles, units, departments, projects and people are all editable in the app, and
-  headquarters can empty the sample data to load its own.
-- **Restricted replies and access requests:** click *Request access*; the owner approves or denies.
-- **Grants:** departments share content with departments, units or single people, limited by project and level, with
-  an optional expiry; revoking takes effect on the next question.
-- **Upload** PDF, Word and text files, with a paragraph-labelling helper.
-- **Admin screens:** organisation, users, clearance, projects, grants, requests, audit log.
-- **Light and dark themes**, streaming answers, and a source viewer that blurs paragraphs you may not read.
+1. [What it does](#1-what-it-does)
+2. [How it works](#2-how-it-works)
+3. [Organisation, roles and privacy levels](#3-organisation-roles-and-privacy-levels)
+4. [Sharing: grants, projects, co-working and access requests](#4-sharing-grants-projects-co-working-and-access-requests)
+5. [Using the app](#5-using-the-app)
+6. [Asking VYOMA](#6-asking-vyoma)
+7. [What you need](#7-what-you-need)
+8. [Installing the server](#8-installing-the-server)
+9. [Starting, stopping and connecting other PCs](#9-starting-stopping-and-connecting-other-pcs)
+10. [Building the desktop .exe](#10-building-the-desktop-exe)
+11. [Updating an existing installation](#11-updating-an-existing-installation)
+12. [Looking after the server](#12-looking-after-the-server)
+13. [Your own organisation and the sample ones](#13-your-own-organisation-and-the-sample-ones)
+14. [Configuration](#14-configuration)
+15. [Security](#15-security)
+16. [Testing](#16-testing)
+17. [For developers](#17-for-developers)
+18. [All documents in this project](#18-all-documents-in-this-project)
+19. [Troubleshooting](#19-troubleshooting)
+20. [Known limits](#20-known-limits)
 
-## How it works in one minute
+---
 
-```
- Desktop app (Electron + React)  <--LAN-->  FastAPI backend  -->  PostgreSQL (all data)
-                                                    |        -->  Ollama (embeddings + chat model)
-                                             policy.py = the one place that decides who may read what
-```
+## 1. What it does
 
-1. **Upload:** a file is read, split into small passages ("chunks") that never mix privacy labels, turned into
-   vectors by the embedding model, and stored in the owning department's private database schema.
-2. **Ask:** the server works out what the user may read (role, position, projects, clearance, active grants), searches only
-   those passages, double-checks every one, and gives the AI **only** those passages to write the answer from.
-3. **Verify:** an output check rejects invented figures and identifiers; the conversation is saved per user and audited.
-
-## Repository layout
-
-| Path | What is in it |
+| Area | What you get |
 |---|---|
-| `backend/` | FastAPI application (`app/`), the permission engine `app/policy.py`, tests (`tests/`) |
-| `db/` | PostgreSQL schema and migrations (applied automatically) |
-| `frontend/` | Electron + React desktop app |
-| `data/demo_org/` | The demo organisation: people, projects, document text, PDF generator, seeder, test questions |
-| `data/demo_files/` | The 44 generated demo PDFs and `manifest.json` (labels and planted secrets) |
-| `data/*.py`, `data/loaders/` | Optional large World Bank dataset pipeline (for scale tests) |
-| `scripts/` | Offline bundle maker and the offline setup script |
-| `docs/` | `HRAG_Overview.pdf` (2-page summary with a picture), `ARCHITECTURE.md` (+ Word copy), `DEMO.md`, `DEMO_TESTS.md` |
-| `start_backend.bat`, `start_frontend.bat` | One-click start scripts |
+| **Chat with documents** | Answers that open with a full sentence, grow when you type *explain in detail*, and carry clickable sources |
+| **Access control** | Four roles, five privacy levels, per-file and per-paragraph labels, project teams, partner sharing |
+| **Restricted replies** | The person is told information exists and which department owns it, and can press *Request access* |
+| **Sharing** | Revocable grants to a department, a laboratory or cluster, or one person, with optional project, level and expiry |
+| **Co-working** | A department invites another to a project, or asks to join one the owner opened; either side can end it |
+| **Documents** | Upload one file, many or a whole folder (PDF, Word, text, CSV); filed under projects; download only if you may read all of it |
+| **Management** | Edit the organisation tree, people, projects and names; account requests; clearance; activity log in plain words |
+| **Your organisation** | Nothing about one organisation is built in: import yours from spreadsheets |
+| **Screens** | Dashboard, organisation explorer (cluster map), search (Ctrl+K), light and dark themes, any window size, zoom |
+| **Offline** | No document, question or answer ever leaves your network |
 
-## Requirements
+## 2. How it works
 
-- Windows 10/11, 64-bit. 16 GB RAM or more is recommended. About 10 GB of free disk space. A GPU is optional.
-- **Python 3.12** (not 3.13).
-- **PostgreSQL 16** (any recent version, no extensions needed).
-- **Ollama** with two models: `nomic-embed-text` and a chat model (`llama3.2` for CPU-only machines, `llama3.1:8b`
-  if you have a GPU).
-- Node.js 20 is needed **only** to develop or rebuild the desktop app, not to run it from the installer.
+```
+ Desktop app (Electron + React)  <-- local network -->  FastAPI backend  -->  PostgreSQL (all data)
+                                                               |         -->  Ollama (embeddings + chat model)
+                                                        policy.py = the one place that decides who may read what
+```
 
-## Install and run (on a PC with internet)
+1. **Upload.** A file is read, cut into short passages that never mix privacy labels, turned into vectors by the
+   embedding model, and stored in the owning department's own database schema.
+2. **Ask.** The server works out what this person may read right now (role, department, projects, clearance, active
+   grants), searches only those passages, checks every one a second time, and gives the AI **only** those.
+3. **Check.** The draft answer is compared with its sources; invented figures, identifiers and names are removed or the
+   draft is withheld.
+4. **Record.** The conversation is saved for that person alone, and the activity log records who did what, never the text.
 
-All commands are PowerShell, run from the project folder unless stated.
+The client holds no data, no secrets and no permission logic.
 
-**1. Get the AI models (one time, online):**
+## 3. Organisation, roles and privacy levels
+
+```
+ Headquarters
+   +-- Headquarters divisions (HR, Finance, Internal Audit ...)
+   +-- Research cluster
+         +-- Laboratory
+               +-- Department   (owns a private document store)
+                     +-- Project (may have partner departments; has a team)
+                           +-- Documents
+```
+
+Units and departments can be added while the system runs, and every name can be changed.
+
+### Roles
+
+| Role | Reads in full | Can also do |
+|---|---|---|
+| **Staff** (employee) | Own department up to *Department* level | Chat, upload to own department, request access |
+| **Department head** | Everything in the own department | Decide requests, give and revoke grants, co-working, project teams, clearance, ask for accounts, own activity log |
+| **Director** (of a cluster or laboratory) | Everything in every department below | The same for any department below; manage units and departments below; unit activity log |
+| **Headquarters** | Everything | Everything; **only headquarters creates accounts** and sets passwords; names, emblem, import, emptying data |
+
+A **Principal Investigator** (or cleared member) of a project also reads that project's confidential content in their own
+department. An administrator can raise one employee's **clearance** to confidential, inside their own department only.
+Titles such as "Director General" are settings.
+
+### Privacy levels
+
+| Level | Who reads it without special permission |
+|---|---|
+| **Institute-wide** | Everyone |
+| **Cluster** | Everyone in the same research cluster |
+| **Laboratory** | Everyone in the same laboratory |
+| **Department** | The department and its management chain |
+| **Confidential** | The head, the management chain and headquarters; staff only as Principal Investigator, cleared member or with clearance |
+
+Two extra switches on a document: **Department restricted** (never leaves the department, not even by a grant) and
+**Share with project partners**. Individual paragraphs can be labelled inside the file:
+
+```
+[[CONFIDENTIAL]] This paragraph is confidential. [[/CONFIDENTIAL]]
+```
+
+Markers: `[[PUBLIC]]`, `[[CLUSTER]]`, `[[LAB]]`, `[[INTERNAL]]`, `[[CONFIDENTIAL]]`, `[[DEPT-ONLY]]`. Inside an open
+marker the highest level wins. The upload screen has a helper that inserts them.
+
+> **Label with care.** HRAG enforces exactly what a document is labelled. A confidential file uploaded again under a
+> lower label can be read by whoever that lower label allows.
+
+## 4. Sharing: grants, projects, co-working and access requests
+
+| Way of sharing | Who starts it | What it opens | Ends |
+|---|---|---|---|
+| **Grant** | Owning department's head, a director above, or headquarters | Shareable content up to a level, optionally one project, to a department, unit or person | Revoke, or expiry date |
+| **Share with project partners** | Department managers or the project's Principal Investigator | That document, up to its own level, to the project team and partner heads | Untick, remove partner or member |
+| **Co-working** | Invitation by the owner, or a request by another department for a project *open to co-working*; the other side must agree | Partnership on the project, plus other project files if the owner offers them | Either side, at once |
+| **Access request** | Anyone, after a restricted reply, or for a joint project | What the decider approves, to that person or their department | Revoke the resulting grant, or lower clearance |
+
+Rules that always hold: grants never expose department-restricted content; a grant never changes access to your own
+department; revocation works on the very next question.
+
+## 5. Using the app
+
+On first start the app asks for the **server address** (`http://localhost:8000` on the server itself, otherwise
+`http://<server address>:8000`). Then sign in.
+
+| Screen | What you do there | Who sees it |
+|---|---|---|
+| **Home** | Ask a question, see what is waiting for you, activity counts | Everyone |
+| **Chat** | Talk to VYOMA; open sources; request access | Everyone |
+| **Documents** | Files folded under their projects, plus *Shared with you by others*; upload, share, view-only, delete | Everyone (actions follow role) |
+| **Requests & grants** | *To decide*, *Co-working* / *Joint projects*, *My requests*, *Grants* / *Shared with me*; the bell counts news | Everyone |
+| **Explorer** | A map of the part of the organisation you may see: a row of its top branches, the units of the chosen one, and that unit's departments with a find box and sorting | Everyone |
+| **Administration** | Tabs: Structure, People, Accounts, Projects, Settings | Heads, directors, headquarters (Settings: headquarters) |
+| **Audit log** | What happened, in sentences | Heads, directors, headquarters |
+
+Also: **Ctrl+K** searches; **Ctrl +**, **Ctrl -**, **Ctrl 0** zoom; the key button at the bottom of the menu changes your
+password; the theme switch is below the menu.
+
+### Common tasks
+
+| I want to | Do this |
+|---|---|
+| Get access to something VYOMA called restricted | Press **Request access** on the reply; watch *My requests* |
+| Approve a request | Bell, then **Requests & grants > To decide**; choose level, person or department, expiry |
+| Share files with another department | **Requests & grants > Grants**: pick the receiver, optional project, level and expiry |
+| Work together on a project | **Requests & grants > Co-working**: invite, or ask to join; the other head accepts |
+| See what others shared with me | **Documents**, or ask VYOMA to *list the documents shared with me* |
+| Add documents | **Documents > Upload**: choose files or a folder, department, project, level |
+| Add a person | Heads and directors: **Administration > Accounts > ask for a new account**. Headquarters approves it |
+| Let a staff member read confidential files | **Administration > People**: set clearance (set it back to remove) |
+
+## 6. Asking VYOMA
+
+| Situation | What you get |
+|---|---|
+| The documents you may read answer it | An answer with numbered, clickable sources |
+| Only restricted content matches | **Restricted**: the owning department's name and *Request access* |
+| You can answer partly, and something better is restricted | The answer, plus a *More information is restricted* card |
+| Nothing matches | A polite reply that the information was not found. VYOMA does not guess from general knowledge |
+| The draft cannot be verified | The relevant passages are shown instead |
+| *hello*, *what can I see?* | An instant reply |
+| *list the documents shared with me* (or by a department, or for a project) | An instant list; numbers open the files |
+| *explain in detail* | A longer answer to your previous question |
+| *what risks are noted?* right after asking about a project | An answer about that same project |
+
+Questions work best when they name the project or subject. Without a graphics card an answer takes roughly 15 to 45
+seconds. **Check important figures against the cited source:** a small AI model can misread a passage even though every
+passage it sees is one you may read.
+
+## 7. What you need
+
+| | Server PC | Client PCs |
+|---|---|---|
+| Windows | 10 or 11, 64-bit | 10 or 11, 64-bit |
+| Memory | 16 GB or more recommended | Any current PC |
+| Disk | About 10 GB free | About 300 MB |
+| Software | Python **3.12** (not 3.13), PostgreSQL 16, Ollama with `nomic-embed-text` and a chat model | Only the HRAG `.exe` |
+| Graphics card | Optional; makes answers much faster | Not needed |
+
+Chat model: `llama3.2` on a PC without a graphics card, `llama3.1:8b` with one. Node.js 20 is needed only to build the
+`.exe` or to run the app from source.
+
+## 8. Installing the server
+
+### A. A PC with internet
+
+Commands are PowerShell, from the project folder unless stated.
 
 ```powershell
 ollama pull nomic-embed-text
@@ -77,9 +207,7 @@ ollama pull nomic-embed-text
 ollama pull llama3.2
 ```
 
-**2. Create the database:** open *SQL Shell (psql)* (installed with PostgreSQL) and run `CREATE DATABASE hrag;`
-
-**3. Create the Python environment:**
+Create the database: open *SQL Shell (psql)* and run `CREATE DATABASE hrag;`
 
 ```powershell
 py -3.12 -m venv .venv
@@ -89,10 +217,8 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-**4. Configure:** copy `.env.example` to `.env` and edit it. At minimum set your PostgreSQL password in
-`HRAG_DATABASE_URL`, a long random `HRAG_JWT_SECRET`, and `HRAG_CHAT_MODEL=llama3.2`. Never share or commit `.env`.
-
-**5. Create the tables and the first admin, then load the demo** (from `backend\`; Ollama must be running):
+Copy `.env.example` to `.env`. Set your PostgreSQL password in `HRAG_DATABASE_URL`, a long random `HRAG_JWT_SECRET`, and
+`HRAG_CHAT_MODEL=llama3.2`. Never share or commit `.env`.
 
 ```powershell
 cd backend
@@ -106,131 +232,192 @@ cd backend
 ..\.venv\Scripts\python.exe -m app.cli create-hq --username hq --password "choose-a-password"
 ```
 
-```powershell
-..\.venv\Scripts\python.exe ..\data\demo_org\seed_demo.py --password "Demo-pass-123"
-```
+Then load an organisation ([section 13](#13-your-own-organisation-and-the-sample-ones)).
 
-The demo load takes about a minute. Add `--reset` to first **delete all organisation data** in the database (it asks you
-to type `RESET`).
+### B. A PC without internet
 
-**6. Start the server and the app:**
+| Situation | Follow |
+|---|---|
+| First installation, using a second PC that has internet | `SETUP_GUIDE.txt` (`scripts\download_requirements.ps1`, then `scripts\setup_offline.ps1`) |
+| First installation from a complete bundle made on a working PC | `scripts\make_offline_bundle.ps1 -Zip`, carry it over, run `setup_offline.ps1` inside it |
+| HRAG already runs there and you bring new code | `UPDATE_GUIDE.txt` |
 
-```powershell
-.\start_backend.bat
-```
+## 9. Starting, stopping and connecting other PCs
 
-```powershell
-.\start_frontend.bat
-```
+1. PostgreSQL runs as a Windows service. Make sure Ollama is running (llama icon near the clock).
+2. Double-click `start_backend.bat` and keep the window open. `http://localhost:8000/health` should show
+   `{"status":"ok"}`. Close the window (or press Ctrl+C) to stop.
+3. Open the desktop app: the built `.exe`, or `start_frontend.bat` (needs Node.js and `frontend\node_modules`).
 
-In the app, enter the server address: `http://localhost:8000` on the same PC, or `http://<server-ip>:8000` from other
-PCs on the network (allow port 8000 in the server's firewall). Check the server is up at `http://localhost:8000/health`.
-
-## Updating an existing installation
-
-New code applies its database changes by itself when the server starts; existing data is kept. Back up first if the data
-matters.
-
-## Using your own data
-
-Sign in as headquarters, open **Organisation**: rename the organisation and titles under *Names and titles*, and use
-*Empty the data* to remove the sample documents (or everything). The same from `backend\`:
+**Other PCs on the network.** On the server, in PowerShell opened with *Run as administrator*:
 
 ```powershell
-..\.venv\Scripts\python.exe -m app.cli empty-data documents
+powershell -ExecutionPolicy Bypass -File scripts\allow_lan.ps1
 ```
 
-## The demo organisation
+It opens port 8000 to the local network only and prints the address to type on the other PCs. `-Remove` closes it again.
 
-A fictional research institute, **Meridian Institute for Applied Research**: 3 labs (Bengaluru, Hyderabad, Pune),
-9 departments, 18 projects and 44 PDF documents with realistic results, budgets and patent information at different
-privacy levels, plus four sharing grants. Every demo user has the password you gave `seed_demo.py`.
+**HTTPS** (recommended beyond a trusted network): set `HRAG_SSL_KEY` and `HRAG_SSL_CERT` to PEM files before running
+`start_backend.bat`, and enter the certificate's fingerprint on the app's setup screen. See `frontend/README.md`.
 
-| Sign in as | Role | Try |
-|---|---|---|
-| `ananya.krishnan` | Employee, Bengaluru AI & ML | Ask about the grid-forecasting licence fee: RESTRICTED, with a Request access button |
-| `rohan.mehta` | Head of AI & ML | The same question gets the confidential answer; approve Ananya's request in the inbox |
-| `meera.iyer` | Director, Bengaluru Lab | Sees the whole lab, but not Hyderabad's confidential content |
-| `anjali.rao` | HQ | Sees everything; opens the audit log |
+## 10. Building the desktop .exe
 
-The full user list, grants and a 9-step demo script are in `docs/DEMO.md`. About 70 ready-made test questions for
-different users and cases are in `docs/DEMO_TESTS.md`.
-
-## Run it on a PC with no internet (for example, to demo in an office)
-
-### If you can carry only the code (download everything on another PC that has internet)
-
-**Step-by-step instructions for both PCs are in `SETUP_GUIDE.txt`.** In short:
-
-Take just the code and the demo PDFs (for example `git archive --format=zip --prefix=HRAG_project/ -o HRAG_code.zip HEAD`).
-On the internet PC, unzip into `C:\HRAG` (giving `C:\HRAG\HRAG_project`; the final zip is written to `C:\HRAG`), open
-PowerShell in the project folder and run:
+The `.exe` is built on the PC where you want it, with one script:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -CheckOnly
+powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1
+```
+
+Result, in `frontend\release`:
+
+| File | Use |
+|---|---|
+| `HRAG Client Portable 0.3.0.exe` | Copy to any PC and double-click; nothing is installed |
+| `HRAG Client Setup 0.3.0.exe` | A normal installer |
+
+**On a PC without internet** the script needs a small *build kit*. Make it once on a PC that has built the `.exe` before:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\make_build_kit.ps1
+```
+
+Carry `HRAG_build_kit.zip` from the Desktop to the offline PC and run there (change the path):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1 -Kit "E:\HRAG_build_kit.zip"
+```
+
+The kit is needed only once; later builds use the same command without `-Kit`. It holds Node.js and the packaging tools.
+If that PC has no `frontend\node_modules` folder, make the kit with `-WithPackages`. `-CheckOnly` says what is missing
+without building. The `.exe` files are not code-signed, so Windows may ask: *More info > Run anyway*.
+
+## 11. Updating an existing installation
+
+Database changes apply themselves; settings, people, documents, grants and chats are kept. The full procedure, including
+backup, roll back and a test checklist, is in **`UPDATE_GUIDE.txt`**. In short, from the new folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\apply_update.ps1 -Target "C:\HRAG\HRAG_project"
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\download_requirements.ps1 -Zip
+cd C:\HRAG\HRAG_project\backend; ..\.venv\Scripts\python.exe -m app.cli reindex
 ```
-
-It downloads the installers, Python packages, both AI models, the desktop client's packages and the client installer
-into the project folder (about 6 GB; keep 15 GB free; nothing is installed on that PC) and writes `HRAG_ready.zip` next
-to it. On the offline PC: unzip, install whatever is missing from `offline_files\installers`, then run
-`powershell -ExecutionPolicy Bypass -File scripts\setup_offline.ps1`.
-
-### If you can carry the whole bundle
-
-You need a bundle made on a PC that has internet. On the **office PC**, Python 3.12, PostgreSQL 16 and Ollama must
-already be installed.
-
-**On the PC with internet** (this project, working, with the models pulled):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\make_offline_bundle.ps1 -Zip
+cd C:\HRAG\HRAG_project; powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1
 ```
 
-This builds `HRAG_offline` on the Desktop: the project, every Python package (`wheels\`), **only** the two AI models
-(about 2.3 GB), the desktop-app installer, and `setup_offline.ps1`; `-Zip` also makes `HRAG_offline.zip`. Rebuild the
-installer first (`npm run dist` in `frontend\`) if you changed the app. Use an NTFS or exFAT USB drive.
+## 12. Looking after the server
 
-**On the office PC:** unzip the folder, open PowerShell inside it and run:
+Run these from `backend\` as `..\.venv\Scripts\python.exe -m app.cli <command>`.
+
+| Command | What it does |
+|---|---|
+| `init-db` | Creates or upgrades the tables |
+| `create-hq --username NAME --password PASSWORD` | Creates a headquarters account |
+| `list-users` | Prints the sign-in names (passwords can never be read back) |
+| `reset-password --username NAME` | Sets a new password, for example if headquarters forgot it |
+| `check-ollama` | Checks that the AI models answer |
+| `import-org FOLDER [--check\|--replace\|--require-change]` | Loads an organisation from a folder |
+| `reindex` | Reads and cuts all stored documents again (after an update that improves this) |
+| `empty-data documents\|everything` | Deletes data; cannot be undone |
+
+**Backup** (into the `backups` folder):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\setup_offline.ps1
+powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
 ```
 
-It copies the models into Ollama, builds the Python environment from the bundled packages (no internet), asks for the
-PostgreSQL password, creates the database, creates an `hq` admin, and loads the demo. Then run
-`HRAG_project\start_backend.bat`, install `HRAG Client Setup.exe`, and use the address `http://localhost:8000`.
-`setup_offline.ps1 -DryRun` only checks the PC and prints what it would do.
+**Restore** (replaces the current data; close the backend first):
 
-**Before presenting:** turn the network off at home and run the whole demo once; ask one throwaway question about
-five minutes before the meeting so the model is already loaded.
+```powershell
+& "C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -U postgres -h localhost -d hrag --clean --if-exists "backups\<file>.dump"
+```
 
-## Configuration
+## 13. Your own organisation and the sample ones
 
-All settings are environment variables in `.env`. The most useful ones:
+**Your own.** Sign in as headquarters, **Administration > Settings > Import your organisation**: download the example
+folder, replace its rows with yours, choose the folder, **Check**, then **Replace and import**. This deletes the current
+organisation (your own account stays). Format: `data/README_IMPORT.md`. You can also rename everything under *Names and
+titles*, or remove the sample documents with *Empty the data*.
+
+**NIART** (`data/niart/`): a hypothetical institute with 7 research clusters, 28 laboratories, 115 departments, 587
+accounts, and 18 projects with 44 documents in three laboratories. Every person is invented.
+
+```powershell
+cd backend; ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\niart --replace
+```
+
+It asks you to type `REPLACE` and choose the password for the new accounts; Ollama must be running (about 1.5 minutes).
+Sign-in names: `docs/NIART_LOGINS.md`. Questions with expected results: `docs/NIART_TESTS.md`.
+
+| Sign in as | Role |
+|---|---|
+| `dg.niart` | Headquarters |
+| `dg.computing` | Cluster director general |
+| `dir.cai` | Laboratory director |
+| `head.cai.ml`, `head.cai.dl` | Department heads |
+| `pi.cai.vision` | Principal Investigator |
+| `sci.cai.ml`, `sci.esrl.battery` | Scientists |
+| `head.hr` | Headquarters division head |
+
+**Meridian Institute** (`data/demo_org/`): a smaller sample with 3 laboratories, 9 departments and the same kind of
+documents: from `backend\`, `..\.venv\Scripts\python.exe ..\data\demo_org\seed_demo.py --password "<choose one>"`.
+Logins and a demo script: `docs/DEMO.md`.
+
+## 14. Configuration
+
+Settings are lines in `.env` on the server; restart the backend after changing them.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HRAG_DATABASE_URL` | local `hrag` database | PostgreSQL connection string |
-| `HRAG_JWT_SECRET` | (set it) | Secret that signs login tokens |
-| `HRAG_CHAT_MODEL` | `llama3.1:8b` | Answering model; use `llama3.2` on CPU-only machines |
-| `HRAG_TOP_K` | 4 | Sources given to the model (fewer is faster) |
-| `HRAG_MAX_TOKENS` | 250 | Maximum answer length |
-| `HRAG_KEEP_ALIVE` | 60m | How long the models stay loaded |
-| `HRAG_PUBLIC_ORG_WIDE` | true | Whether public content is visible across the whole organisation |
+| `HRAG_DATABASE_URL` | local `hrag` database | PostgreSQL connection |
+| `HRAG_JWT_SECRET` | (set it) | Signs sign-ins; long and random |
+| `HRAG_JWT_TTL_MINUTES` | 480 | How long a sign-in lasts |
+| `HRAG_CHAT_MODEL` | `llama3.1:8b` | Answering model; `llama3.2` without a graphics card |
+| `HRAG_EMBED_MODEL` | `nomic-embed-text` | Search model; after changing it run `reindex` |
+| `HRAG_OLLAMA_URL` | `http://localhost:11434` | Where Ollama runs |
+| `HRAG_TOP_K` | 4 | Passages given to the model; fewer is faster |
+| `HRAG_MIN_SIMILARITY` | 0.55 | How close a passage must be to count |
+| `HRAG_MAX_TOKENS` / `HRAG_DETAIL_TOKENS` | 300 / 700 | Longest answer / detailed answer |
+| `HRAG_GENERAL_KNOWLEDGE` | false | Allow clearly marked answers without documents |
+| `HRAG_KEEP_ALIVE` / `HRAG_WARMUP` | 60m / true | Keep the models loaded; load them at start |
+| `HRAG_NUM_CTX` / `HRAG_LLM_TIMEOUT` | 4096 / 300 | Model context size / longest wait in seconds |
+| `HRAG_HISTORY_TURNS` | 3 | Earlier questions of a conversation taken into account |
+| `HRAG_PUBLIC_ORG_WIDE` | true | Institute-wide content visible to the whole organisation |
+| `HRAG_MAX_UPLOAD_MB` / `HRAG_CHUNK_CHARS` | 25 / 900 | Largest upload / passage size |
+| `HRAG_CORS_ORIGINS` | `*` | Allowed browser origins |
+| `HRAG_PORT`, `HRAG_SSL_KEY`, `HRAG_SSL_CERT` | 8000, none | Environment variables read by `start_backend.bat` |
 
-The complete list is in `docs/ARCHITECTURE.md` (section 12) and `.env.example`.
+## 15. Security
 
-## Tests
+1. Access is enforced **before** the language model sees anything; the model is never asked to keep a secret.
+2. A passage never mixes labels.
+3. Two independent checks: a database filter built from the person's permissions, then `policy.decide()` on every passage.
+4. The check for hidden matches reveals only yes or no and a department name.
+5. Passwords are stored as argon2 hashes; the sign-in token stays in the app's memory; `.env` stays on the server.
+6. Every department's passages are in a separate database schema.
+7. Documents are treated as untrusted data (they cannot give the model instructions), and answers are checked against them.
+8. Sign-ins, questions, views, downloads, changes and refusals are logged, without document or question text.
 
-221 automated tests. The API tests need a **scratch** database whose name ends in `_test`; it is wiped on every run and
-the tests refuse any other name. **Never point them at the real `hrag` database.**
+Before real use: choose strong passwords, require them to be changed at first sign-in, use HTTPS, restrict who can reach
+the server PC, and back up the database regularly.
+
+## 16. Testing
+
+| What | Where |
+|---|---|
+| **333 automated tests** (permissions, labels, documents, chat, grants, requests, co-working, audit, import, leak matrix) | `backend/tests/` |
+| **End-to-end test matrix** with results, run against a copy of the real data with the real AI models | `docs/HRAG_Test_Matrix.xlsx` |
+| **Manual checklist** (about 40 minutes by hand) | `docs/MANUAL_TEST.md` |
+| Sample questions with expected results | `docs/NIART_TESTS.md`, `docs/DEMO_TESTS.md` |
+
+Running the automated tests needs a **scratch** database whose name ends in `_test`; it is wiped on every run and any
+other name is refused. **Never point the tests at the real `hrag` database.**
 
 ```powershell
-pip install -r backend\requirements-dev.txt
+.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 ```
 
 ```powershell
@@ -238,35 +425,72 @@ $env:HRAG_TEST_DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:543
 ```
 
 ```powershell
-cd backend
+cd backend; ..\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
-```powershell
-python -m unittest discover -s tests
-```
+They use a stand-in embedder and AI model, so Ollama is not needed.
 
-The tests use a fake embedder and fake AI model, so Ollama is not needed.
+## 17. For developers
 
-## Troubleshooting
+| Path | Contents |
+|---|---|
+| `backend/app/policy.py` | The permission engine, single source of truth |
+| `backend/app/access.py` | Loads the tree, grants, projects and memberships for it |
+| `backend/app/ingest.py`, `parsing.py`, `chunking.py` | The one ingestion path |
+| `backend/app/retrieval.py` | Scoped search (database filter, vectors, keywords) |
+| `backend/app/chat_service.py`, `answering.py`, `guard.py` | Question to checked answer |
+| `backend/app/listing.py`, `smalltalk.py`, `suggest.py`, `viewer.py` | Shared-file lists, greetings, suggestions, source viewer |
+| `backend/app/routers/` | The web interface (interactive list at `http://<server>:8000/docs`) |
+| `db/001...013_*.sql` | Schema and migrations, applied in order; never edit an applied one |
+| `frontend/src`, `frontend/electron` | React screens and the desktop shell |
+| `data/` | Sample organisations, importer format, optional large test corpus |
+| `scripts/` | Build, update, backup, network and offline scripts |
+
+Technology: Python 3.12, FastAPI, psycopg 3, numpy, PostgreSQL 16 without extensions, Ollama, React, Vite, Tailwind,
+Electron 31. Because updates reach the offline PC as code only, **do not add new Python or npm packages** without planning
+how to carry them there. `CLAUDE.md` records the project's decisions and history.
+
+## 18. All documents in this project
+
+| File | What it is |
+|---|---|
+| `README.md` (and `docs/HRAG_README.docx`) | This guide |
+| `UPDATE_GUIDE.txt` | Taking new code to the office and running it |
+| `SETUP_GUIDE.txt` | First installation with an internet PC and an offline PC |
+| `docs/ARCHITECTURE.md` (and Word copy) | How everything works, in detail |
+| `docs/HRAG_Overview.pdf` | Two-page summary with a picture |
+| `docs/HRAG_Test_Matrix.xlsx` | Test cases and results |
+| `docs/MANUAL_TEST.md` | Checks to do by hand |
+| `docs/NIART_LOGINS.md`, `docs/NIART_TESTS.md` | NIART sign-ins and questions |
+| `docs/DEMO.md`, `docs/DEMO_TESTS.md` | Meridian demo |
+| `data/README_IMPORT.md`, `data/README.md` | Import format; large dataset pipeline |
+| `frontend/README.md` | The desktop app, HTTPS and certificate pinning |
+
+## 19. Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| App says it cannot reach the server | Check `start_backend.bat` is running and `http://localhost:8000/health` opens; for other PCs use the server's IP and allow port 8000 in Windows Firewall |
-| Login says wrong password | Use the password you passed to `seed_demo.py`; re-running the seeder resets the demo users' password |
-| "Embedding service failed" / 502 | Ollama is not running, or the model is missing: `ollama list` must show `nomic-embed-text` |
-| Answers are very slow | Use `HRAG_CHAT_MODEL=llama3.2`, keep `HRAG_TOP_K` at 3 or 4; the first question after a long idle also loads the model |
-| Everything says RESTRICTED or no match | The documents were embedded with a different model; reseed with `--reset`, or check `HRAG_EMBED_MODEL` |
-| PowerShell blocks `.ps1` scripts | Run them with `powershell -ExecutionPolicy Bypass -File <script>` |
-| `pip` cannot find packages offline | The office PC's Python must be 64-bit **3.12**, the same as the PC that built the bundle |
+| App cannot reach the server | Is the `start_backend.bat` window open, and does `/health` answer? From another PC run `allow_lan.ps1` on the server and check both PCs are on the same network |
+| Wrong password | Headquarters can reset it, or `reset-password` on the server |
+| *Embedding service failed* | Start Ollama; `ollama list` must show `nomic-embed-text` and your chat model |
+| Answers very slow | Use `llama3.2`, keep `HRAG_TOP_K` at 3 or 4; the first question after a long pause also loads the model |
+| Everything is restricted or not found | Documents were stored with another search model: run `reindex` |
+| A file I should see is missing | Check its level and project in Documents; a *Department restricted* file never leaves its department |
+| PowerShell refuses to run a script | `powershell -ExecutionPolicy Bypass -File <script>` |
+| `.exe` build mentions *symbolic link* | Run PowerShell as administrator and repeat |
+| `.exe` build tries to download without internet | Use the build kit ([section 10](#10-building-the-desktop-exe)) |
+| `pip` finds no packages offline | The offline PC needs 64-bit Python **3.12** |
 
-## Security notes
+## 20. Known limits
 
-- The desktop app stores no data and no secrets; the login token is in memory only.
-- Passwords are hashed with argon2; `.env` is never committed. Do not use the demo password anywhere real.
-- For use beyond a trusted network, serve the backend over HTTPS (see `frontend/README.md` for certificate pinning).
-
-## Status
-
-Backend, desktop app, source viewer, streaming answers, grants and access requests, audit log, and the demo
-organisation are complete and tested. Still to do: a formal adversarial leakage-evaluation suite, automated UI tests,
-running the server as a Windows service, and a fully automated offline installer.
+- The answer check catches patterns (figures, identifiers, names, unsupported claims), not meaning. A small model can still
+  attach a true figure to the wrong thing. A larger model on a graphics card does better.
+- Questions that ask the model to compare or calculate figures are the weakest. Questions about *risks* are weak too:
+  the small model can list the problem a project sets out to solve as one of its risks.
+- A script that asks the server to close the connection after each request (`Connection: close`) can lose the end of a
+  very large reply on Windows. The desktop app and browsers keep the connection open and are not affected.
+- Scanned pages (pictures of text) are not read.
+- Access is only as good as the labels people choose when they upload.
+- A Principal Investigator cannot yet decide access requests; the head and management do.
+- Not yet done: automated tests of the screens, running the server as a Windows service, code signing the `.exe`, and a
+  formal adversarial security review.

@@ -33,24 +33,33 @@ class CurrentUser:
         return Role(self.row["role"])
 
 
-def get_current_user(
+def get_signed_in_user(
     creds: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> CurrentUser:
+    """A valid, active sign-in. Only the "who am I" and "change my password" endpoints stop here."""
     unauthorized = HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or missing token")
     if creds is None:
         raise unauthorized
-    uid = decode_token(creds.credentials)
-    if not uid:
+    claims = decode_token(creds.credentials)
+    if not claims:
         raise unauthorized
+    uid, version = claims
     with db.connection() as conn:
         row = conn.execute(
-            "SELECT id, username, full_name, role, branch_id, dept_id, is_active, clearance "
-            "FROM users WHERE id = %s",
+            "SELECT id, username, full_name, role, branch_id, dept_id, is_active, clearance, "
+            "must_change_password, token_version FROM users WHERE id = %s",
             (uid,),
         ).fetchone()
-    if row is None or not row["is_active"]:
+    if row is None or not row["is_active"] or row["token_version"] != version:
         raise unauthorized
     return CurrentUser(row)
+
+
+def get_current_user(user: CurrentUser = Depends(get_signed_in_user)) -> CurrentUser:
+    """Everything else: a temporary password has to be replaced first."""
+    if user.row["must_change_password"]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Change your temporary password before continuing")
+    return user
 
 
 def require_roles(*roles: Role):

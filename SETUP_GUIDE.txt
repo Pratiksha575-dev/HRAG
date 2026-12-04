@@ -96,7 +96,8 @@ STEP E. Start the server
 STEP F. Start the app (choose one)
    Option 1 (recommended):
        Open C:\HRAG\HRAG_project\frontend\release
-       Double-click "HRAG Client Setup 0.1.0.exe" and install.
+       Double-click "HRAG Client Setup <version>.exe" and install.
+       Folder empty? Build it:  powershell -ExecutionPolicy Bypass -File scripts\build_client_exe.ps1
        If Windows shows "Windows protected your PC": More info > Run anyway.
        Open "HRAG Client".
    Option 2 (needs Node.js installed):

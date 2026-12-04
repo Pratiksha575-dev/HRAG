@@ -236,6 +236,158 @@ level; a grant to the user's own department is ignored; moving a person clears c
 Not built: PI as a decider of access requests (HOD and management decide). Client changes are not in a rebuilt
 installer.
 
+Design (chosen by the user, Dec 2026; their teammate found the earlier look "too AI"): light = institutional (navy
+#14284B, off-white, thin gold rule, Cambria/Georgia headings), dark = console (slate, green, Consolas brand mark). Flat:
+NO gradients, glow, glass/blur, sparkle icons or large rounded corners. All colours/fonts are CSS variables in
+frontend/src/index.css; the light/dark switch (src/theme.ts) is in the sidebar and on the sign-in/setup screens. Logo = initials of the org short name, or an emblem HQ uploads (PUT /org/emblem, PNG/JPEG
+<= 200 KB, scaled in the client; read as a data: URL because the page CSP blocks blob:). Responsive layout for small and
+very large screens, and the organisation explorer, are still to do (design phase). 223 tests.
+Fixed with it: a revoked grant could stay usable for up to ~16 ms (Windows: Python's clock lags the database's), seen as
+flaky revoke tests; any revoked_at now means revoked (policy.Grant.is_active and access.load_grants).
+
+Accounts (decided by the user, Dec 2026): ONLY HQ creates accounts and changes sign-in names/passwords; Directors and
+HODs send account requests (routers/account_requests.py, db/010) that HQ approves/rejects. They keep name edits,
+deactivation and clearance. HQ-set passwords can be temporary (users.must_change_password blocks every endpoint except
+/auth/me and /auth/change-password, enforced in deps.get_current_user). users.token_version ends old sign-ins on change or
+reset. Passwords are never readable; `cli list-users` / `cli reset-password` for recovery on the server. Client:
+PasswordInput (eye), views/Password.tsx, views/Accounts.tsx. 228 tests.
+
+NIART Phase 2: DONE. app/importer.py + `cli import-org <folder> [--check|--replace|--require-change]` (format
+data/README_IMPORT.md; org.json + people.csv + documents.csv; validate everything first; idempotent). data/niart/
+build_niart.py writes data/niart/org.json (36 units, 115 departments, 587 invented people, NO projects/documents yet;
+usernames dg.niart, dg.<cluster>, dir.<lab>, head|pi|sci|ra|tech.<lab>.<dept>; docs/NIART_LOGINS.md). Loading takes ~1
+min. retrieval.py now caches VECTORS ONLY per leaf, keyed by chunk id + xmin; the SQL scope pre-filter still selects rows
+and labels on every query and decide() still runs (this supersedes the old "no cache" note). Measured 113 stores/6,780
+chunks, 768-dim: ~1.0 s -> ~0.3 s per question. The user runs imports on the real DB; the assistant never does.
+233 tests.
+
+NIART Phase 3 (chat): DONE. app/smalltalk.py (instant greetings/help/access; whole-message match only), app/suggest.py
+(starters via GET /chat/suggestions and follow-ups; built ONLY from readable chunks with the scope filter + decide();
+follow-ups never echo the question, which the leak matrix would flag), app/general.py (general knowledge only when no
+readable AND no hidden match and the wording is plainly general; no documents, labelled; HRAG_GENERAL_KNOWLEDGE), new
+statuses smalltalk/general. guard.py: strips citation-only lines, collapses rambling not-found replies (restricted if
+hidden content matched), and now LEAVES OUT sentences with unverified figures (with a note) when more remains than is
+removed; any other violation still blocks. HRAG_MAX_TOKENS default 300. Client: components/Formatted.tsx (safe
+formatting, clickable [n]). Real llama3.2 on the Meridian demo: greetings instant, restricted/not-found good, 5-20 s
+answers; comparison questions still fail sometimes because the 3B model computes differences itself (use llama3.1:8b on
+a GPU). 249 tests.
+
+NIART Phase 4 (layout): DONE. App.tsx: drawer (<768) / icon rail (<1280) / sidebar; tables become cards below 768 via
+data-label (useTableLabels + index.css); 3xl (1800px) screens get a chat sources panel. views/Explorer.tsx +
+views/Home.tsx dashboard (routers/overview.py: GET /org/explore follows /org/tree visibility, document counts only for
+managers; GET /dashboard counts follow audit-log scope, never other people's text), components/Charts.tsx (single hue,
+tooltip, table view), components/Palette.tsx (Ctrl+K, only fetches what the user may already list), nav.ts intents.
+Checked for horizontal overflow at 375/768/1280/1920/2560 with NIART in the scratch DB (index.html now has a viewport
+meta). Installer NOT rebuilt. 253 tests.
+
+NIART Phase 5: DONE (scope changed by the user: reuse the 44 Meridian docs, no new project content, no World Bank
+data; a safety classifier had stopped an earlier attempt to author per-department project facts: do NOT recreate that).
+data/niart/sample.py places them in 3 labs (cai 16, esrl 14, cric 14); build_docs.py (needs fpdf2, dev only) renames and
+re-renders into data/niart/docs + documents.csv + manifest.json; org.json now has 18 projects and 4 grants. Guide:
+docs/NIART_TESTS.md. Also done: originals stored (db/011 document_files), download only if EVERY passage and the
+file's default level are readable, view_only (viewer.download_document); multi-file/folder upload; in-app organisation
+import (routers/admin.py: /admin/import-organisation, /admin/import-templates; importer reads units/departments/people/
+projects/teams/grants/names/documents CSVs; ImportOrg.tsx; unique temporary passwords returned once). Real models on the
+laptop: NIART load 85 s, answers 17-43 s, comparison questions sometimes guard-blocked (3B). 267 tests (~4.5 min; the
+NIART leak matrix is the slow part). Installer not rebuilt; offline update script and Phase 6 evaluation still to do.
+
+Offline delivery (Dec 2026): UPDATE_GUIDE.txt is the current guide (laptop -> internet PC -> offline PC).
+scripts/make_update_zip.ps1 (zips git-known + new files, never .env, ~3 MB; works without committing),
+build_client_exe.ps1 (installer + portable exe, build tools cached under offline_files/electron_cache, -Zip makes
+HRAG_for_offline.zip ~150 MB), apply_update.ps1 -Target <existing install> (backs up DB + code, copies, keeps .env/.venv/
+offline_files/node_modules, runs init-db), backup_database.ps1, allow_lan.ps1 (admin; LocalSubnet firewall rule). Use
+%SystemRoot%\System32\tar.exe in scripts (Git's tar breaks on C: paths). Client version 0.2.0; app name HRAG stays visible
+(profile.tsx APP_NAME). Update rehearsed from commit baef578 on the scratch DB; exe built and opened on the laptop;
+allow_lan not run; nothing tried on the real office PCs.
+
+Interface round (user's list, 2026-12-03): the application is HRAG and its assistant is VYOMA (user's choice; product
+constants in components/Brand.tsx and smalltalk.BOT_NAME; highlight VYOMA in chat only, no long tagline; sign-in and menu
+lead with HRAG, the organisation only quietly). app/answering.py: answers open with a sentence naming the subject,
+"explain in detail" (HRAG_DETAIL_TOKENS 700, two more sources; a bare request is about the previous question and is put
+to the model as "<that question> Explain in detail.": sent as written after it, llama3.2 answered with LESS than before;
+"what is <project/file name>" leads with that paper's summary/introduction from a pool of 40; user report on their own
+CDTRS_Report.docx: 62 -> ~190 words, brief 88. Tried at the user's suggestion and rejected with llama3.2: a "go through
+every source" instruction made it invent ("no farmers have bought it", a swapped risk, "cost is above"); 8-10 sources gave
+no longer answers (10 gave 62 words) and a slower first word. Detail for risk questions uses the brief wording without its
+limits; detail after a not-found/restricted/withheld reply asks the same question again without pressing. Guard also
+drops unstated "is above/below" and "no X has ..." claims and invented CamelCase names ("PyTorch" had slipped through).
+Still open with llama3.2: a question typed together with "explain in detail" can be answered wrongly where the plain
+question is refused (it read "data beyond 4,000 cycles is needed to support a 10-year warranty" as a warranty)), a project
+named in the question keeps the sources on that project. Zoom handled in electron/main.cjs (+ ZoomControl). Dashboard
+fills a laptop screen (tailwind "fit"/"tall" screens). Chat has no sources side panel. Explorer = layout A (user's
+choice, 2026-12-04, replacing the uneven card map): one-row carousel of top branches (components/BranchStrip.tsx; arrows
+and an "All (n)" searchable list only when they do not fit), units as equal rows, the chosen unit's departments as equal
+tiles with find + sort. Never hardcode unit-kind words. Administration = tabs (user's choice): views/admin/{Structure,People,Projects,Settings}.tsx, editable coloured
+tree. components/Pickers.tsx (searchable unit-then-department window; never wrap it in a <label>), orgshape.ts (branch
+colours). GET /org/directory (managers; unit and department names only) so heads can share with / add other departments.
+Audit: app/audit_text.py gives sentences; file names looked up only for the reader's managed departments.
+Answer opening (user follow-up the same day: an answer must read as the reply to the question, not background):
+answering.py recognises results/risks/money/about questions (instruction, passage order, fixed opening words when one
+project is meant), spells out table rows with column names, drops other projects' passages when one is named; guard
+splits run-on "- " points and removes repeated lines. Verified with llama3.2: openings good; later lines still pad or
+over-infer sometimes (3B). llama3.1:8b not tried on these questions.
+Strict answering (user: "model shouldn't give wrong info ... stick to provided documents, and if no info say no"):
+system prompt rewritten, temperature 0, no length target for detail, HRAG_GENERAL_KNOWLEDGE now defaults to FALSE,
+replies without an answer are polite full sentences (user: never a bare "No"; chat_service NO_MATCH/NOT_ABOUT/
+_restricted_text/GUARD_PREFIX), guard drops invented names, unstated cause/effect and verdicts, and treats a reply with two
+"not mentioned" lines as a no. Before these, llama3.2 invented answers ("written in Python", "comes with a 10-year warranty"). With
+answering.CHECK_FIRST (the last words of the user message) it said no to all 4 unanswerable questions and still answered
+the 5 real ones; one risks answer swapped "bollworm" for "water stress". llama3.1:8b did WORSE at saying no (kept the
+warranty claim) and is 2-3x slower on this CPU, so llama3.2 stays. Checks catch patterns, not meaning.
+The refusal the MODEL is told to write ("No, I could not find that ...", chat_service rule 3 and CHECK_FIRST) is only a
+signal replaced by the server's polite text; wording it politely made llama3.2 open answers worse and garble a target,
+so re-test with the real model before touching it. Same day: guard drops "exceeds/met/missed the target" claims no
+source sentence states (llama3.2 invented one), and chunking keeps a heading with the list/table under it (a "Targets"
+heading was cut off). Documents loaded earlier keep their old chunks until re-uploaded or re-imported.
+Document reading and cutting (user asked for no half or broken information; audit of all 44 NIART PDFs): chunks end at
+paragraph/sentence/item/row ends, headings and table column names repeat into continuation chunks (headings never into a
+more open label), parsing joins page breaks, repairs wrapped/fused cells, unfolds two columns, keeps Word tables in place
+(they used to be appended at the end, OUTSIDE surrounding [[CONFIDENTIAL]] markers), reads CSV as a table; vectors are
+made from "project - file name" + chunk (right passage ranked first 16/40 vs 7/40 on project-named questions, real
+nomic); app/reindex.py + `cli reindex` re-cuts stored originals (the user runs it on the real DB).
+Checked: 302 tests (a test that uploads an Institute-wide document must remove it, or later modules can read it); screens
+at 375/1280x680/1536x826, light and dark; zoom keys through the desktop shell's own input path (DevTools-protocol key
+presses do not reach before-input-event; use webContents.sendInputEvent). Client NOT rebuilt as an installer.
+
+Co-working and "Requests & grants" (design approved by the user, 2026-12-03): a department joins a project only when
+both sides agree (routers/cowork.py: owner INVITES, or another head ASKS to join a project the owner marked "open to
+co-working", off by default, showing only name, owning department and the owner's summary); someone managing both sides
+adds directly. projects_service.create_project is unchanged (seeders/importer still add partners directly). The owner may
+offer the project's other documents up to a level (a project-limited grant, made on acceptance). Ending co-working
+revokes every grant on that project to/from the leaving department and closes open project requests. Joint-project
+access requests: POST /access-requests/project (routers/coprojects.py), never wider than the project. Bell:
+GET /notifications (counts only; db/012, db/013 access_seen). 313 tests. Client: one menu item "Requests & grants" (views/Access.tsx,
+CoWorking.tsx) replacing My requests / Requests inbox / Sharing; the "Explain in more detail" button was removed at the
+user's request (typing "explain in detail" still works). Client NOT rebuilt as an installer.
+
+Documents screen (user report the same day: a file shared by a partner department could be read but was listed nowhere,
+and one flat list would grow endless): views/Library.tsx folds files under their project ("Not part of a project" last),
+with search and 50 per page; GET /documents/shared (viewer.shared_documents: scope filter + decide(); grant, partner or
+own-project files of other departments; nothing for HQ, who lists any department).
+
+Shared files in the chat (user request, 2026-12-04): app/listing.py answers "list the documents shared with me / by X /
+for project Y" without search or model, only from viewer.shared_documents (new status "listing"; a named sharer with
+nothing shared is never answered with others' files). Questions about a project add the best passage of up to two other
+departments that hold relevant readable passages of it but missed the top-k (chat_service._other_departments,
+OTHER_DEPTS). Real llama3.2: answers combined own and partner facts. It once added a repeated line and "no information
+on the battery life" after a correct answer: guard now drops short repeated points and denial lines whose every named
+thing an earlier sentence of the reply states (guard._contradicts; re-checked with the real model). Sign-in screen wording chosen by the user:
+"Shared knowledge, protected boundaries." with four points (AuthShell.tsx); do not add a description paragraph.
+328 tests. Client NOT rebuilt as an installer.
+
+Release round (user's request, 2026-12-04): manual checklist docs/MANUAL_TEST.md (M01-M31); end-to-end scenario run
+with the real models on a COPY of the real database (database hrag_uat_test; the real one is only read by pg_dump);
+test matrix docs/HRAG_Test_Matrix.xlsx; README.md rewritten as the one complete guide (Word copy: scripts/md_to_docx.py
+README.md docs/HRAG_README.docx); UPDATE_GUIDE.txt; client version 0.3.0. The user wants the office to BUILD the .exe
+with a script, not receive one: scripts/make_build_kit.ps1 (laptop) packs Node and the packaging tools,
+scripts/build_client_exe.ps1 [-Kit zip] [-CheckOnly] builds offline. Found by the run and fixed: guard's "two lines say
+the sources are silent" rule threw away a correct answer (lines denying a figure just given, or only saying nothing
+further, no longer count); a bare follow-up ("What risks are noted?") stays on the project just discussed
+(answering.leans_on_previous / about_project); no fixed opening words for "what is X about" asked in detail (llama3.2
+stopped after one sentence); GET /audit no longer sends scope / chunk_ids (1.4 MB for HQ). Known: on Windows, uvicorn
+can cut off large replies to clients that send Connection: close (scripts only; use keep-alive). Still weak with
+llama3.2: risk questions list the problem a project addresses as a risk. 333 tests (about 11 min).
+
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role
 escalation, prompt injection, multi-turn scope widening); leak rate must be 0. Utility checks for authorized

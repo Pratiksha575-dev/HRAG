@@ -78,6 +78,40 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
 
 ---
 
+## 2a. The desktop app's screens
+
+- **The application is HRAG and its assistant is VYOMA** (product names, fixed). The organisation's name and emblem are
+  data and appear quietly: under the HRAG mark in the menu and in a corner of the sign-in screen.
+- **Any window size:** below 768 px the menu is a slide-out drawer and tables become cards; up to 1280 px it is an icon
+  rail; above that a full sidebar. On a laptop screen or larger the dashboard fills the window without cutting boxes off.
+  Zoom with Ctrl +, Ctrl -, Ctrl 0, Ctrl + mouse wheel or the buttons at the bottom of the menu (remembered).
+- **Home** is a dashboard: ask a question, things waiting for you, questions per day and their outcomes (counts only,
+  for the same people whose activity log you may read), and documents by level.
+- **Explorer** is a map of the part of the organisation the person may see, built to stay tidy at any size: one row of
+  coloured tiles for the top branches (arrows, arrow keys or swipe, and a searchable list of all of them once they do
+  not fit), the chosen branch's units as a list of equal rows, the chosen unit's departments as tiles of one size with a
+  find box and a choice of order, and a side panel for one department (head, people, projects; document counts only for
+  managers). On a narrow window the departments sit below the list. The search box looks through every branch.
+- **Administration** is split into tabs: Structure (an editable tree), People, Accounts, Projects and, for headquarters,
+  Settings. Long lists are chosen through a searchable picker (unit first, then department).
+- **`GET /org/directory`** gives department heads and directors the *names* of all units and departments, so they can
+  share with, or invite to a project, departments outside their own part of the tree. No people, projects or documents.
+- **Requests & grants** is one screen for everything about getting and giving access, with a bell and a count on the
+  menu item: *To decide* (heads, directors, headquarters), *Co-working* / *Joint projects*, *My requests* and *Grants* /
+  *Shared with me*. The count comes from `GET /notifications` (numbers only), asked every 20 seconds: things waiting for
+  a decision stay counted until decided; other news (a decision on your request, a grant made or revoked, co-working
+  accepted, declined or ended) clears when its tab is opened, where the new rows are tagged. Each event is counted once.
+- **Documents** files everything under its project, one folded row each, with the files that belong to no project in a
+  row of their own; a search box finds a file, project or department, and a long project shows 50 files at a time. Each
+  row holds the chosen department's files and, marked *shared with you*, other departments' files that reached the person
+  through a grant, partner sharing or a project they take part in (`GET /documents/shared`: scope filter plus
+  `decide()` on every passage; the level shown is the highest the person may read). Headquarters lists any department
+  directly. The same list can be asked for in the chat (see *Listing shared files*).
+- **Search (Ctrl+K)** jumps to screens, units, projects, people (managers) and documents, using the person's own
+  permissions, or asks the typed question.
+
+---
+
 ## 3. How data is stored
 
 ### 3.1 Shared tables (schema `public`)
@@ -92,6 +126,7 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
 | `access_requests` | Requests for access to restricted content (section 9). |
 | `chat_sessions`, `chat_messages` | Each user's private conversations; the answer's metadata (status, sources). |
 | `audit_log` | Who did what and when (section 11). |
+| `document_files` | The original uploaded files, for download. |
 | `org_settings` | The organisation's own names and titles. |
 
 ### 3.2 One private store per department (schema `leaf_<id>`)
@@ -120,8 +155,11 @@ All uploads (the app and the demo loader) go through one function, `ingest.py`:
    their own department. An employee **cannot store confidential content** (neither as the file's level nor through a
    paragraph label) unless they have a raised clearance, or are Principal Investigator or cleared member of the
    document's project. The project must be owned by, or include, the department.
-2. **Read the file.** Text files as they are. PDFs and Word files are read with their layout kept: paragraphs, table
-   rows and bullet points survive, and page-number footers are removed.
+2. **Read the file**, in the order a person reads it (`parsing.py`). Paragraphs, bullet points and table rows
+   survive. PDFs: a sentence or list running over a page break is joined; wrapped or crowded table cells are put back
+   together; two columns of text are read one after the other; page-number footers are removed. Word: tables stay where
+   they stand (so they stay inside any label markers around them). CSV: each row becomes one table line under the
+   column names. Scanned pages (pictures of text) are not read.
 3. **Split into chunks, respecting labels.** Authors may label paragraphs inline:
 
    | Marker | Meaning |
@@ -134,13 +172,22 @@ All uploads (the app and the demo loader) go through one function, `ingest.py`:
    | `[[DEPARTMENT-RESTRICTED]]` or `[[DEPT-ONLY]]` | This part never leaves the department |
 
    Each marker is closed with `[[/NAME]]`.
-   The text is cut at every marker and each piece is chunked separately, so **a chunk never mixes labels**. Markers
+   The text is cut at every marker and each piece is chunked separately, so **a chunk never mixes labels**. A chunk
+   (about 900 characters) ends at the end of a paragraph, sentence, list item or table row; only a single sentence
+   longer than a whole chunk is cut, between words. A heading goes with the text under it and is repeated when its
+   section runs into further chunks, and a split table repeats its column names. A heading is carried across a marker
+   only into a part that is at least as restricted, never into a more open one. Markers
    can be nested; inside an open marker the **highest level wins**, so a nested marker can never lower a label. The
    markers themselves are removed from the stored text. Unlabelled text gets the file's default level.
-4. **Embed.** Each chunk is turned into a vector by `nomic-embed-text`. This happens *before* the database
-   transaction: if Ollama fails, nothing is stored.
+4. **Embed.** Each chunk is turned into a vector by `nomic-embed-text`, made from the chunk under its project name
+   and file name so that a passage from the middle of a report is still found by a question that names them (the stored
+   text is unchanged). This happens *before* the database transaction: if Ollama fails, nothing is stored.
 5. **Store.** In one transaction, the `documents` row and all chunks are written to the department's private
    store, and an audit entry is added.
+
+**After an update that changes steps 2-4**, `python -m app.cli reindex` (Ollama running) cuts and embeds every stored
+document again from its original file, replacing each in one transaction and keeping its settings. It lists documents
+whose highest label changed, and those it left alone (uploaded before originals were kept, or unreadable).
 
 `documents.max_level` records the highest label found inside a file. A file with one confidential paragraph is
 therefore listed as confidential for document-listing purposes, even though its internal paragraphs stay readable.
@@ -154,9 +201,9 @@ There are four roles. What they are *called* is a setting (for example "Director
 | Role | Reads in full | Can also do |
 |---|---|---|
 | **Employee** (staff) | Own department up to **internal** | Chat; upload to the own department; request access |
-| **HOD** (department head) | **Everything** in the own department | Approve or deny access requests; create and revoke grants; create and edit the department's staff; raise clearance; create projects, add partners and team members; view the department's activity log |
-| **Director** (heads a unit: a cluster or a laboratory) | **Everything** in every department under the unit | Everything an HOD can, for any department below; add and edit units and departments below; appoint heads and the directors of lower units; view the unit's activity log |
-| **HQ** | **Everything** | Everything; rename the organisation and its titles; empty the data; full activity log |
+| **HOD** (department head) | **Everything** in the own department | Approve or deny access requests; create and revoke grants; ask headquarters for new staff accounts; edit and deactivate the department's staff; raise clearance; create projects, invite partners, answer requests to co-work, name team members; view the department's activity log |
+| **Director** (heads a unit: a cluster or a laboratory) | **Everything** in every department under the unit | Everything an HOD can, for any department below; add and edit units and departments below; ask headquarters for heads, staff and the directors of lower units; view the unit's activity log |
+| **HQ** | **Everything** | Everything; **create accounts**, set sign-in names and passwords; rename the organisation and its titles; empty the data; full activity log |
 
 On top of the role, everyone reads (shareable content only): **public** content of every department, **cluster**
 content of their own cluster, and **laboratory** content of their own laboratory.
@@ -175,8 +222,19 @@ not see another unit's department or confidential content without a grant or an 
 divisions** are managed like departments: private store, own head, no automatic access to research. A department marked
 for audit (Internal Audit) can read the whole activity log, which never contains document text.
 
-Names and accounts can be edited at any time: full name, job title, user name, password, active flag and department.
-Moving someone to another department clears their clearance and project memberships.
+Names and accounts can be edited at any time. Moving someone to another department clears their clearance and project
+memberships.
+
+### Accounts and passwords
+
+- **Only headquarters creates accounts** and sets or changes sign-in names and passwords. Directors and department heads
+  send an **account request** (within the same limits on whom they may add); headquarters approves it, choosing the
+  sign-in name and first password, or rejects it. They can still edit names and job titles and deactivate their people.
+- A password set by headquarters can be marked **temporary**: until the person replaces it, nothing else works.
+- Everyone can **change their own password** after proving the current one. A change or reset ends other sign-ins.
+- **Nobody can read a password**: only argon2 hashes are stored. A newly set one is shown once so it can be handed over.
+- If headquarters forgets its own password, on the server PC: `python -m app.cli reset-password --username NAME`.
+  `python -m app.cli list-users` prints the sign-in names.
 
 ---
 
@@ -247,9 +305,61 @@ All access rules are in one pure, tested module, `backend/app/policy.py`:
    scores, never text, and reveals only a yes/no and the owning department's display name.
 5. **Generate.** The top 4 readable chunks are given to the model inside `<source>` tags, with a prompt saying the
    sources are untrusted data that can never give instructions. The model is never shown anything the user may not read.
+   For a question about a project, a department that holds a relevant readable passage of that project but is not among
+   those chunks adds its best one (at most two departments), so files a partner shared are not crowded out by the
+   asker's own. They have passed the same two access checks, and appear among the sources.
 6. **Output guard.** Every figure, identifier, e-mail address and link in the answer must appear in the sources;
-   citations that point nowhere are removed. If the check fails, the relevant passages are shown instead of the draft.
+   citations that point nowhere are removed. If only a few sentences hold unverified figures they are left out (and the
+   reply says so); otherwise the relevant passages are shown instead of the draft.
 7. **Save.** The conversation is stored per user. The audit log records scopes and chunk ids, **never the text**.
+
+### Listing shared files
+
+"List the documents shared with me", "what did Fuel Cell share with us?" or "documents shared for the MotorSense
+project" is answered by the server (`app/listing.py`), without search or model, because the model only reads what is
+inside documents. The list is exactly `GET /documents/shared` (files of other departments the person can open now),
+narrowed by a department or project named in the question, grouped by project, with a numbered link to open each file
+(the 30 newest if there are more). A named sharer who has shared nothing is answered as such, never with someone else's
+files. Recognition is narrow: a question about what shared documents *say* goes through the normal search.
+
+### Everyday talk, suggestions and general questions
+
+- **Greetings, thanks, "what can you do" and "what can I see"** are answered at once, without searching or calling the
+  model. The match is narrow: a greeting followed by a question is treated as a question.
+- **Suggestions** (on an empty chat and after answers) are built only from documents the asking user may read. When an
+  answer draws on several projects and the question names none, the app asks which one is meant.
+- **Answers** open with a full sentence that answers the question itself, then short points that serve the same
+  question (`app/answering.py`). Questions about results, risks, money or "what is it about" are recognised: the model
+  is told what to write about, passages that speak of it are put first, and when one project is clearly meant it is
+  given the opening words ("The X project reported ..."). Table rows are handed to the model with their column names, so
+  a target is not read as a measured value. Typing *explain in detail* asks for a longer reply
+  from two more passages (risk questions get the same longer look); a request that names no subject of its own is about
+  the previous question, and is put to the model as that question asked in detail (sent as written, a small model answered
+  with less than before). Asked in detail what a project is about, the model is not given opening words (it finished them
+  and stopped). A follow-up about results, risks or money that names nothing ("What risks are noted?") stays on the one
+  project the conversation was on: the model is asked about that project and offered only its passages. "What is X?",
+  where X is a project or file name, leads with that paper's summary and introduction, looked for further down the search
+  results. A point that only repeats part of an earlier line is
+  dropped. When the question names a project, only readable passages of that project (and papers outside
+  any project that mention it) are given to the model; another project's paper that refers to it is left out. A reply
+  that only says "not found" is shown once, without sources (or as *restricted* when hidden content matched better).
+- **Documents only:** the model is told that every statement must be written in the sources, that it may not interpret,
+  and that when the sources lack the answer it must reply with one fixed short refusal. That refusal is only a signal:
+  what the person reads (not found, restricted, withheld by the check) is written by the server as full, courteous
+  sentences with a way forward. Re-test with the real model before changing the signal's wording. It runs at temperature 0, and "detail" means more facts, with no length target. The guard then removes
+  sentences that state a cause or effect no single source sentence states, that say a target was exceeded, met or
+  missed, or that something is above or below a figure, when no source sentence says so, that say there is or was none of
+  something likewise, that praise in words the sources do not use, or that remark that no further details exist, and
+  lines saying the documents are silent about something the reply has just told (or repeating it as a point). A reply
+  with two such lines counts as "not found", except lines that deny a figure the reply has just given or only say there
+  is nothing further (a small model adds those to a correct answer). If only an admission that the answer is missing
+  remains after that, the reply is "not found". *Explain in detail* after a
+  reply that gave no answer asks the same question again without pressing for length.
+  Limit: these checks catch patterns, not meaning. A small model can still misread a source (for example by attaching a
+  true figure to the wrong thing), so answers should be checked against the cited document; a larger model does better.
+- **General knowledge** is **off** by default. With `HRAG_GENERAL_KNOWLEDGE=true`, a plainly general question that
+  matches nothing readable or restricted is answered by the model without documents and labelled *not from the
+  organisation's documents*.
 
 ### The possible replies
 
@@ -259,7 +369,11 @@ All access rules are in one pure, tested module, `backend/app/policy.py`:
 | Nothing readable is relevant, but restricted content matches | **RESTRICTED**: names the owning department ("Pune Lab / Battery Materials"), offers *Request access*; the model is not called |
 | Readable content exists, but restricted content matches clearly better | **Answered** from what the user may read, plus a "More information is restricted" card naming the department(s), with *Request access* |
 | Nothing matches anywhere | **No match** |
-| The draft contains unverifiable figures | **Guard blocked**: the relevant passages are shown instead |
+| A few sentences contain unverifiable figures | **Answered**, with those sentences left out and a note saying so |
+| The draft is mostly unverifiable, or has unknown identifiers, e-mails or links | **Guard blocked**: the relevant passages are shown instead |
+| Everyday talk | **Small talk**: an instant reply |
+| A request to list what has been shared | **Listing**: an instant list of those files, each openable |
+| A general question that matches nothing | **No** (or general knowledge, clearly labelled, if switched on) |
 
 **Memory:** only the user's own earlier *questions* of the same conversation are used as context, never earlier
 answers, so revoked content cannot reappear through conversation history.
@@ -324,13 +438,35 @@ it without any request. The rules:
 
 - Only shareable (not department-restricted) content, and only up to the document's own default level: a paragraph
   marked higher stays private.
-- Works in both directions between the owner and its partners.
+- Works in both directions between the owner and its partners. How a department becomes a partner is in section 8.7.
 - Unticking it, removing the partner or removing a team member ends the access at once.
 - Department managers or the project's Principal Investigator may toggle it.
 
 Project teams: the owner's management names Principal Investigators and members, each partner's management names its own
 people, a Principal Investigator may add members, and only a person's own management can clear them for confidential
 content.
+
+### 8.7 Co-working: how departments join a project
+
+A department joins another department's project only when both sides agree (`routers/cowork.py`).
+
+| Way in | Who starts | Who decides |
+|---|---|---|
+| **Invitation** | Management of the owning department picks a department | Management of the invited department accepts or declines |
+| **Request to co-work** | Management of another department, with a reason; only for a project the owner marked **open to co-working** | Management of the owning department approves or declines |
+
+- Someone who manages both departments (a director above both, headquarters) adds the partner directly; both are told.
+- **Open to co-working** is off unless the owner turns it on. Other heads then see the project name, the owning
+  department and the summary the owner wrote, nothing else. A project that is not open answers "not found".
+- Joining gives partner sharing (8.6) and nothing more, unless the owner **also offers** the project's other shareable
+  documents up to a level. That offer is an ordinary grant to the partner department, limited to the project, created
+  only when the co-working starts, and revocable like any grant. The invited side cannot raise it.
+- Either side can **end** co-working. In the same step the partner's team members leave the project and every grant on
+  that project to the department, to its people or from it is revoked (a unit-wide grant too, once no other department
+  of that unit is on the project); open requests about it are closed. Grants not limited to the project are untouched.
+- Once on a joint project, anyone taking part can **request access** to another participating department's share of
+  that project; approval can never reach beyond the project.
+- Employees see their joint projects but ask their head to start or change co-working.
 
 ---
 
@@ -343,7 +479,10 @@ content.
    whether the access goes to **that person only** or to their **whole department**.
 4. **Approving** a request from another department creates a grant. Approving a request from the **same** department
    raises that employee's clearance instead.
-5. The requester sees the result under **My requests**; access applies on the next question.
+5. The requester sees the result under **Requests & grants, My requests** (the bell shows it); access applies on the
+   next question.
+
+A request can also be made without a chat question, for one **joint project** (section 8.7).
 
 ---
 
@@ -369,7 +508,31 @@ content.
 Every login (including failures), question, upload, document view, change to the organisation, people, projects,
 sharing, grants, requests, clearance and names, and every emptying of data is recorded with the user and time. A
 question's entry holds the scopes used, chunk ids, status and timings, and **never the question or document text**. HQ
-and audit departments see everything, a Director their unit, an HOD their department.
+and audit departments see everything, a Director their unit and the units below it, an HOD their department; staff see
+no log. The screen shows each entry as a sentence (`app/audit_text.py`); a document's file name is looked up only for
+someone who manages its department. The scopes and chunk ids stay in the database: `GET /audit` does not send them (no
+screen shows them, and for headquarters they made the reply over a megabyte).
+
+### Loading an organisation from a folder
+
+`python -m app.cli import-org <folder>` loads units, departments, people, projects, teams, grants and documents from
+`org.json` and two optional spreadsheets (format: `data/README_IMPORT.md`). The whole folder is validated first, the
+structure is written in one transaction, documents go through the normal ingestion service, and a rerun only adds what
+is missing. `--replace` empties the organisation first (typed confirmation). NIART (`data/niart/`) is loaded this way.
+
+### Importing from the app
+
+Headquarters can replace the whole organisation from **Administration**: choose a folder of spreadsheets (an example
+folder can be downloaded), have it checked, type the confirmation phrase and their password. Everything current except
+their own account is deleted (documents and conversations included), the new structure is written in one transaction,
+temporary passwords are returned once as an account sheet, and the app uploads the listed documents one at a time.
+
+### Uploading and downloading documents
+
+Many files, or a whole folder, can be uploaded in one go. The original file is kept in the database. Someone may
+**download** it only if they can read **every** part of it (and the file at its own level); the owning department can
+make a document **view-only**, leaving download to its management. Downloads and refusals are recorded. Documents
+added before this have no stored original.
 
 ### Emptying the data
 
@@ -383,7 +546,7 @@ names). In the app it needs the exact confirmation phrase and the password; from
 ## 12. Performance and configuration
 
 On a CPU-only server, reading the prompt dominates the answer time, so the defaults are conservative: 4 sources per
-answer, an answer cap of 250 tokens, models kept loaded in memory for 60 minutes, and the models are loaded when the
+answer, an answer cap of 300 tokens, models kept loaded in memory for 60 minutes, and the models are loaded when the
 server starts. A streaming endpoint shows progress and the source list immediately. Measured on the development PC
 (no GPU) with `llama3.2`: the source list appears after about 2 seconds, the first word after about 11 to 13 seconds,
 and the complete answer after about 19 to 29 seconds. A GPU makes this much faster. `llama3.1:8b` is more careful but
@@ -401,7 +564,9 @@ All settings are environment variables in `.env`:
 | `HRAG_OLLAMA_URL` | `http://localhost:11434` | Where Ollama runs |
 | `HRAG_TOP_K` | 4 | Sources given to the model |
 | `HRAG_MIN_SIMILARITY` | 0.55 | Relevance threshold (cosine) |
-| `HRAG_MAX_TOKENS` | 250 | Cap on answer length |
+| `HRAG_MAX_TOKENS` | 300 | Cap on answer length |
+| `HRAG_DETAIL_TOKENS` | 700 | Cap when a detailed explanation is asked for |
+| `HRAG_GENERAL_KNOWLEDGE` | false | Set true to let plainly general questions be answered without documents (labelled) |
 | `HRAG_NUM_CTX` | 4096 | Model context window |
 | `HRAG_KEEP_ALIVE` | 60m | How long models stay in memory |
 | `HRAG_WARMUP` | true | Load the models at server start |
@@ -419,15 +584,19 @@ All endpoints except `/health`, `/auth/login` and `GET /org/profile` need a logi
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/login`, `GET /auth/me`, `POST /auth/change-password` |
-| Names and data | `GET /org/profile` (no login: names for the sign-in screen), `PATCH /org/profile`, `POST /admin/empty-data` |
+| Auth | `POST /auth/login`, `GET /auth/me`, `POST /auth/change-password` (returns a new sign-in) |
+| Account requests | `POST /account-requests`, `GET /account-requests`, `POST /account-requests/{id}/approve` and `/reject` (HQ) |
+| Names and data | `GET /org/profile` (no login: names and emblem for the sign-in screen), `PATCH /org/profile`, `PUT`/`DELETE /org/emblem` (HQ; PNG or JPEG up to 200 KB), `POST /admin/empty-data`, `GET /admin/import-templates`, `POST /admin/import-organisation` |
 | Organisation | `GET /org/tree`; `POST`/`PATCH`/`DELETE` `/org/branches` and `/org/departments`; `GET`/`POST /org/users`, `PATCH /org/users/{id}`, `PATCH /org/users/{id}/clearance` |
 | Projects | `POST /projects`, `GET /projects`, `PATCH /projects/{id}`, `/projects/{id}/partners`, `/projects/{id}/members` |
-| Documents | `POST /documents`, `GET /documents`, `GET /documents/{id}`, `GET /documents/{id}/view`, `PATCH /documents/{id}/sharing`, `DELETE /documents/{id}` |
-| Chat | `POST /chat`, `POST /chat/stream`, `GET /chat/sessions`, `GET /chat/sessions/{id}` |
-| Grants | `POST /grants`, `GET /grants`, `POST /grants/{id}/revoke` |
-| Access requests | `POST /access-requests`, `GET /access-requests?box=mine\|inbox`, `POST /access-requests/{id}/decide` |
+| Co-working | `GET /joint-projects`; `GET /cowork/requests`, `/cowork/projects`, `/cowork/open`; `POST /cowork/invite`, `/cowork/request`, `/cowork/requests/{id}/decide` and `/withdraw`; `PUT /cowork/projects/{id}` (open to co-working) |
+| Documents | `POST /documents`, `GET /documents`, `GET /documents/shared`, `GET /documents/{id}`, `GET /documents/{id}/view`, `PATCH /documents/{id}/sharing`, `GET /documents/{id}/download`, `PATCH /documents/{id}/view-only`, `DELETE /documents/{id}` |
+| Chat | `POST /chat`, `POST /chat/stream`, `GET /chat/suggestions`, `GET /chat/sessions`, `GET /chat/sessions/{id}` |
+| Grants | `POST /grants`, `GET /grants`, `GET /grants/received`, `POST /grants/{id}/revoke` |
+| Access requests | `POST /access-requests`, `POST /access-requests/project`, `GET /access-requests?box=mine\|inbox`, `POST /access-requests/{id}/decide` |
+| Bell | `GET /notifications`, `POST /notifications/seen` |
 | Audit | `GET /audit` |
+| Explorer and home | `GET /org/explore`, `GET /dashboard` |
 
 Interactive documentation of every endpoint is served by the running backend at `/docs`.
 
@@ -435,7 +604,7 @@ Interactive documentation of every endpoint is served by the running backend at 
 
 ## 14. Testing and verification
 
-The project has **221 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
+The project has **333 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
 `_test`; the real database is never touched). They cover the permission engine, chunking and labels, ingestion, the
 chat pipeline, grants and access requests (including revocation and expiry through the chat), the audit log, the
 source viewer, streaming, the layered organisation (levels, partners, teams, editing, emptying data), and a **leak matrix**: every demo user is asked about every planted secret, and none may
@@ -446,8 +615,9 @@ second check makes the leak tests fail.
 
 ## 15. Known limits and future work
 
-- **Search cost grows with the number of readable chunks** (embeddings are loaded per query). It is fast for the demo
-  and thousands of chunks; a per-department cache would be the next step for tens of thousands.
+- **Search cost grows with the number of readable chunks.** Vectors are cached in the server's memory (never text or
+  labels: the scope-filtered query still picks the rows on every question, and a changed row is read again). Measured
+  with 113 stores and 6,780 chunks on the development PC: about 0.3 s per question, down from about 1 s without it.
 - **The output guard checks figures, identifiers, e-mails and links**, not free-text names.
 - **The relevance threshold (0.55)** was tuned on a small set of examples.
 - **Not yet done:** automated user-interface tests, installing the app on a clean PC, a formal leakage-evaluation

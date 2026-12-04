@@ -11,7 +11,7 @@ from typing import Dict
 
 from psycopg import sql
 
-from .retrieval import SCHEMA_RE
+from .retrieval import SCHEMA_RE, clear_vector_cache
 
 MODES = ("documents", "everything")
 
@@ -52,4 +52,5 @@ def empty_everything(conn) -> Dict[str, int]:
 def empty(conn, mode: str) -> Dict[str, int]:
     if mode not in MODES:
         raise ValueError("mode must be 'documents' or 'everything'")
+    clear_vector_cache()
     return empty_documents(conn) if mode == "documents" else empty_everything(conn)

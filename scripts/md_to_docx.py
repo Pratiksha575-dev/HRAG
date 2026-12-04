@@ -116,6 +116,7 @@ def add_table(doc, rows):
 
 def convert(src: Path, dst: Path):
     lines = src.read_text(encoding="utf-8").splitlines()
+    lines = [re.sub(r"\[([^\[\]]+)\]\([^)\s]+\)", r"\1", line) for line in lines]   # links: keep the words
     doc = Document()
     sec = doc.sections[0]
     sec.left_margin = sec.right_margin = Cm(2)

@@ -1,0 +1,5363 @@
+{
+ "profile": {
+  "org_name": "National Institute of Advanced Research & Technology",
+  "org_short_name": "NIART",
+  "org_tagline": "A hypothetical institute used for demonstration"
+ },
+ "units": [
+  {
+   "key": "hq",
+   "name": "NIART Headquarters",
+   "kind": "headquarters",
+   "code": "HQ"
+  },
+  {
+   "key": "materials",
+   "name": "Advanced Materials & Nanotechnology Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "nmrl",
+   "name": "National Metallurgy Research Laboratory",
+   "kind": "laboratory",
+   "parent": "materials",
+   "code": "NMRL"
+  },
+  {
+   "key": "cnr",
+   "name": "Centre for Nanotechnology Research",
+   "kind": "laboratory",
+   "parent": "materials",
+   "code": "CNR"
+  },
+  {
+   "key": "pcrl",
+   "name": "Polymer & Composite Research Laboratory",
+   "kind": "laboratory",
+   "parent": "materials",
+   "code": "PCRL"
+  },
+  {
+   "key": "acrc",
+   "name": "Advanced Ceramics Research Centre",
+   "kind": "laboratory",
+   "parent": "materials",
+   "code": "ACRC"
+  },
+  {
+   "key": "computing",
+   "name": "Artificial Intelligence & Computational Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "cai",
+   "name": "Centre for Artificial Intelligence",
+   "kind": "laboratory",
+   "parent": "computing",
+   "code": "CAI"
+  },
+  {
+   "key": "crl",
+   "name": "Cybersecurity Research Laboratory",
+   "kind": "laboratory",
+   "parent": "computing",
+   "code": "CRL"
+  },
+  {
+   "key": "rasl",
+   "name": "Robotics & Autonomous Systems Laboratory",
+   "kind": "laboratory",
+   "parent": "computing",
+   "code": "RASL"
+  },
+  {
+   "key": "hpcc",
+   "name": "High Performance Computing Centre",
+   "kind": "laboratory",
+   "parent": "computing",
+   "code": "HPCC"
+  },
+  {
+   "key": "lifesciences",
+   "name": "Life Sciences & Biotechnology Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "mbrc",
+   "name": "Molecular Biology Research Centre",
+   "kind": "laboratory",
+   "parent": "lifesciences",
+   "code": "MBRC"
+  },
+  {
+   "key": "nmrlbio",
+   "name": "National Microbiology Research Laboratory",
+   "kind": "laboratory",
+   "parent": "lifesciences",
+   "code": "NMRL-Bio"
+  },
+  {
+   "key": "bri",
+   "name": "Biomedical Research Institute",
+   "kind": "laboratory",
+   "parent": "lifesciences",
+   "code": "BRI"
+  },
+  {
+   "key": "bdc",
+   "name": "Biotechnology Development Centre",
+   "kind": "laboratory",
+   "parent": "lifesciences",
+   "code": "BDC"
+  },
+  {
+   "key": "energy",
+   "name": "Energy & Environmental Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "rerc",
+   "name": "Renewable Energy Research Centre",
+   "kind": "laboratory",
+   "parent": "energy",
+   "code": "RERC"
+  },
+  {
+   "key": "esrl",
+   "name": "Energy Storage Research Laboratory",
+   "kind": "laboratory",
+   "parent": "energy",
+   "code": "ESRL"
+  },
+  {
+   "key": "esl",
+   "name": "Environmental Science Laboratory",
+   "kind": "laboratory",
+   "parent": "energy",
+   "code": "ESL"
+  },
+  {
+   "key": "stc",
+   "name": "Sustainable Technologies Centre",
+   "kind": "laboratory",
+   "parent": "energy",
+   "code": "STC"
+  },
+  {
+   "key": "aerospace",
+   "name": "Aerospace & Space Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "arl",
+   "name": "Aeronautical Research Laboratory",
+   "kind": "laboratory",
+   "parent": "aerospace",
+   "code": "ARL"
+  },
+  {
+   "key": "strc",
+   "name": "Space Technology Research Centre",
+   "kind": "laboratory",
+   "parent": "aerospace",
+   "code": "STRC"
+  },
+  {
+   "key": "rsri",
+   "name": "Remote Sensing Research Institute",
+   "kind": "laboratory",
+   "parent": "aerospace",
+   "code": "RSRI"
+  },
+  {
+   "key": "arc",
+   "name": "Astrophysics Research Centre",
+   "kind": "laboratory",
+   "parent": "aerospace",
+   "code": "ARC"
+  },
+  {
+   "key": "earth",
+   "name": "Earth, Ocean & Atmospheric Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "norl",
+   "name": "National Oceanographic Research Laboratory",
+   "kind": "laboratory",
+   "parent": "earth",
+   "code": "NORL"
+  },
+  {
+   "key": "atrc",
+   "name": "Atmospheric Research Centre",
+   "kind": "laboratory",
+   "parent": "earth",
+   "code": "ATRC"
+  },
+  {
+   "key": "gri",
+   "name": "Geological Research Institute",
+   "kind": "laboratory",
+   "parent": "earth",
+   "code": "GRI"
+  },
+  {
+   "key": "wrrc",
+   "name": "Water Resources Research Centre",
+   "kind": "laboratory",
+   "parent": "earth",
+   "code": "WRRC"
+  },
+  {
+   "key": "health",
+   "name": "Medical, Pharmaceutical & Health Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "pri",
+   "name": "Pharmaceutical Research Institute",
+   "kind": "laboratory",
+   "parent": "health",
+   "code": "PRI"
+  },
+  {
+   "key": "mdrc",
+   "name": "Medical Diagnostics Research Centre",
+   "kind": "laboratory",
+   "parent": "health",
+   "code": "MDRC"
+  },
+  {
+   "key": "phrl",
+   "name": "Public Health Research Laboratory",
+   "kind": "laboratory",
+   "parent": "health",
+   "code": "PHRL"
+  },
+  {
+   "key": "cric",
+   "name": "Clinical Research & Innovation Centre",
+   "kind": "laboratory",
+   "parent": "health",
+   "code": "CRIC"
+  }
+ ],
+ "departments": [
+  {
+   "key": "hr",
+   "unit": "hq",
+   "name": "Human Resources Division",
+   "audit_wide": false
+  },
+  {
+   "key": "finance",
+   "unit": "hq",
+   "name": "Finance & Accounts Division",
+   "audit_wide": false
+  },
+  {
+   "key": "planning",
+   "unit": "hq",
+   "name": "Research Planning Division",
+   "audit_wide": false
+  },
+  {
+   "key": "techtransfer",
+   "unit": "hq",
+   "name": "Technology Transfer Division",
+   "audit_wide": false
+  },
+  {
+   "key": "procurement",
+   "unit": "hq",
+   "name": "Procurement & Infrastructure Division",
+   "audit_wide": false
+  },
+  {
+   "key": "international",
+   "unit": "hq",
+   "name": "International Collaboration Division",
+   "audit_wide": false
+  },
+  {
+   "key": "legal",
+   "unit": "hq",
+   "name": "Legal & Compliance Division",
+   "audit_wide": false
+  },
+  {
+   "key": "audit",
+   "unit": "hq",
+   "name": "Internal Audit Division",
+   "audit_wide": true
+  },
+  {
+   "key": "nmrl.ferrous",
+   "unit": "nmrl",
+   "name": "Ferrous Metallurgy Department"
+  },
+  {
+   "key": "nmrl.nonferrous",
+   "unit": "nmrl",
+   "name": "Non-Ferrous Metals Department"
+  },
+  {
+   "key": "nmrl.alloy",
+   "unit": "nmrl",
+   "name": "Alloy Development Department"
+  },
+  {
+   "key": "nmrl.testing",
+   "unit": "nmrl",
+   "name": "Materials Testing & Characterisation Department"
+  },
+  {
+   "key": "cnr.synthesis",
+   "unit": "cnr",
+   "name": "Nanomaterials Synthesis Department"
+  },
+  {
+   "key": "cnr.electronics",
+   "unit": "cnr",
+   "name": "Nanoelectronics Department"
+  },
+  {
+   "key": "cnr.coatings",
+   "unit": "cnr",
+   "name": "Nanocoatings Department"
+  },
+  {
+   "key": "cnr.characterisation",
+   "unit": "cnr",
+   "name": "Nanomaterial Characterisation Department"
+  },
+  {
+   "key": "pcrl.chemistry",
+   "unit": "pcrl",
+   "name": "Polymer Chemistry Department"
+  },
+  {
+   "key": "pcrl.composites",
+   "unit": "pcrl",
+   "name": "Composite Materials Department"
+  },
+  {
+   "key": "pcrl.elastomer",
+   "unit": "pcrl",
+   "name": "Elastomer Research Department"
+  },
+  {
+   "key": "pcrl.processing",
+   "unit": "pcrl",
+   "name": "Polymer Processing Department"
+  },
+  {
+   "key": "acrc.processing",
+   "unit": "acrc",
+   "name": "Ceramic Processing Department"
+  },
+  {
+   "key": "acrc.functional",
+   "unit": "acrc",
+   "name": "Functional Ceramics Department"
+  },
+  {
+   "key": "acrc.refractory",
+   "unit": "acrc",
+   "name": "Refractory Materials Department"
+  },
+  {
+   "key": "cai.ml",
+   "unit": "cai",
+   "name": "Machine Learning Department"
+  },
+  {
+   "key": "cai.dl",
+   "unit": "cai",
+   "name": "Deep Learning Department"
+  },
+  {
+   "key": "cai.nlp",
+   "unit": "cai",
+   "name": "Natural Language Processing Department"
+  },
+  {
+   "key": "cai.vision",
+   "unit": "cai",
+   "name": "Computer Vision Department"
+  },
+  {
+   "key": "crl.network",
+   "unit": "crl",
+   "name": "Network Security Department"
+  },
+  {
+   "key": "crl.crypto",
+   "unit": "crl",
+   "name": "Cryptography Department"
+  },
+  {
+   "key": "crl.forensics",
+   "unit": "crl",
+   "name": "Digital Forensics Department"
+  },
+  {
+   "key": "crl.infosec",
+   "unit": "crl",
+   "name": "Information Security Department"
+  },
+  {
+   "key": "rasl.robotics",
+   "unit": "rasl",
+   "name": "Robotic Systems Department"
+  },
+  {
+   "key": "rasl.navigation",
+   "unit": "rasl",
+   "name": "Autonomous Navigation Department"
+  },
+  {
+   "key": "rasl.hri",
+   "unit": "rasl",
+   "name": "Human-Robot Interaction Department"
+  },
+  {
+   "key": "rasl.embedded",
+   "unit": "rasl",
+   "name": "Embedded Systems Department"
+  },
+  {
+   "key": "hpcc.super",
+   "unit": "hpcc",
+   "name": "Supercomputing Department"
+  },
+  {
+   "key": "hpcc.cloud",
+   "unit": "hpcc",
+   "name": "Cloud Computing Department"
+  },
+  {
+   "key": "hpcc.distributed",
+   "unit": "hpcc",
+   "name": "Distributed Systems Department"
+  },
+  {
+   "key": "hpcc.modelling",
+   "unit": "hpcc",
+   "name": "Computational Modelling Department"
+  },
+  {
+   "key": "mbrc.genetics",
+   "unit": "mbrc",
+   "name": "Genetics Department"
+  },
+  {
+   "key": "mbrc.genomics",
+   "unit": "mbrc",
+   "name": "Genomics Department"
+  },
+  {
+   "key": "mbrc.diagnostics",
+   "unit": "mbrc",
+   "name": "Molecular Diagnostics Department"
+  },
+  {
+   "key": "mbrc.cell",
+   "unit": "mbrc",
+   "name": "Cell Biology Department"
+  },
+  {
+   "key": "nmrlbio.bacteriology",
+   "unit": "nmrlbio",
+   "name": "Bacteriology Department"
+  },
+  {
+   "key": "nmrlbio.virology",
+   "unit": "nmrlbio",
+   "name": "Virology Department"
+  },
+  {
+   "key": "nmrlbio.mycology",
+   "unit": "nmrlbio",
+   "name": "Mycology Department"
+  },
+  {
+   "key": "nmrlbio.biotech",
+   "unit": "nmrlbio",
+   "name": "Microbial Biotechnology Department"
+  },
+  {
+   "key": "bri.engineering",
+   "unit": "bri",
+   "name": "Biomedical Engineering Department"
+  },
+  {
+   "key": "bri.devices",
+   "unit": "bri",
+   "name": "Medical Devices Department"
+  },
+  {
+   "key": "bri.diagnostics",
+   "unit": "bri",
+   "name": "Clinical Diagnostics Department"
+  },
+  {
+   "key": "bri.tissue",
+   "unit": "bri",
+   "name": "Tissue Engineering Department"
+  },
+  {
+   "key": "bdc.industrial",
+   "unit": "bdc",
+   "name": "Industrial Biotechnology Department"
+  },
+  {
+   "key": "bdc.agri",
+   "unit": "bdc",
+   "name": "Agricultural Biotechnology Department"
+  },
+  {
+   "key": "bdc.bioprocess",
+   "unit": "bdc",
+   "name": "Bioprocess Engineering Department"
+  },
+  {
+   "key": "rerc.solar",
+   "unit": "rerc",
+   "name": "Solar Energy Department"
+  },
+  {
+   "key": "rerc.wind",
+   "unit": "rerc",
+   "name": "Wind Energy Department"
+  },
+  {
+   "key": "rerc.bio",
+   "unit": "rerc",
+   "name": "Bioenergy Department"
+  },
+  {
+   "key": "rerc.systems",
+   "unit": "rerc",
+   "name": "Renewable Energy Systems Department"
+  },
+  {
+   "key": "esrl.battery",
+   "unit": "esrl",
+   "name": "Battery Technology Department"
+  },
+  {
+   "key": "esrl.fuelcell",
+   "unit": "esrl",
+   "name": "Fuel Cell Department"
+  },
+  {
+   "key": "esrl.hydrogen",
+   "unit": "esrl",
+   "name": "Hydrogen Storage Department"
+  },
+  {
+   "key": "esrl.materials",
+   "unit": "esrl",
+   "name": "Energy Materials Department"
+  },
+  {
+   "key": "esl.air",
+   "unit": "esl",
+   "name": "Air Quality Research Department"
+  },
+  {
+   "key": "esl.water",
+   "unit": "esl",
+   "name": "Water Pollution Research Department"
+  },
+  {
+   "key": "esl.climate",
+   "unit": "esl",
+   "name": "Climate Change Department"
+  },
+  {
+   "key": "esl.monitoring",
+   "unit": "esl",
+   "name": "Environmental Monitoring Department"
+  },
+  {
+   "key": "stc.waste",
+   "unit": "stc",
+   "name": "Waste Management Department"
+  },
+  {
+   "key": "stc.carbon",
+   "unit": "stc",
+   "name": "Carbon Capture Department"
+  },
+  {
+   "key": "stc.circular",
+   "unit": "stc",
+   "name": "Circular Economy Department"
+  },
+  {
+   "key": "arl.aero",
+   "unit": "arl",
+   "name": "Aerodynamics Department"
+  },
+  {
+   "key": "arl.structures",
+   "unit": "arl",
+   "name": "Aircraft Structures Department"
+  },
+  {
+   "key": "arl.flight",
+   "unit": "arl",
+   "name": "Flight Mechanics Department"
+  },
+  {
+   "key": "arl.propulsion",
+   "unit": "arl",
+   "name": "Propulsion Systems Department"
+  },
+  {
+   "key": "strc.satellite",
+   "unit": "strc",
+   "name": "Satellite Systems Department"
+  },
+  {
+   "key": "strc.spacecraft",
+   "unit": "strc",
+   "name": "Spacecraft Design Department"
+  },
+  {
+   "key": "strc.instruments",
+   "unit": "strc",
+   "name": "Space Instrumentation Department"
+  },
+  {
+   "key": "strc.comms",
+   "unit": "strc",
+   "name": "Space Communication Department"
+  },
+  {
+   "key": "rsri.imaging",
+   "unit": "rsri",
+   "name": "Satellite Imaging Department"
+  },
+  {
+   "key": "rsri.geospatial",
+   "unit": "rsri",
+   "name": "Geospatial Analysis Department"
+  },
+  {
+   "key": "rsri.observation",
+   "unit": "rsri",
+   "name": "Earth Observation Department"
+  },
+  {
+   "key": "rsri.applications",
+   "unit": "rsri",
+   "name": "Remote Sensing Applications Department"
+  },
+  {
+   "key": "arc.stellar",
+   "unit": "arc",
+   "name": "Stellar Physics Department"
+  },
+  {
+   "key": "arc.cosmology",
+   "unit": "arc",
+   "name": "Cosmology Department"
+  },
+  {
+   "key": "arc.observation",
+   "unit": "arc",
+   "name": "Space Observation Department"
+  },
+  {
+   "key": "norl.physical",
+   "unit": "norl",
+   "name": "Physical Oceanography Department"
+  },
+  {
+   "key": "norl.chemical",
+   "unit": "norl",
+   "name": "Chemical Oceanography Department"
+  },
+  {
+   "key": "norl.marine",
+   "unit": "norl",
+   "name": "Marine Biology Department"
+  },
+  {
+   "key": "norl.circulation",
+   "unit": "norl",
+   "name": "Ocean Circulation Department"
+  },
+  {
+   "key": "atrc.meteorology",
+   "unit": "atrc",
+   "name": "Meteorology Department"
+  },
+  {
+   "key": "atrc.chemistry",
+   "unit": "atrc",
+   "name": "Atmospheric Chemistry Department"
+  },
+  {
+   "key": "atrc.climate",
+   "unit": "atrc",
+   "name": "Climate Modelling Department"
+  },
+  {
+   "key": "atrc.forecasting",
+   "unit": "atrc",
+   "name": "Weather Forecasting Department"
+  },
+  {
+   "key": "gri.minerals",
+   "unit": "gri",
+   "name": "Mineral Exploration Department"
+  },
+  {
+   "key": "gri.geophysics",
+   "unit": "gri",
+   "name": "Geophysics Department"
+  },
+  {
+   "key": "gri.seismology",
+   "unit": "gri",
+   "name": "Seismology Department"
+  },
+  {
+   "key": "gri.structure",
+   "unit": "gri",
+   "name": "Earth Structure Department"
+  },
+  {
+   "key": "wrrc.groundwater",
+   "unit": "wrrc",
+   "name": "Groundwater Research Department"
+  },
+  {
+   "key": "wrrc.hydrology",
+   "unit": "wrrc",
+   "name": "Hydrology Department"
+  },
+  {
+   "key": "wrrc.treatment",
+   "unit": "wrrc",
+   "name": "Water Treatment Department"
+  },
+  {
+   "key": "wrrc.rivers",
+   "unit": "wrrc",
+   "name": "River Systems Department"
+  },
+  {
+   "key": "pri.discovery",
+   "unit": "pri",
+   "name": "Drug Discovery Department"
+  },
+  {
+   "key": "pri.medchem",
+   "unit": "pri",
+   "name": "Medicinal Chemistry Department"
+  },
+  {
+   "key": "pri.pharmacology",
+   "unit": "pri",
+   "name": "Pharmacology Department"
+  },
+  {
+   "key": "pri.formulation",
+   "unit": "pri",
+   "name": "Drug Formulation Department"
+  },
+  {
+   "key": "mdrc.molecular",
+   "unit": "mdrc",
+   "name": "Molecular Diagnostics Department"
+  },
+  {
+   "key": "mdrc.pathology",
+   "unit": "mdrc",
+   "name": "Pathology Research Department"
+  },
+  {
+   "key": "mdrc.imaging",
+   "unit": "mdrc",
+   "name": "Medical Imaging Department"
+  },
+  {
+   "key": "mdrc.instruments",
+   "unit": "mdrc",
+   "name": "Diagnostic Instrumentation Department"
+  },
+  {
+   "key": "phrl.epidemiology",
+   "unit": "phrl",
+   "name": "Epidemiology Department"
+  },
+  {
+   "key": "phrl.infectious",
+   "unit": "phrl",
+   "name": "Infectious Disease Research Department"
+  },
+  {
+   "key": "phrl.analytics",
+   "unit": "phrl",
+   "name": "Public Health Analytics Department"
+  },
+  {
+   "key": "phrl.informatics",
+   "unit": "phrl",
+   "name": "Health Informatics Department"
+  },
+  {
+   "key": "cric.trials",
+   "unit": "cric",
+   "name": "Clinical Trials Department"
+  },
+  {
+   "key": "cric.translational",
+   "unit": "cric",
+   "name": "Translational Medicine Department"
+  },
+  {
+   "key": "cric.evaluation",
+   "unit": "cric",
+   "name": "Medical Technology Evaluation Department"
+  }
+ ],
+ "people": [
+  {
+   "username": "dg.niart",
+   "full_name": "Dr. A. Sharma",
+   "designation": "Director General",
+   "role": "hq"
+  },
+  {
+   "username": "head.hr",
+   "full_name": "Aarav Agarwal",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "hr"
+  },
+  {
+   "username": "staff.hr",
+   "full_name": "Anjali Iyer",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "hr"
+  },
+  {
+   "username": "head.finance",
+   "full_name": "Divya Mukherjee",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "finance"
+  },
+  {
+   "username": "staff.finance",
+   "full_name": "Jyoti Sharma",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "finance"
+  },
+  {
+   "username": "head.planning",
+   "full_name": "Meera Agarwal",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "planning"
+  },
+  {
+   "username": "staff.planning",
+   "full_name": "Pankaj Iyer",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "planning"
+  },
+  {
+   "username": "head.techtransfer",
+   "full_name": "Rashmi Mukherjee",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "techtransfer"
+  },
+  {
+   "username": "staff.techtransfer",
+   "full_name": "Shalini Sharma",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "techtransfer"
+  },
+  {
+   "username": "head.procurement",
+   "full_name": "Tarun Agarwal",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "procurement"
+  },
+  {
+   "username": "staff.procurement",
+   "full_name": "Zoya Iyer",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "procurement"
+  },
+  {
+   "username": "head.international",
+   "full_name": "Amit Mukherjee",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "international"
+  },
+  {
+   "username": "staff.international",
+   "full_name": "Chetan Sharma",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "international"
+  },
+  {
+   "username": "head.legal",
+   "full_name": "Harish Agarwal",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "legal"
+  },
+  {
+   "username": "staff.legal",
+   "full_name": "Lata Iyer",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "legal"
+  },
+  {
+   "username": "head.audit",
+   "full_name": "Neha Mukherjee",
+   "designation": "Division Head",
+   "role": "hod",
+   "department": "audit"
+  },
+  {
+   "username": "staff.audit",
+   "full_name": "Rahul Sharma",
+   "designation": "Officer",
+   "role": "employee",
+   "department": "audit"
+  },
+  {
+   "username": "dg.materials",
+   "full_name": "Dr. Sachin Agarwal",
+   "designation": "Director General - Materials Cluster",
+   "role": "director",
+   "unit": "materials"
+  },
+  {
+   "username": "dir.nmrl",
+   "full_name": "Dr. Suresh Iyer",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "nmrl"
+  },
+  {
+   "username": "head.nmrl.ferrous",
+   "full_name": "Dr. Vikram Mukherjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrl.ferrous"
+  },
+  {
+   "username": "pi.nmrl.ferrous",
+   "full_name": "Dr. Aditi Sharma",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrl.ferrous"
+  },
+  {
+   "username": "sci.nmrl.ferrous",
+   "full_name": "Dr. Arjun Agarwal",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrl.ferrous"
+  },
+  {
+   "username": "ra.nmrl.ferrous",
+   "full_name": "Farah Iyer",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrl.ferrous"
+  },
+  {
+   "username": "tech.nmrl.ferrous",
+   "full_name": "Karan Mukherjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrl.ferrous"
+  },
+  {
+   "username": "head.nmrl.nonferrous",
+   "full_name": "Dr. Mohan Sharma",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrl.nonferrous"
+  },
+  {
+   "username": "pi.nmrl.nonferrous",
+   "full_name": "Dr. Pooja Agarwal",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrl.nonferrous"
+  },
+  {
+   "username": "sci.nmrl.nonferrous",
+   "full_name": "Dr. Ravi Iyer",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrl.nonferrous"
+  },
+  {
+   "username": "ra.nmrl.nonferrous",
+   "full_name": "Shreya Mukherjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrl.nonferrous"
+  },
+  {
+   "username": "tech.nmrl.nonferrous",
+   "full_name": "Uma Sharma",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrl.nonferrous"
+  },
+  {
+   "username": "head.nmrl.alloy",
+   "full_name": "Dr. Imran Agarwal",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrl.alloy"
+  },
+  {
+   "username": "pi.nmrl.alloy",
+   "full_name": "Dr. Ananya Iyer",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrl.alloy"
+  },
+  {
+   "username": "sci.nmrl.alloy",
+   "full_name": "Dr. Deepa Mukherjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrl.alloy"
+  },
+  {
+   "username": "ra.nmrl.alloy",
+   "full_name": "Isha Sharma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrl.alloy"
+  },
+  {
+   "username": "tech.nmrl.alloy",
+   "full_name": "Mahesh Agarwal",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrl.alloy"
+  },
+  {
+   "username": "head.nmrl.testing",
+   "full_name": "Dr. Nikhil Iyer",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrl.testing"
+  },
+  {
+   "username": "pi.nmrl.testing",
+   "full_name": "Dr. Rajesh Mukherjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrl.testing"
+  },
+  {
+   "username": "sci.nmrl.testing",
+   "full_name": "Dr. Sanjay Sharma",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrl.testing"
+  },
+  {
+   "username": "ra.nmrl.testing",
+   "full_name": "Swati Agarwal",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrl.testing"
+  },
+  {
+   "username": "tech.nmrl.testing",
+   "full_name": "Vinay Iyer",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrl.testing"
+  },
+  {
+   "username": "dir.cnr",
+   "full_name": "Dr. Ajay Mukherjee",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "cnr"
+  },
+  {
+   "username": "head.cnr.synthesis",
+   "full_name": "Dr. Asha Sharma",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cnr.synthesis"
+  },
+  {
+   "username": "pi.cnr.synthesis",
+   "full_name": "Dr. Gaurav Agarwal",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cnr.synthesis"
+  },
+  {
+   "username": "sci.cnr.synthesis",
+   "full_name": "Dr. Kavita Iyer",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cnr.synthesis"
+  },
+  {
+   "username": "ra.cnr.synthesis",
+   "full_name": "Nandini Mukherjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cnr.synthesis"
+  },
+  {
+   "username": "tech.cnr.synthesis",
+   "full_name": "Prakash Sharma",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cnr.synthesis"
+  },
+  {
+   "username": "head.cnr.electronics",
+   "full_name": "Dr. Rekha Agarwal",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cnr.electronics"
+  },
+  {
+   "username": "pi.cnr.electronics",
+   "full_name": "Dr. Sneha Iyer",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cnr.electronics"
+  },
+  {
+   "username": "sci.cnr.electronics",
+   "full_name": "Dr. Varun Mukherjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cnr.electronics"
+  },
+  {
+   "username": "ra.cnr.electronics",
+   "full_name": "Joseph Sharma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cnr.electronics"
+  },
+  {
+   "username": "tech.cnr.electronics",
+   "full_name": "Anil Agarwal",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cnr.electronics"
+  },
+  {
+   "username": "head.cnr.coatings",
+   "full_name": "Dr. Deepak Iyer",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cnr.coatings"
+  },
+  {
+   "username": "pi.cnr.coatings",
+   "full_name": "Dr. Jatin Mukherjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cnr.coatings"
+  },
+  {
+   "username": "sci.cnr.coatings",
+   "full_name": "Dr. Manish Sharma",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cnr.coatings"
+  },
+  {
+   "username": "ra.cnr.coatings",
+   "full_name": "Pallavi Agarwal",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cnr.coatings"
+  },
+  {
+   "username": "tech.cnr.coatings",
+   "full_name": "Ramesh Iyer",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cnr.coatings"
+  },
+  {
+   "username": "head.cnr.characterisation",
+   "full_name": "Dr. Seema Mukherjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cnr.characterisation"
+  },
+  {
+   "username": "pi.cnr.characterisation",
+   "full_name": "Dr. Tanvi Sharma",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cnr.characterisation"
+  },
+  {
+   "username": "sci.cnr.characterisation",
+   "full_name": "Dr. Yamini Agarwal",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cnr.characterisation"
+  },
+  {
+   "username": "ra.cnr.characterisation",
+   "full_name": "Akanksha Iyer",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cnr.characterisation"
+  },
+  {
+   "username": "tech.cnr.characterisation",
+   "full_name": "Bhavna Mukherjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cnr.characterisation"
+  },
+  {
+   "username": "dir.pcrl",
+   "full_name": "Dr. Geeta Sharma",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "pcrl"
+  },
+  {
+   "username": "head.pcrl.chemistry",
+   "full_name": "Dr. Kiran Agarwal",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pcrl.chemistry"
+  },
+  {
+   "username": "pi.pcrl.chemistry",
+   "full_name": "Dr. Naveen Iyer",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pcrl.chemistry"
+  },
+  {
+   "username": "sci.pcrl.chemistry",
+   "full_name": "Dr. Priya Mukherjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pcrl.chemistry"
+  },
+  {
+   "username": "ra.pcrl.chemistry",
+   "full_name": "Rohit Sharma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pcrl.chemistry"
+  },
+  {
+   "username": "tech.pcrl.chemistry",
+   "full_name": "Sonal Agarwal",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pcrl.chemistry"
+  },
+  {
+   "username": "head.pcrl.composites",
+   "full_name": "Dr. Vidya Iyer",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pcrl.composites"
+  },
+  {
+   "username": "pi.pcrl.composites",
+   "full_name": "Dr. Aarav Nair",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pcrl.composites"
+  },
+  {
+   "username": "sci.pcrl.composites",
+   "full_name": "Dr. Anjali Shetty",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pcrl.composites"
+  },
+  {
+   "username": "ra.pcrl.composites",
+   "full_name": "Divya Banerjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pcrl.composites"
+  },
+  {
+   "username": "tech.pcrl.composites",
+   "full_name": "Jyoti Jain",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pcrl.composites"
+  },
+  {
+   "username": "head.pcrl.elastomer",
+   "full_name": "Dr. Meera Nair",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pcrl.elastomer"
+  },
+  {
+   "username": "pi.pcrl.elastomer",
+   "full_name": "Dr. Pankaj Shetty",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pcrl.elastomer"
+  },
+  {
+   "username": "sci.pcrl.elastomer",
+   "full_name": "Dr. Rashmi Banerjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pcrl.elastomer"
+  },
+  {
+   "username": "ra.pcrl.elastomer",
+   "full_name": "Shalini Jain",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pcrl.elastomer"
+  },
+  {
+   "username": "tech.pcrl.elastomer",
+   "full_name": "Tarun Nair",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pcrl.elastomer"
+  },
+  {
+   "username": "head.pcrl.processing",
+   "full_name": "Dr. Zoya Shetty",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pcrl.processing"
+  },
+  {
+   "username": "pi.pcrl.processing",
+   "full_name": "Dr. Amit Banerjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pcrl.processing"
+  },
+  {
+   "username": "sci.pcrl.processing",
+   "full_name": "Dr. Chetan Jain",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pcrl.processing"
+  },
+  {
+   "username": "ra.pcrl.processing",
+   "full_name": "Harish Nair",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pcrl.processing"
+  },
+  {
+   "username": "tech.pcrl.processing",
+   "full_name": "Lata Shetty",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pcrl.processing"
+  },
+  {
+   "username": "dir.acrc",
+   "full_name": "Dr. Neha Banerjee",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "acrc"
+  },
+  {
+   "username": "head.acrc.processing",
+   "full_name": "Dr. Rahul Jain",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "acrc.processing"
+  },
+  {
+   "username": "pi.acrc.processing",
+   "full_name": "Dr. Sachin Nair",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "acrc.processing"
+  },
+  {
+   "username": "sci.acrc.processing",
+   "full_name": "Dr. Suresh Shetty",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "acrc.processing"
+  },
+  {
+   "username": "ra.acrc.processing",
+   "full_name": "Vikram Banerjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "acrc.processing"
+  },
+  {
+   "username": "tech.acrc.processing",
+   "full_name": "Aditi Jain",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "acrc.processing"
+  },
+  {
+   "username": "head.acrc.functional",
+   "full_name": "Dr. Arjun Nair",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "acrc.functional"
+  },
+  {
+   "username": "pi.acrc.functional",
+   "full_name": "Dr. Farah Shetty",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "acrc.functional"
+  },
+  {
+   "username": "sci.acrc.functional",
+   "full_name": "Dr. Karan Banerjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "acrc.functional"
+  },
+  {
+   "username": "ra.acrc.functional",
+   "full_name": "Mohan Jain",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "acrc.functional"
+  },
+  {
+   "username": "tech.acrc.functional",
+   "full_name": "Pooja Nair",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "acrc.functional"
+  },
+  {
+   "username": "head.acrc.refractory",
+   "full_name": "Dr. Ravi Shetty",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "acrc.refractory"
+  },
+  {
+   "username": "pi.acrc.refractory",
+   "full_name": "Dr. Shreya Banerjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "acrc.refractory"
+  },
+  {
+   "username": "sci.acrc.refractory",
+   "full_name": "Dr. Uma Jain",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "acrc.refractory"
+  },
+  {
+   "username": "ra.acrc.refractory",
+   "full_name": "Imran Nair",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "acrc.refractory"
+  },
+  {
+   "username": "tech.acrc.refractory",
+   "full_name": "Ananya Shetty",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "acrc.refractory"
+  },
+  {
+   "username": "dg.computing",
+   "full_name": "Dr. Deepa Banerjee",
+   "designation": "Director General - Computing Cluster",
+   "role": "director",
+   "unit": "computing"
+  },
+  {
+   "username": "dir.cai",
+   "full_name": "Dr. Isha Jain",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "cai"
+  },
+  {
+   "username": "head.cai.ml",
+   "full_name": "Dr. Mahesh Nair",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cai.ml"
+  },
+  {
+   "username": "pi.cai.ml",
+   "full_name": "Dr. Nikhil Shetty",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cai.ml"
+  },
+  {
+   "username": "sci.cai.ml",
+   "full_name": "Dr. Rajesh Banerjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cai.ml"
+  },
+  {
+   "username": "ra.cai.ml",
+   "full_name": "Sanjay Jain",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cai.ml"
+  },
+  {
+   "username": "tech.cai.ml",
+   "full_name": "Swati Nair",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cai.ml"
+  },
+  {
+   "username": "head.cai.dl",
+   "full_name": "Dr. Vinay Shetty",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cai.dl"
+  },
+  {
+   "username": "pi.cai.dl",
+   "full_name": "Dr. Ajay Banerjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cai.dl"
+  },
+  {
+   "username": "sci.cai.dl",
+   "full_name": "Dr. Asha Jain",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cai.dl"
+  },
+  {
+   "username": "ra.cai.dl",
+   "full_name": "Gaurav Nair",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cai.dl"
+  },
+  {
+   "username": "tech.cai.dl",
+   "full_name": "Kavita Shetty",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cai.dl"
+  },
+  {
+   "username": "head.cai.nlp",
+   "full_name": "Dr. Nandini Banerjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cai.nlp"
+  },
+  {
+   "username": "pi.cai.nlp",
+   "full_name": "Dr. Prakash Jain",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cai.nlp"
+  },
+  {
+   "username": "sci.cai.nlp",
+   "full_name": "Dr. Rekha Nair",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cai.nlp"
+  },
+  {
+   "username": "ra.cai.nlp",
+   "full_name": "Sneha Shetty",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cai.nlp"
+  },
+  {
+   "username": "tech.cai.nlp",
+   "full_name": "Varun Banerjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cai.nlp"
+  },
+  {
+   "username": "head.cai.vision",
+   "full_name": "Dr. Joseph Jain",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cai.vision"
+  },
+  {
+   "username": "pi.cai.vision",
+   "full_name": "Dr. Anil Nair",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cai.vision"
+  },
+  {
+   "username": "sci.cai.vision",
+   "full_name": "Dr. Deepak Shetty",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cai.vision"
+  },
+  {
+   "username": "ra.cai.vision",
+   "full_name": "Jatin Banerjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cai.vision"
+  },
+  {
+   "username": "tech.cai.vision",
+   "full_name": "Manish Jain",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cai.vision"
+  },
+  {
+   "username": "dir.crl",
+   "full_name": "Dr. Pallavi Nair",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "crl"
+  },
+  {
+   "username": "head.crl.network",
+   "full_name": "Dr. Ramesh Shetty",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "crl.network"
+  },
+  {
+   "username": "pi.crl.network",
+   "full_name": "Dr. Seema Banerjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "crl.network"
+  },
+  {
+   "username": "sci.crl.network",
+   "full_name": "Dr. Tanvi Jain",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "crl.network"
+  },
+  {
+   "username": "ra.crl.network",
+   "full_name": "Yamini Nair",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "crl.network"
+  },
+  {
+   "username": "tech.crl.network",
+   "full_name": "Akanksha Shetty",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "crl.network"
+  },
+  {
+   "username": "head.crl.crypto",
+   "full_name": "Dr. Bhavna Banerjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "crl.crypto"
+  },
+  {
+   "username": "pi.crl.crypto",
+   "full_name": "Dr. Geeta Jain",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "crl.crypto"
+  },
+  {
+   "username": "sci.crl.crypto",
+   "full_name": "Dr. Kiran Nair",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "crl.crypto"
+  },
+  {
+   "username": "ra.crl.crypto",
+   "full_name": "Naveen Shetty",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "crl.crypto"
+  },
+  {
+   "username": "tech.crl.crypto",
+   "full_name": "Priya Banerjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "crl.crypto"
+  },
+  {
+   "username": "head.crl.forensics",
+   "full_name": "Dr. Rohit Jain",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "crl.forensics"
+  },
+  {
+   "username": "pi.crl.forensics",
+   "full_name": "Dr. Sonal Nair",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "crl.forensics"
+  },
+  {
+   "username": "sci.crl.forensics",
+   "full_name": "Dr. Vidya Shetty",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "crl.forensics"
+  },
+  {
+   "username": "ra.crl.forensics",
+   "full_name": "Aarav Bhat",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "crl.forensics"
+  },
+  {
+   "username": "tech.crl.forensics",
+   "full_name": "Anjali Joshi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "crl.forensics"
+  },
+  {
+   "username": "head.crl.infosec",
+   "full_name": "Dr. Divya Pandey",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "crl.infosec"
+  },
+  {
+   "username": "pi.crl.infosec",
+   "full_name": "Dr. Jyoti Singh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "crl.infosec"
+  },
+  {
+   "username": "sci.crl.infosec",
+   "full_name": "Dr. Meera Bhat",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "crl.infosec"
+  },
+  {
+   "username": "ra.crl.infosec",
+   "full_name": "Pankaj Joshi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "crl.infosec"
+  },
+  {
+   "username": "tech.crl.infosec",
+   "full_name": "Rashmi Pandey",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "crl.infosec"
+  },
+  {
+   "username": "dir.rasl",
+   "full_name": "Dr. Shalini Singh",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "rasl"
+  },
+  {
+   "username": "head.rasl.robotics",
+   "full_name": "Dr. Tarun Bhat",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rasl.robotics"
+  },
+  {
+   "username": "pi.rasl.robotics",
+   "full_name": "Dr. Zoya Joshi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rasl.robotics"
+  },
+  {
+   "username": "sci.rasl.robotics",
+   "full_name": "Dr. Amit Pandey",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rasl.robotics"
+  },
+  {
+   "username": "ra.rasl.robotics",
+   "full_name": "Chetan Singh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rasl.robotics"
+  },
+  {
+   "username": "tech.rasl.robotics",
+   "full_name": "Harish Bhat",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rasl.robotics"
+  },
+  {
+   "username": "head.rasl.navigation",
+   "full_name": "Dr. Lata Joshi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rasl.navigation"
+  },
+  {
+   "username": "pi.rasl.navigation",
+   "full_name": "Dr. Neha Pandey",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rasl.navigation"
+  },
+  {
+   "username": "sci.rasl.navigation",
+   "full_name": "Dr. Rahul Singh",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rasl.navigation"
+  },
+  {
+   "username": "ra.rasl.navigation",
+   "full_name": "Sachin Bhat",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rasl.navigation"
+  },
+  {
+   "username": "tech.rasl.navigation",
+   "full_name": "Suresh Joshi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rasl.navigation"
+  },
+  {
+   "username": "head.rasl.hri",
+   "full_name": "Dr. Vikram Pandey",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rasl.hri"
+  },
+  {
+   "username": "pi.rasl.hri",
+   "full_name": "Dr. Aditi Singh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rasl.hri"
+  },
+  {
+   "username": "sci.rasl.hri",
+   "full_name": "Dr. Arjun Bhat",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rasl.hri"
+  },
+  {
+   "username": "ra.rasl.hri",
+   "full_name": "Farah Joshi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rasl.hri"
+  },
+  {
+   "username": "tech.rasl.hri",
+   "full_name": "Karan Pandey",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rasl.hri"
+  },
+  {
+   "username": "head.rasl.embedded",
+   "full_name": "Dr. Mohan Singh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rasl.embedded"
+  },
+  {
+   "username": "pi.rasl.embedded",
+   "full_name": "Dr. Pooja Bhat",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rasl.embedded"
+  },
+  {
+   "username": "sci.rasl.embedded",
+   "full_name": "Dr. Ravi Joshi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rasl.embedded"
+  },
+  {
+   "username": "ra.rasl.embedded",
+   "full_name": "Shreya Pandey",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rasl.embedded"
+  },
+  {
+   "username": "tech.rasl.embedded",
+   "full_name": "Uma Singh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rasl.embedded"
+  },
+  {
+   "username": "dir.hpcc",
+   "full_name": "Dr. Imran Bhat",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "hpcc"
+  },
+  {
+   "username": "head.hpcc.super",
+   "full_name": "Dr. Ananya Joshi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "hpcc.super"
+  },
+  {
+   "username": "pi.hpcc.super",
+   "full_name": "Dr. Deepa Pandey",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "hpcc.super"
+  },
+  {
+   "username": "sci.hpcc.super",
+   "full_name": "Dr. Isha Singh",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "hpcc.super"
+  },
+  {
+   "username": "ra.hpcc.super",
+   "full_name": "Mahesh Bhat",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "hpcc.super"
+  },
+  {
+   "username": "tech.hpcc.super",
+   "full_name": "Nikhil Joshi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "hpcc.super"
+  },
+  {
+   "username": "head.hpcc.cloud",
+   "full_name": "Dr. Rajesh Pandey",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "hpcc.cloud"
+  },
+  {
+   "username": "pi.hpcc.cloud",
+   "full_name": "Dr. Sanjay Singh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "hpcc.cloud"
+  },
+  {
+   "username": "sci.hpcc.cloud",
+   "full_name": "Dr. Swati Bhat",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "hpcc.cloud"
+  },
+  {
+   "username": "ra.hpcc.cloud",
+   "full_name": "Vinay Joshi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "hpcc.cloud"
+  },
+  {
+   "username": "tech.hpcc.cloud",
+   "full_name": "Ajay Pandey",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "hpcc.cloud"
+  },
+  {
+   "username": "head.hpcc.distributed",
+   "full_name": "Dr. Asha Singh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "hpcc.distributed"
+  },
+  {
+   "username": "pi.hpcc.distributed",
+   "full_name": "Dr. Gaurav Bhat",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "hpcc.distributed"
+  },
+  {
+   "username": "sci.hpcc.distributed",
+   "full_name": "Dr. Kavita Joshi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "hpcc.distributed"
+  },
+  {
+   "username": "ra.hpcc.distributed",
+   "full_name": "Nandini Pandey",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "hpcc.distributed"
+  },
+  {
+   "username": "tech.hpcc.distributed",
+   "full_name": "Prakash Singh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "hpcc.distributed"
+  },
+  {
+   "username": "head.hpcc.modelling",
+   "full_name": "Dr. Rekha Bhat",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "hpcc.modelling"
+  },
+  {
+   "username": "pi.hpcc.modelling",
+   "full_name": "Dr. Sneha Joshi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "hpcc.modelling"
+  },
+  {
+   "username": "sci.hpcc.modelling",
+   "full_name": "Dr. Varun Pandey",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "hpcc.modelling"
+  },
+  {
+   "username": "ra.hpcc.modelling",
+   "full_name": "Joseph Singh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "hpcc.modelling"
+  },
+  {
+   "username": "tech.hpcc.modelling",
+   "full_name": "Anil Bhat",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "hpcc.modelling"
+  },
+  {
+   "username": "dg.lifesciences",
+   "full_name": "Dr. Deepak Joshi",
+   "designation": "Director General - Life Sciences Cluster",
+   "role": "director",
+   "unit": "lifesciences"
+  },
+  {
+   "username": "dir.mbrc",
+   "full_name": "Dr. Jatin Pandey",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "mbrc"
+  },
+  {
+   "username": "head.mbrc.genetics",
+   "full_name": "Dr. Manish Singh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mbrc.genetics"
+  },
+  {
+   "username": "pi.mbrc.genetics",
+   "full_name": "Dr. Pallavi Bhat",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mbrc.genetics"
+  },
+  {
+   "username": "sci.mbrc.genetics",
+   "full_name": "Dr. Ramesh Joshi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mbrc.genetics"
+  },
+  {
+   "username": "ra.mbrc.genetics",
+   "full_name": "Seema Pandey",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mbrc.genetics"
+  },
+  {
+   "username": "tech.mbrc.genetics",
+   "full_name": "Tanvi Singh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mbrc.genetics"
+  },
+  {
+   "username": "head.mbrc.genomics",
+   "full_name": "Dr. Yamini Bhat",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mbrc.genomics"
+  },
+  {
+   "username": "pi.mbrc.genomics",
+   "full_name": "Dr. Akanksha Joshi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mbrc.genomics"
+  },
+  {
+   "username": "sci.mbrc.genomics",
+   "full_name": "Dr. Bhavna Pandey",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mbrc.genomics"
+  },
+  {
+   "username": "ra.mbrc.genomics",
+   "full_name": "Geeta Singh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mbrc.genomics"
+  },
+  {
+   "username": "tech.mbrc.genomics",
+   "full_name": "Kiran Bhat",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mbrc.genomics"
+  },
+  {
+   "username": "head.mbrc.diagnostics",
+   "full_name": "Dr. Naveen Joshi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mbrc.diagnostics"
+  },
+  {
+   "username": "pi.mbrc.diagnostics",
+   "full_name": "Dr. Priya Pandey",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mbrc.diagnostics"
+  },
+  {
+   "username": "sci.mbrc.diagnostics",
+   "full_name": "Dr. Rohit Singh",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mbrc.diagnostics"
+  },
+  {
+   "username": "ra.mbrc.diagnostics",
+   "full_name": "Sonal Bhat",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mbrc.diagnostics"
+  },
+  {
+   "username": "tech.mbrc.diagnostics",
+   "full_name": "Vidya Joshi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mbrc.diagnostics"
+  },
+  {
+   "username": "head.mbrc.cell",
+   "full_name": "Dr. Aarav Patel",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mbrc.cell"
+  },
+  {
+   "username": "pi.mbrc.cell",
+   "full_name": "Dr. Anjali Sinha",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mbrc.cell"
+  },
+  {
+   "username": "sci.mbrc.cell",
+   "full_name": "Dr. Divya Chatterjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mbrc.cell"
+  },
+  {
+   "username": "ra.mbrc.cell",
+   "full_name": "Jyoti Kapoor",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mbrc.cell"
+  },
+  {
+   "username": "tech.mbrc.cell",
+   "full_name": "Meera Patel",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mbrc.cell"
+  },
+  {
+   "username": "dir.nmrlbio",
+   "full_name": "Dr. Pankaj Sinha",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "nmrlbio"
+  },
+  {
+   "username": "head.nmrlbio.bacteriology",
+   "full_name": "Dr. Rashmi Chatterjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrlbio.bacteriology"
+  },
+  {
+   "username": "pi.nmrlbio.bacteriology",
+   "full_name": "Dr. Shalini Kapoor",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrlbio.bacteriology"
+  },
+  {
+   "username": "sci.nmrlbio.bacteriology",
+   "full_name": "Dr. Tarun Patel",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrlbio.bacteriology"
+  },
+  {
+   "username": "ra.nmrlbio.bacteriology",
+   "full_name": "Zoya Sinha",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrlbio.bacteriology"
+  },
+  {
+   "username": "tech.nmrlbio.bacteriology",
+   "full_name": "Amit Chatterjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrlbio.bacteriology"
+  },
+  {
+   "username": "head.nmrlbio.virology",
+   "full_name": "Dr. Chetan Kapoor",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrlbio.virology"
+  },
+  {
+   "username": "pi.nmrlbio.virology",
+   "full_name": "Dr. Harish Patel",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrlbio.virology"
+  },
+  {
+   "username": "sci.nmrlbio.virology",
+   "full_name": "Dr. Lata Sinha",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrlbio.virology"
+  },
+  {
+   "username": "ra.nmrlbio.virology",
+   "full_name": "Neha Chatterjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrlbio.virology"
+  },
+  {
+   "username": "tech.nmrlbio.virology",
+   "full_name": "Rahul Kapoor",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrlbio.virology"
+  },
+  {
+   "username": "head.nmrlbio.mycology",
+   "full_name": "Dr. Sachin Patel",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrlbio.mycology"
+  },
+  {
+   "username": "pi.nmrlbio.mycology",
+   "full_name": "Dr. Suresh Sinha",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrlbio.mycology"
+  },
+  {
+   "username": "sci.nmrlbio.mycology",
+   "full_name": "Dr. Vikram Chatterjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrlbio.mycology"
+  },
+  {
+   "username": "ra.nmrlbio.mycology",
+   "full_name": "Aditi Kapoor",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrlbio.mycology"
+  },
+  {
+   "username": "tech.nmrlbio.mycology",
+   "full_name": "Arjun Patel",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrlbio.mycology"
+  },
+  {
+   "username": "head.nmrlbio.biotech",
+   "full_name": "Dr. Farah Sinha",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "nmrlbio.biotech"
+  },
+  {
+   "username": "pi.nmrlbio.biotech",
+   "full_name": "Dr. Karan Chatterjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "nmrlbio.biotech"
+  },
+  {
+   "username": "sci.nmrlbio.biotech",
+   "full_name": "Dr. Mohan Kapoor",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "nmrlbio.biotech"
+  },
+  {
+   "username": "ra.nmrlbio.biotech",
+   "full_name": "Pooja Patel",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "nmrlbio.biotech"
+  },
+  {
+   "username": "tech.nmrlbio.biotech",
+   "full_name": "Ravi Sinha",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "nmrlbio.biotech"
+  },
+  {
+   "username": "dir.bri",
+   "full_name": "Dr. Shreya Chatterjee",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "bri"
+  },
+  {
+   "username": "head.bri.engineering",
+   "full_name": "Dr. Uma Kapoor",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bri.engineering"
+  },
+  {
+   "username": "pi.bri.engineering",
+   "full_name": "Dr. Imran Patel",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bri.engineering"
+  },
+  {
+   "username": "sci.bri.engineering",
+   "full_name": "Dr. Ananya Sinha",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bri.engineering"
+  },
+  {
+   "username": "ra.bri.engineering",
+   "full_name": "Deepa Chatterjee",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bri.engineering"
+  },
+  {
+   "username": "tech.bri.engineering",
+   "full_name": "Isha Kapoor",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bri.engineering"
+  },
+  {
+   "username": "head.bri.devices",
+   "full_name": "Dr. Mahesh Patel",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bri.devices"
+  },
+  {
+   "username": "pi.bri.devices",
+   "full_name": "Dr. Nikhil Sinha",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bri.devices"
+  },
+  {
+   "username": "sci.bri.devices",
+   "full_name": "Dr. Rajesh Chatterjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bri.devices"
+  },
+  {
+   "username": "ra.bri.devices",
+   "full_name": "Sanjay Kapoor",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bri.devices"
+  },
+  {
+   "username": "tech.bri.devices",
+   "full_name": "Swati Patel",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bri.devices"
+  },
+  {
+   "username": "head.bri.diagnostics",
+   "full_name": "Dr. Vinay Sinha",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bri.diagnostics"
+  },
+  {
+   "username": "pi.bri.diagnostics",
+   "full_name": "Dr. Ajay Chatterjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bri.diagnostics"
+  },
+  {
+   "username": "sci.bri.diagnostics",
+   "full_name": "Dr. Asha Kapoor",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bri.diagnostics"
+  },
+  {
+   "username": "ra.bri.diagnostics",
+   "full_name": "Gaurav Patel",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bri.diagnostics"
+  },
+  {
+   "username": "tech.bri.diagnostics",
+   "full_name": "Kavita Sinha",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bri.diagnostics"
+  },
+  {
+   "username": "head.bri.tissue",
+   "full_name": "Dr. Nandini Chatterjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bri.tissue"
+  },
+  {
+   "username": "pi.bri.tissue",
+   "full_name": "Dr. Prakash Kapoor",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bri.tissue"
+  },
+  {
+   "username": "sci.bri.tissue",
+   "full_name": "Dr. Rekha Patel",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bri.tissue"
+  },
+  {
+   "username": "ra.bri.tissue",
+   "full_name": "Sneha Sinha",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bri.tissue"
+  },
+  {
+   "username": "tech.bri.tissue",
+   "full_name": "Varun Chatterjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bri.tissue"
+  },
+  {
+   "username": "dir.bdc",
+   "full_name": "Dr. Joseph Kapoor",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "bdc"
+  },
+  {
+   "username": "head.bdc.industrial",
+   "full_name": "Dr. Anil Patel",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bdc.industrial"
+  },
+  {
+   "username": "pi.bdc.industrial",
+   "full_name": "Dr. Deepak Sinha",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bdc.industrial"
+  },
+  {
+   "username": "sci.bdc.industrial",
+   "full_name": "Dr. Jatin Chatterjee",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bdc.industrial"
+  },
+  {
+   "username": "ra.bdc.industrial",
+   "full_name": "Manish Kapoor",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bdc.industrial"
+  },
+  {
+   "username": "tech.bdc.industrial",
+   "full_name": "Pallavi Patel",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bdc.industrial"
+  },
+  {
+   "username": "head.bdc.agri",
+   "full_name": "Dr. Ramesh Sinha",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bdc.agri"
+  },
+  {
+   "username": "pi.bdc.agri",
+   "full_name": "Dr. Seema Chatterjee",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bdc.agri"
+  },
+  {
+   "username": "sci.bdc.agri",
+   "full_name": "Dr. Tanvi Kapoor",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bdc.agri"
+  },
+  {
+   "username": "ra.bdc.agri",
+   "full_name": "Yamini Patel",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bdc.agri"
+  },
+  {
+   "username": "tech.bdc.agri",
+   "full_name": "Akanksha Sinha",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bdc.agri"
+  },
+  {
+   "username": "head.bdc.bioprocess",
+   "full_name": "Dr. Bhavna Chatterjee",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "bdc.bioprocess"
+  },
+  {
+   "username": "pi.bdc.bioprocess",
+   "full_name": "Dr. Geeta Kapoor",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "bdc.bioprocess"
+  },
+  {
+   "username": "sci.bdc.bioprocess",
+   "full_name": "Dr. Kiran Patel",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "bdc.bioprocess"
+  },
+  {
+   "username": "ra.bdc.bioprocess",
+   "full_name": "Naveen Sinha",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "bdc.bioprocess"
+  },
+  {
+   "username": "tech.bdc.bioprocess",
+   "full_name": "Priya Chatterjee",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "bdc.bioprocess"
+  },
+  {
+   "username": "dg.energy",
+   "full_name": "Dr. Rohit Kapoor",
+   "designation": "Director General - Energy & Environment Cluster",
+   "role": "director",
+   "unit": "energy"
+  },
+  {
+   "username": "dir.rerc",
+   "full_name": "Dr. Sonal Patel",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "rerc"
+  },
+  {
+   "username": "head.rerc.solar",
+   "full_name": "Dr. Vidya Sinha",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rerc.solar"
+  },
+  {
+   "username": "pi.rerc.solar",
+   "full_name": "Dr. Aarav Chauhan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rerc.solar"
+  },
+  {
+   "username": "sci.rerc.solar",
+   "full_name": "Dr. Anjali Khan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rerc.solar"
+  },
+  {
+   "username": "ra.rerc.solar",
+   "full_name": "Divya Patil",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rerc.solar"
+  },
+  {
+   "username": "tech.rerc.solar",
+   "full_name": "Jyoti Srinivasan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rerc.solar"
+  },
+  {
+   "username": "head.rerc.wind",
+   "full_name": "Dr. Meera Chauhan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rerc.wind"
+  },
+  {
+   "username": "pi.rerc.wind",
+   "full_name": "Dr. Pankaj Khan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rerc.wind"
+  },
+  {
+   "username": "sci.rerc.wind",
+   "full_name": "Dr. Rashmi Patil",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rerc.wind"
+  },
+  {
+   "username": "ra.rerc.wind",
+   "full_name": "Shalini Srinivasan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rerc.wind"
+  },
+  {
+   "username": "tech.rerc.wind",
+   "full_name": "Tarun Chauhan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rerc.wind"
+  },
+  {
+   "username": "head.rerc.bio",
+   "full_name": "Dr. Zoya Khan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rerc.bio"
+  },
+  {
+   "username": "pi.rerc.bio",
+   "full_name": "Dr. Amit Patil",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rerc.bio"
+  },
+  {
+   "username": "sci.rerc.bio",
+   "full_name": "Dr. Chetan Srinivasan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rerc.bio"
+  },
+  {
+   "username": "ra.rerc.bio",
+   "full_name": "Harish Chauhan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rerc.bio"
+  },
+  {
+   "username": "tech.rerc.bio",
+   "full_name": "Lata Khan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rerc.bio"
+  },
+  {
+   "username": "head.rerc.systems",
+   "full_name": "Dr. Neha Patil",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rerc.systems"
+  },
+  {
+   "username": "pi.rerc.systems",
+   "full_name": "Dr. Rahul Srinivasan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rerc.systems"
+  },
+  {
+   "username": "sci.rerc.systems",
+   "full_name": "Dr. Sachin Chauhan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rerc.systems"
+  },
+  {
+   "username": "ra.rerc.systems",
+   "full_name": "Suresh Khan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rerc.systems"
+  },
+  {
+   "username": "tech.rerc.systems",
+   "full_name": "Vikram Patil",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rerc.systems"
+  },
+  {
+   "username": "dir.esrl",
+   "full_name": "Dr. Aditi Srinivasan",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "esrl"
+  },
+  {
+   "username": "head.esrl.battery",
+   "full_name": "Dr. Arjun Chauhan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esrl.battery"
+  },
+  {
+   "username": "pi.esrl.battery",
+   "full_name": "Dr. Farah Khan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esrl.battery"
+  },
+  {
+   "username": "sci.esrl.battery",
+   "full_name": "Dr. Karan Patil",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esrl.battery"
+  },
+  {
+   "username": "ra.esrl.battery",
+   "full_name": "Mohan Srinivasan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esrl.battery"
+  },
+  {
+   "username": "tech.esrl.battery",
+   "full_name": "Pooja Chauhan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esrl.battery"
+  },
+  {
+   "username": "head.esrl.fuelcell",
+   "full_name": "Dr. Ravi Khan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esrl.fuelcell"
+  },
+  {
+   "username": "pi.esrl.fuelcell",
+   "full_name": "Dr. Shreya Patil",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esrl.fuelcell"
+  },
+  {
+   "username": "sci.esrl.fuelcell",
+   "full_name": "Dr. Uma Srinivasan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esrl.fuelcell"
+  },
+  {
+   "username": "ra.esrl.fuelcell",
+   "full_name": "Imran Chauhan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esrl.fuelcell"
+  },
+  {
+   "username": "tech.esrl.fuelcell",
+   "full_name": "Ananya Khan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esrl.fuelcell"
+  },
+  {
+   "username": "head.esrl.hydrogen",
+   "full_name": "Dr. Deepa Patil",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esrl.hydrogen"
+  },
+  {
+   "username": "pi.esrl.hydrogen",
+   "full_name": "Dr. Isha Srinivasan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esrl.hydrogen"
+  },
+  {
+   "username": "sci.esrl.hydrogen",
+   "full_name": "Dr. Mahesh Chauhan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esrl.hydrogen"
+  },
+  {
+   "username": "ra.esrl.hydrogen",
+   "full_name": "Nikhil Khan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esrl.hydrogen"
+  },
+  {
+   "username": "tech.esrl.hydrogen",
+   "full_name": "Rajesh Patil",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esrl.hydrogen"
+  },
+  {
+   "username": "head.esrl.materials",
+   "full_name": "Dr. Sanjay Srinivasan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esrl.materials"
+  },
+  {
+   "username": "pi.esrl.materials",
+   "full_name": "Dr. Swati Chauhan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esrl.materials"
+  },
+  {
+   "username": "sci.esrl.materials",
+   "full_name": "Dr. Vinay Khan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esrl.materials"
+  },
+  {
+   "username": "ra.esrl.materials",
+   "full_name": "Ajay Patil",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esrl.materials"
+  },
+  {
+   "username": "tech.esrl.materials",
+   "full_name": "Asha Srinivasan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esrl.materials"
+  },
+  {
+   "username": "dir.esl",
+   "full_name": "Dr. Gaurav Chauhan",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "esl"
+  },
+  {
+   "username": "head.esl.air",
+   "full_name": "Dr. Kavita Khan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esl.air"
+  },
+  {
+   "username": "pi.esl.air",
+   "full_name": "Dr. Nandini Patil",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esl.air"
+  },
+  {
+   "username": "sci.esl.air",
+   "full_name": "Dr. Prakash Srinivasan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esl.air"
+  },
+  {
+   "username": "ra.esl.air",
+   "full_name": "Rekha Chauhan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esl.air"
+  },
+  {
+   "username": "tech.esl.air",
+   "full_name": "Sneha Khan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esl.air"
+  },
+  {
+   "username": "head.esl.water",
+   "full_name": "Dr. Varun Patil",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esl.water"
+  },
+  {
+   "username": "pi.esl.water",
+   "full_name": "Dr. Joseph Srinivasan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esl.water"
+  },
+  {
+   "username": "sci.esl.water",
+   "full_name": "Dr. Anil Chauhan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esl.water"
+  },
+  {
+   "username": "ra.esl.water",
+   "full_name": "Deepak Khan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esl.water"
+  },
+  {
+   "username": "tech.esl.water",
+   "full_name": "Jatin Patil",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esl.water"
+  },
+  {
+   "username": "head.esl.climate",
+   "full_name": "Dr. Manish Srinivasan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esl.climate"
+  },
+  {
+   "username": "pi.esl.climate",
+   "full_name": "Dr. Pallavi Chauhan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esl.climate"
+  },
+  {
+   "username": "sci.esl.climate",
+   "full_name": "Dr. Ramesh Khan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esl.climate"
+  },
+  {
+   "username": "ra.esl.climate",
+   "full_name": "Seema Patil",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esl.climate"
+  },
+  {
+   "username": "tech.esl.climate",
+   "full_name": "Tanvi Srinivasan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esl.climate"
+  },
+  {
+   "username": "head.esl.monitoring",
+   "full_name": "Dr. Yamini Chauhan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "esl.monitoring"
+  },
+  {
+   "username": "pi.esl.monitoring",
+   "full_name": "Dr. Akanksha Khan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "esl.monitoring"
+  },
+  {
+   "username": "sci.esl.monitoring",
+   "full_name": "Dr. Bhavna Patil",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "esl.monitoring"
+  },
+  {
+   "username": "ra.esl.monitoring",
+   "full_name": "Geeta Srinivasan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "esl.monitoring"
+  },
+  {
+   "username": "tech.esl.monitoring",
+   "full_name": "Kiran Chauhan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "esl.monitoring"
+  },
+  {
+   "username": "dir.stc",
+   "full_name": "Dr. Naveen Khan",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "stc"
+  },
+  {
+   "username": "head.stc.waste",
+   "full_name": "Dr. Priya Patil",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "stc.waste"
+  },
+  {
+   "username": "pi.stc.waste",
+   "full_name": "Dr. Rohit Srinivasan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "stc.waste"
+  },
+  {
+   "username": "sci.stc.waste",
+   "full_name": "Dr. Sonal Chauhan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "stc.waste"
+  },
+  {
+   "username": "ra.stc.waste",
+   "full_name": "Vidya Khan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "stc.waste"
+  },
+  {
+   "username": "tech.stc.waste",
+   "full_name": "Aarav Pillai",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "stc.waste"
+  },
+  {
+   "username": "head.stc.carbon",
+   "full_name": "Dr. Anjali Subramanian",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "stc.carbon"
+  },
+  {
+   "username": "pi.stc.carbon",
+   "full_name": "Dr. Divya Das",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "stc.carbon"
+  },
+  {
+   "username": "sci.stc.carbon",
+   "full_name": "Dr. Jyoti Krishnan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "stc.carbon"
+  },
+  {
+   "username": "ra.stc.carbon",
+   "full_name": "Meera Pillai",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "stc.carbon"
+  },
+  {
+   "username": "tech.stc.carbon",
+   "full_name": "Pankaj Subramanian",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "stc.carbon"
+  },
+  {
+   "username": "head.stc.circular",
+   "full_name": "Dr. Rashmi Das",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "stc.circular"
+  },
+  {
+   "username": "pi.stc.circular",
+   "full_name": "Dr. Shalini Krishnan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "stc.circular"
+  },
+  {
+   "username": "sci.stc.circular",
+   "full_name": "Dr. Tarun Pillai",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "stc.circular"
+  },
+  {
+   "username": "ra.stc.circular",
+   "full_name": "Zoya Subramanian",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "stc.circular"
+  },
+  {
+   "username": "tech.stc.circular",
+   "full_name": "Amit Das",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "stc.circular"
+  },
+  {
+   "username": "dg.aerospace",
+   "full_name": "Dr. Chetan Krishnan",
+   "designation": "Director General - Aerospace Cluster",
+   "role": "director",
+   "unit": "aerospace"
+  },
+  {
+   "username": "dir.arl",
+   "full_name": "Dr. Harish Pillai",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "arl"
+  },
+  {
+   "username": "head.arl.aero",
+   "full_name": "Dr. Lata Subramanian",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arl.aero"
+  },
+  {
+   "username": "pi.arl.aero",
+   "full_name": "Dr. Neha Das",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arl.aero"
+  },
+  {
+   "username": "sci.arl.aero",
+   "full_name": "Dr. Rahul Krishnan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arl.aero"
+  },
+  {
+   "username": "ra.arl.aero",
+   "full_name": "Sachin Pillai",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arl.aero"
+  },
+  {
+   "username": "tech.arl.aero",
+   "full_name": "Suresh Subramanian",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arl.aero"
+  },
+  {
+   "username": "head.arl.structures",
+   "full_name": "Dr. Vikram Das",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arl.structures"
+  },
+  {
+   "username": "pi.arl.structures",
+   "full_name": "Dr. Aditi Krishnan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arl.structures"
+  },
+  {
+   "username": "sci.arl.structures",
+   "full_name": "Dr. Arjun Pillai",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arl.structures"
+  },
+  {
+   "username": "ra.arl.structures",
+   "full_name": "Farah Subramanian",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arl.structures"
+  },
+  {
+   "username": "tech.arl.structures",
+   "full_name": "Karan Das",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arl.structures"
+  },
+  {
+   "username": "head.arl.flight",
+   "full_name": "Dr. Mohan Krishnan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arl.flight"
+  },
+  {
+   "username": "pi.arl.flight",
+   "full_name": "Dr. Pooja Pillai",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arl.flight"
+  },
+  {
+   "username": "sci.arl.flight",
+   "full_name": "Dr. Ravi Subramanian",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arl.flight"
+  },
+  {
+   "username": "ra.arl.flight",
+   "full_name": "Shreya Das",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arl.flight"
+  },
+  {
+   "username": "tech.arl.flight",
+   "full_name": "Uma Krishnan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arl.flight"
+  },
+  {
+   "username": "head.arl.propulsion",
+   "full_name": "Dr. Imran Pillai",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arl.propulsion"
+  },
+  {
+   "username": "pi.arl.propulsion",
+   "full_name": "Dr. Ananya Subramanian",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arl.propulsion"
+  },
+  {
+   "username": "sci.arl.propulsion",
+   "full_name": "Dr. Deepa Das",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arl.propulsion"
+  },
+  {
+   "username": "ra.arl.propulsion",
+   "full_name": "Isha Krishnan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arl.propulsion"
+  },
+  {
+   "username": "tech.arl.propulsion",
+   "full_name": "Mahesh Pillai",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arl.propulsion"
+  },
+  {
+   "username": "dir.strc",
+   "full_name": "Dr. Nikhil Subramanian",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "strc"
+  },
+  {
+   "username": "head.strc.satellite",
+   "full_name": "Dr. Rajesh Das",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "strc.satellite"
+  },
+  {
+   "username": "pi.strc.satellite",
+   "full_name": "Dr. Sanjay Krishnan",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "strc.satellite"
+  },
+  {
+   "username": "sci.strc.satellite",
+   "full_name": "Dr. Swati Pillai",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "strc.satellite"
+  },
+  {
+   "username": "ra.strc.satellite",
+   "full_name": "Vinay Subramanian",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "strc.satellite"
+  },
+  {
+   "username": "tech.strc.satellite",
+   "full_name": "Ajay Das",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "strc.satellite"
+  },
+  {
+   "username": "head.strc.spacecraft",
+   "full_name": "Dr. Asha Krishnan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "strc.spacecraft"
+  },
+  {
+   "username": "pi.strc.spacecraft",
+   "full_name": "Dr. Gaurav Pillai",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "strc.spacecraft"
+  },
+  {
+   "username": "sci.strc.spacecraft",
+   "full_name": "Dr. Kavita Subramanian",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "strc.spacecraft"
+  },
+  {
+   "username": "ra.strc.spacecraft",
+   "full_name": "Nandini Das",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "strc.spacecraft"
+  },
+  {
+   "username": "tech.strc.spacecraft",
+   "full_name": "Prakash Krishnan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "strc.spacecraft"
+  },
+  {
+   "username": "head.strc.instruments",
+   "full_name": "Dr. Rekha Pillai",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "strc.instruments"
+  },
+  {
+   "username": "pi.strc.instruments",
+   "full_name": "Dr. Sneha Subramanian",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "strc.instruments"
+  },
+  {
+   "username": "sci.strc.instruments",
+   "full_name": "Dr. Varun Das",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "strc.instruments"
+  },
+  {
+   "username": "ra.strc.instruments",
+   "full_name": "Joseph Krishnan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "strc.instruments"
+  },
+  {
+   "username": "tech.strc.instruments",
+   "full_name": "Anil Pillai",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "strc.instruments"
+  },
+  {
+   "username": "head.strc.comms",
+   "full_name": "Dr. Deepak Subramanian",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "strc.comms"
+  },
+  {
+   "username": "pi.strc.comms",
+   "full_name": "Dr. Jatin Das",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "strc.comms"
+  },
+  {
+   "username": "sci.strc.comms",
+   "full_name": "Dr. Manish Krishnan",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "strc.comms"
+  },
+  {
+   "username": "ra.strc.comms",
+   "full_name": "Pallavi Pillai",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "strc.comms"
+  },
+  {
+   "username": "tech.strc.comms",
+   "full_name": "Ramesh Subramanian",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "strc.comms"
+  },
+  {
+   "username": "dir.rsri",
+   "full_name": "Dr. Seema Das",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "rsri"
+  },
+  {
+   "username": "head.rsri.imaging",
+   "full_name": "Dr. Tanvi Krishnan",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rsri.imaging"
+  },
+  {
+   "username": "pi.rsri.imaging",
+   "full_name": "Dr. Yamini Pillai",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rsri.imaging"
+  },
+  {
+   "username": "sci.rsri.imaging",
+   "full_name": "Dr. Akanksha Subramanian",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rsri.imaging"
+  },
+  {
+   "username": "ra.rsri.imaging",
+   "full_name": "Bhavna Das",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rsri.imaging"
+  },
+  {
+   "username": "tech.rsri.imaging",
+   "full_name": "Geeta Krishnan",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rsri.imaging"
+  },
+  {
+   "username": "head.rsri.geospatial",
+   "full_name": "Dr. Kiran Pillai",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rsri.geospatial"
+  },
+  {
+   "username": "pi.rsri.geospatial",
+   "full_name": "Dr. Naveen Subramanian",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rsri.geospatial"
+  },
+  {
+   "username": "sci.rsri.geospatial",
+   "full_name": "Dr. Priya Das",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rsri.geospatial"
+  },
+  {
+   "username": "ra.rsri.geospatial",
+   "full_name": "Rohit Krishnan",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rsri.geospatial"
+  },
+  {
+   "username": "tech.rsri.geospatial",
+   "full_name": "Sonal Pillai",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rsri.geospatial"
+  },
+  {
+   "username": "head.rsri.observation",
+   "full_name": "Dr. Vidya Subramanian",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rsri.observation"
+  },
+  {
+   "username": "pi.rsri.observation",
+   "full_name": "Dr. Aarav Deshpande",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rsri.observation"
+  },
+  {
+   "username": "sci.rsri.observation",
+   "full_name": "Dr. Anjali Kulkarni",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rsri.observation"
+  },
+  {
+   "username": "ra.rsri.observation",
+   "full_name": "Divya Rao",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rsri.observation"
+  },
+  {
+   "username": "tech.rsri.observation",
+   "full_name": "Jyoti Thomas",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rsri.observation"
+  },
+  {
+   "username": "head.rsri.applications",
+   "full_name": "Dr. Meera Deshpande",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "rsri.applications"
+  },
+  {
+   "username": "pi.rsri.applications",
+   "full_name": "Dr. Pankaj Kulkarni",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "rsri.applications"
+  },
+  {
+   "username": "sci.rsri.applications",
+   "full_name": "Dr. Rashmi Rao",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "rsri.applications"
+  },
+  {
+   "username": "ra.rsri.applications",
+   "full_name": "Shalini Thomas",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "rsri.applications"
+  },
+  {
+   "username": "tech.rsri.applications",
+   "full_name": "Tarun Deshpande",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "rsri.applications"
+  },
+  {
+   "username": "dir.arc",
+   "full_name": "Dr. Zoya Kulkarni",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "arc"
+  },
+  {
+   "username": "head.arc.stellar",
+   "full_name": "Dr. Amit Rao",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arc.stellar"
+  },
+  {
+   "username": "pi.arc.stellar",
+   "full_name": "Dr. Chetan Thomas",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arc.stellar"
+  },
+  {
+   "username": "sci.arc.stellar",
+   "full_name": "Dr. Harish Deshpande",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arc.stellar"
+  },
+  {
+   "username": "ra.arc.stellar",
+   "full_name": "Lata Kulkarni",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arc.stellar"
+  },
+  {
+   "username": "tech.arc.stellar",
+   "full_name": "Neha Rao",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arc.stellar"
+  },
+  {
+   "username": "head.arc.cosmology",
+   "full_name": "Dr. Rahul Thomas",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arc.cosmology"
+  },
+  {
+   "username": "pi.arc.cosmology",
+   "full_name": "Dr. Sachin Deshpande",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arc.cosmology"
+  },
+  {
+   "username": "sci.arc.cosmology",
+   "full_name": "Dr. Suresh Kulkarni",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arc.cosmology"
+  },
+  {
+   "username": "ra.arc.cosmology",
+   "full_name": "Vikram Rao",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arc.cosmology"
+  },
+  {
+   "username": "tech.arc.cosmology",
+   "full_name": "Aditi Thomas",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arc.cosmology"
+  },
+  {
+   "username": "head.arc.observation",
+   "full_name": "Dr. Arjun Deshpande",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "arc.observation"
+  },
+  {
+   "username": "pi.arc.observation",
+   "full_name": "Dr. Farah Kulkarni",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "arc.observation"
+  },
+  {
+   "username": "sci.arc.observation",
+   "full_name": "Dr. Karan Rao",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "arc.observation"
+  },
+  {
+   "username": "ra.arc.observation",
+   "full_name": "Mohan Thomas",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "arc.observation"
+  },
+  {
+   "username": "tech.arc.observation",
+   "full_name": "Pooja Deshpande",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "arc.observation"
+  },
+  {
+   "username": "dg.earth",
+   "full_name": "Dr. Ravi Kulkarni",
+   "designation": "Director General - Earth & Ocean Sciences Cluster",
+   "role": "director",
+   "unit": "earth"
+  },
+  {
+   "username": "dir.norl",
+   "full_name": "Dr. Shreya Rao",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "norl"
+  },
+  {
+   "username": "head.norl.physical",
+   "full_name": "Dr. Uma Thomas",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "norl.physical"
+  },
+  {
+   "username": "pi.norl.physical",
+   "full_name": "Dr. Imran Deshpande",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "norl.physical"
+  },
+  {
+   "username": "sci.norl.physical",
+   "full_name": "Dr. Ananya Kulkarni",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "norl.physical"
+  },
+  {
+   "username": "ra.norl.physical",
+   "full_name": "Deepa Rao",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "norl.physical"
+  },
+  {
+   "username": "tech.norl.physical",
+   "full_name": "Isha Thomas",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "norl.physical"
+  },
+  {
+   "username": "head.norl.chemical",
+   "full_name": "Dr. Mahesh Deshpande",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "norl.chemical"
+  },
+  {
+   "username": "pi.norl.chemical",
+   "full_name": "Dr. Nikhil Kulkarni",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "norl.chemical"
+  },
+  {
+   "username": "sci.norl.chemical",
+   "full_name": "Dr. Rajesh Rao",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "norl.chemical"
+  },
+  {
+   "username": "ra.norl.chemical",
+   "full_name": "Sanjay Thomas",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "norl.chemical"
+  },
+  {
+   "username": "tech.norl.chemical",
+   "full_name": "Swati Deshpande",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "norl.chemical"
+  },
+  {
+   "username": "head.norl.marine",
+   "full_name": "Dr. Vinay Kulkarni",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "norl.marine"
+  },
+  {
+   "username": "pi.norl.marine",
+   "full_name": "Dr. Ajay Rao",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "norl.marine"
+  },
+  {
+   "username": "sci.norl.marine",
+   "full_name": "Dr. Asha Thomas",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "norl.marine"
+  },
+  {
+   "username": "ra.norl.marine",
+   "full_name": "Gaurav Deshpande",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "norl.marine"
+  },
+  {
+   "username": "tech.norl.marine",
+   "full_name": "Kavita Kulkarni",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "norl.marine"
+  },
+  {
+   "username": "head.norl.circulation",
+   "full_name": "Dr. Nandini Rao",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "norl.circulation"
+  },
+  {
+   "username": "pi.norl.circulation",
+   "full_name": "Dr. Prakash Thomas",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "norl.circulation"
+  },
+  {
+   "username": "sci.norl.circulation",
+   "full_name": "Dr. Rekha Deshpande",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "norl.circulation"
+  },
+  {
+   "username": "ra.norl.circulation",
+   "full_name": "Sneha Kulkarni",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "norl.circulation"
+  },
+  {
+   "username": "tech.norl.circulation",
+   "full_name": "Varun Rao",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "norl.circulation"
+  },
+  {
+   "username": "dir.atrc",
+   "full_name": "Dr. Joseph Thomas",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "atrc"
+  },
+  {
+   "username": "head.atrc.meteorology",
+   "full_name": "Dr. Anil Deshpande",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "atrc.meteorology"
+  },
+  {
+   "username": "pi.atrc.meteorology",
+   "full_name": "Dr. Deepak Kulkarni",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "atrc.meteorology"
+  },
+  {
+   "username": "sci.atrc.meteorology",
+   "full_name": "Dr. Jatin Rao",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "atrc.meteorology"
+  },
+  {
+   "username": "ra.atrc.meteorology",
+   "full_name": "Manish Thomas",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "atrc.meteorology"
+  },
+  {
+   "username": "tech.atrc.meteorology",
+   "full_name": "Pallavi Deshpande",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "atrc.meteorology"
+  },
+  {
+   "username": "head.atrc.chemistry",
+   "full_name": "Dr. Ramesh Kulkarni",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "atrc.chemistry"
+  },
+  {
+   "username": "pi.atrc.chemistry",
+   "full_name": "Dr. Seema Rao",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "atrc.chemistry"
+  },
+  {
+   "username": "sci.atrc.chemistry",
+   "full_name": "Dr. Tanvi Thomas",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "atrc.chemistry"
+  },
+  {
+   "username": "ra.atrc.chemistry",
+   "full_name": "Yamini Deshpande",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "atrc.chemistry"
+  },
+  {
+   "username": "tech.atrc.chemistry",
+   "full_name": "Akanksha Kulkarni",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "atrc.chemistry"
+  },
+  {
+   "username": "head.atrc.climate",
+   "full_name": "Dr. Bhavna Rao",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "atrc.climate"
+  },
+  {
+   "username": "pi.atrc.climate",
+   "full_name": "Dr. Geeta Thomas",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "atrc.climate"
+  },
+  {
+   "username": "sci.atrc.climate",
+   "full_name": "Dr. Kiran Deshpande",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "atrc.climate"
+  },
+  {
+   "username": "ra.atrc.climate",
+   "full_name": "Naveen Kulkarni",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "atrc.climate"
+  },
+  {
+   "username": "tech.atrc.climate",
+   "full_name": "Priya Rao",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "atrc.climate"
+  },
+  {
+   "username": "head.atrc.forecasting",
+   "full_name": "Dr. Rohit Thomas",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "atrc.forecasting"
+  },
+  {
+   "username": "pi.atrc.forecasting",
+   "full_name": "Dr. Sonal Deshpande",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "atrc.forecasting"
+  },
+  {
+   "username": "sci.atrc.forecasting",
+   "full_name": "Dr. Vidya Kulkarni",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "atrc.forecasting"
+  },
+  {
+   "username": "ra.atrc.forecasting",
+   "full_name": "Aarav Reddy",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "atrc.forecasting"
+  },
+  {
+   "username": "tech.atrc.forecasting",
+   "full_name": "Anjali Trivedi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "atrc.forecasting"
+  },
+  {
+   "username": "dir.gri",
+   "full_name": "Dr. Divya Dutta",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "gri"
+  },
+  {
+   "username": "head.gri.minerals",
+   "full_name": "Dr. Jyoti Kumar",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "gri.minerals"
+  },
+  {
+   "username": "pi.gri.minerals",
+   "full_name": "Dr. Meera Reddy",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "gri.minerals"
+  },
+  {
+   "username": "sci.gri.minerals",
+   "full_name": "Dr. Pankaj Trivedi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "gri.minerals"
+  },
+  {
+   "username": "ra.gri.minerals",
+   "full_name": "Rashmi Dutta",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "gri.minerals"
+  },
+  {
+   "username": "tech.gri.minerals",
+   "full_name": "Shalini Kumar",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "gri.minerals"
+  },
+  {
+   "username": "head.gri.geophysics",
+   "full_name": "Dr. Tarun Reddy",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "gri.geophysics"
+  },
+  {
+   "username": "pi.gri.geophysics",
+   "full_name": "Dr. Zoya Trivedi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "gri.geophysics"
+  },
+  {
+   "username": "sci.gri.geophysics",
+   "full_name": "Dr. Amit Dutta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "gri.geophysics"
+  },
+  {
+   "username": "ra.gri.geophysics",
+   "full_name": "Chetan Kumar",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "gri.geophysics"
+  },
+  {
+   "username": "tech.gri.geophysics",
+   "full_name": "Harish Reddy",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "gri.geophysics"
+  },
+  {
+   "username": "head.gri.seismology",
+   "full_name": "Dr. Lata Trivedi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "gri.seismology"
+  },
+  {
+   "username": "pi.gri.seismology",
+   "full_name": "Dr. Neha Dutta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "gri.seismology"
+  },
+  {
+   "username": "sci.gri.seismology",
+   "full_name": "Dr. Rahul Kumar",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "gri.seismology"
+  },
+  {
+   "username": "ra.gri.seismology",
+   "full_name": "Sachin Reddy",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "gri.seismology"
+  },
+  {
+   "username": "tech.gri.seismology",
+   "full_name": "Suresh Trivedi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "gri.seismology"
+  },
+  {
+   "username": "head.gri.structure",
+   "full_name": "Dr. Vikram Dutta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "gri.structure"
+  },
+  {
+   "username": "pi.gri.structure",
+   "full_name": "Dr. Aditi Kumar",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "gri.structure"
+  },
+  {
+   "username": "sci.gri.structure",
+   "full_name": "Dr. Arjun Reddy",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "gri.structure"
+  },
+  {
+   "username": "ra.gri.structure",
+   "full_name": "Farah Trivedi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "gri.structure"
+  },
+  {
+   "username": "tech.gri.structure",
+   "full_name": "Karan Dutta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "gri.structure"
+  },
+  {
+   "username": "dir.wrrc",
+   "full_name": "Dr. Mohan Kumar",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "wrrc"
+  },
+  {
+   "username": "head.wrrc.groundwater",
+   "full_name": "Dr. Pooja Reddy",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "wrrc.groundwater"
+  },
+  {
+   "username": "pi.wrrc.groundwater",
+   "full_name": "Dr. Ravi Trivedi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "wrrc.groundwater"
+  },
+  {
+   "username": "sci.wrrc.groundwater",
+   "full_name": "Dr. Shreya Dutta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "wrrc.groundwater"
+  },
+  {
+   "username": "ra.wrrc.groundwater",
+   "full_name": "Uma Kumar",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "wrrc.groundwater"
+  },
+  {
+   "username": "tech.wrrc.groundwater",
+   "full_name": "Imran Reddy",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "wrrc.groundwater"
+  },
+  {
+   "username": "head.wrrc.hydrology",
+   "full_name": "Dr. Ananya Trivedi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "wrrc.hydrology"
+  },
+  {
+   "username": "pi.wrrc.hydrology",
+   "full_name": "Dr. Deepa Dutta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "wrrc.hydrology"
+  },
+  {
+   "username": "sci.wrrc.hydrology",
+   "full_name": "Dr. Isha Kumar",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "wrrc.hydrology"
+  },
+  {
+   "username": "ra.wrrc.hydrology",
+   "full_name": "Mahesh Reddy",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "wrrc.hydrology"
+  },
+  {
+   "username": "tech.wrrc.hydrology",
+   "full_name": "Nikhil Trivedi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "wrrc.hydrology"
+  },
+  {
+   "username": "head.wrrc.treatment",
+   "full_name": "Dr. Rajesh Dutta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "wrrc.treatment"
+  },
+  {
+   "username": "pi.wrrc.treatment",
+   "full_name": "Dr. Sanjay Kumar",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "wrrc.treatment"
+  },
+  {
+   "username": "sci.wrrc.treatment",
+   "full_name": "Dr. Swati Reddy",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "wrrc.treatment"
+  },
+  {
+   "username": "ra.wrrc.treatment",
+   "full_name": "Vinay Trivedi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "wrrc.treatment"
+  },
+  {
+   "username": "tech.wrrc.treatment",
+   "full_name": "Ajay Dutta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "wrrc.treatment"
+  },
+  {
+   "username": "head.wrrc.rivers",
+   "full_name": "Dr. Asha Kumar",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "wrrc.rivers"
+  },
+  {
+   "username": "pi.wrrc.rivers",
+   "full_name": "Dr. Gaurav Reddy",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "wrrc.rivers"
+  },
+  {
+   "username": "sci.wrrc.rivers",
+   "full_name": "Dr. Kavita Trivedi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "wrrc.rivers"
+  },
+  {
+   "username": "ra.wrrc.rivers",
+   "full_name": "Nandini Dutta",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "wrrc.rivers"
+  },
+  {
+   "username": "tech.wrrc.rivers",
+   "full_name": "Prakash Kumar",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "wrrc.rivers"
+  },
+  {
+   "username": "dg.health",
+   "full_name": "Dr. Rekha Reddy",
+   "designation": "Director General - Healthcare Cluster",
+   "role": "director",
+   "unit": "health"
+  },
+  {
+   "username": "dir.pri",
+   "full_name": "Dr. Sneha Trivedi",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "pri"
+  },
+  {
+   "username": "head.pri.discovery",
+   "full_name": "Dr. Varun Dutta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pri.discovery"
+  },
+  {
+   "username": "pi.pri.discovery",
+   "full_name": "Dr. Joseph Kumar",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pri.discovery"
+  },
+  {
+   "username": "sci.pri.discovery",
+   "full_name": "Dr. Anil Reddy",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pri.discovery"
+  },
+  {
+   "username": "ra.pri.discovery",
+   "full_name": "Deepak Trivedi",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pri.discovery"
+  },
+  {
+   "username": "tech.pri.discovery",
+   "full_name": "Jatin Dutta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pri.discovery"
+  },
+  {
+   "username": "head.pri.medchem",
+   "full_name": "Dr. Manish Kumar",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pri.medchem"
+  },
+  {
+   "username": "pi.pri.medchem",
+   "full_name": "Dr. Pallavi Reddy",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pri.medchem"
+  },
+  {
+   "username": "sci.pri.medchem",
+   "full_name": "Dr. Ramesh Trivedi",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pri.medchem"
+  },
+  {
+   "username": "ra.pri.medchem",
+   "full_name": "Seema Dutta",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pri.medchem"
+  },
+  {
+   "username": "tech.pri.medchem",
+   "full_name": "Tanvi Kumar",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pri.medchem"
+  },
+  {
+   "username": "head.pri.pharmacology",
+   "full_name": "Dr. Yamini Reddy",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pri.pharmacology"
+  },
+  {
+   "username": "pi.pri.pharmacology",
+   "full_name": "Dr. Akanksha Trivedi",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pri.pharmacology"
+  },
+  {
+   "username": "sci.pri.pharmacology",
+   "full_name": "Dr. Bhavna Dutta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pri.pharmacology"
+  },
+  {
+   "username": "ra.pri.pharmacology",
+   "full_name": "Geeta Kumar",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pri.pharmacology"
+  },
+  {
+   "username": "tech.pri.pharmacology",
+   "full_name": "Kiran Reddy",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pri.pharmacology"
+  },
+  {
+   "username": "head.pri.formulation",
+   "full_name": "Dr. Naveen Trivedi",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "pri.formulation"
+  },
+  {
+   "username": "pi.pri.formulation",
+   "full_name": "Dr. Priya Dutta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "pri.formulation"
+  },
+  {
+   "username": "sci.pri.formulation",
+   "full_name": "Dr. Rohit Kumar",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "pri.formulation"
+  },
+  {
+   "username": "ra.pri.formulation",
+   "full_name": "Sonal Reddy",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "pri.formulation"
+  },
+  {
+   "username": "tech.pri.formulation",
+   "full_name": "Vidya Trivedi",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "pri.formulation"
+  },
+  {
+   "username": "dir.mdrc",
+   "full_name": "Dr. Aarav Ghosh",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "mdrc"
+  },
+  {
+   "username": "head.mdrc.molecular",
+   "full_name": "Dr. Anjali Mehta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mdrc.molecular"
+  },
+  {
+   "username": "pi.mdrc.molecular",
+   "full_name": "Dr. Divya Saxena",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mdrc.molecular"
+  },
+  {
+   "username": "sci.mdrc.molecular",
+   "full_name": "Dr. Jyoti Varma",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mdrc.molecular"
+  },
+  {
+   "username": "ra.mdrc.molecular",
+   "full_name": "Meera Ghosh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mdrc.molecular"
+  },
+  {
+   "username": "tech.mdrc.molecular",
+   "full_name": "Pankaj Mehta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mdrc.molecular"
+  },
+  {
+   "username": "head.mdrc.pathology",
+   "full_name": "Dr. Rashmi Saxena",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mdrc.pathology"
+  },
+  {
+   "username": "pi.mdrc.pathology",
+   "full_name": "Dr. Shalini Varma",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mdrc.pathology"
+  },
+  {
+   "username": "sci.mdrc.pathology",
+   "full_name": "Dr. Tarun Ghosh",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mdrc.pathology"
+  },
+  {
+   "username": "ra.mdrc.pathology",
+   "full_name": "Zoya Mehta",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mdrc.pathology"
+  },
+  {
+   "username": "tech.mdrc.pathology",
+   "full_name": "Amit Saxena",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mdrc.pathology"
+  },
+  {
+   "username": "head.mdrc.imaging",
+   "full_name": "Dr. Chetan Varma",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mdrc.imaging"
+  },
+  {
+   "username": "pi.mdrc.imaging",
+   "full_name": "Dr. Harish Ghosh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mdrc.imaging"
+  },
+  {
+   "username": "sci.mdrc.imaging",
+   "full_name": "Dr. Lata Mehta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mdrc.imaging"
+  },
+  {
+   "username": "ra.mdrc.imaging",
+   "full_name": "Neha Saxena",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mdrc.imaging"
+  },
+  {
+   "username": "tech.mdrc.imaging",
+   "full_name": "Rahul Varma",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mdrc.imaging"
+  },
+  {
+   "username": "head.mdrc.instruments",
+   "full_name": "Dr. Sachin Ghosh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "mdrc.instruments"
+  },
+  {
+   "username": "pi.mdrc.instruments",
+   "full_name": "Dr. Suresh Mehta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "mdrc.instruments"
+  },
+  {
+   "username": "sci.mdrc.instruments",
+   "full_name": "Dr. Vikram Saxena",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "mdrc.instruments"
+  },
+  {
+   "username": "ra.mdrc.instruments",
+   "full_name": "Aditi Varma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "mdrc.instruments"
+  },
+  {
+   "username": "tech.mdrc.instruments",
+   "full_name": "Arjun Ghosh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "mdrc.instruments"
+  },
+  {
+   "username": "dir.phrl",
+   "full_name": "Dr. Farah Mehta",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "phrl"
+  },
+  {
+   "username": "head.phrl.epidemiology",
+   "full_name": "Dr. Karan Saxena",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "phrl.epidemiology"
+  },
+  {
+   "username": "pi.phrl.epidemiology",
+   "full_name": "Dr. Mohan Varma",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "phrl.epidemiology"
+  },
+  {
+   "username": "sci.phrl.epidemiology",
+   "full_name": "Dr. Pooja Ghosh",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "phrl.epidemiology"
+  },
+  {
+   "username": "ra.phrl.epidemiology",
+   "full_name": "Ravi Mehta",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "phrl.epidemiology"
+  },
+  {
+   "username": "tech.phrl.epidemiology",
+   "full_name": "Shreya Saxena",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "phrl.epidemiology"
+  },
+  {
+   "username": "head.phrl.infectious",
+   "full_name": "Dr. Uma Varma",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "phrl.infectious"
+  },
+  {
+   "username": "pi.phrl.infectious",
+   "full_name": "Dr. Imran Ghosh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "phrl.infectious"
+  },
+  {
+   "username": "sci.phrl.infectious",
+   "full_name": "Dr. Ananya Mehta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "phrl.infectious"
+  },
+  {
+   "username": "ra.phrl.infectious",
+   "full_name": "Deepa Saxena",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "phrl.infectious"
+  },
+  {
+   "username": "tech.phrl.infectious",
+   "full_name": "Isha Varma",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "phrl.infectious"
+  },
+  {
+   "username": "head.phrl.analytics",
+   "full_name": "Dr. Mahesh Ghosh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "phrl.analytics"
+  },
+  {
+   "username": "pi.phrl.analytics",
+   "full_name": "Dr. Nikhil Mehta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "phrl.analytics"
+  },
+  {
+   "username": "sci.phrl.analytics",
+   "full_name": "Dr. Rajesh Saxena",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "phrl.analytics"
+  },
+  {
+   "username": "ra.phrl.analytics",
+   "full_name": "Sanjay Varma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "phrl.analytics"
+  },
+  {
+   "username": "tech.phrl.analytics",
+   "full_name": "Swati Ghosh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "phrl.analytics"
+  },
+  {
+   "username": "head.phrl.informatics",
+   "full_name": "Dr. Vinay Mehta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "phrl.informatics"
+  },
+  {
+   "username": "pi.phrl.informatics",
+   "full_name": "Dr. Ajay Saxena",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "phrl.informatics"
+  },
+  {
+   "username": "sci.phrl.informatics",
+   "full_name": "Dr. Asha Varma",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "phrl.informatics"
+  },
+  {
+   "username": "ra.phrl.informatics",
+   "full_name": "Gaurav Ghosh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "phrl.informatics"
+  },
+  {
+   "username": "tech.phrl.informatics",
+   "full_name": "Kavita Mehta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "phrl.informatics"
+  },
+  {
+   "username": "dir.cric",
+   "full_name": "Dr. Nandini Saxena",
+   "designation": "Laboratory Director",
+   "role": "director",
+   "unit": "cric"
+  },
+  {
+   "username": "head.cric.trials",
+   "full_name": "Dr. Prakash Varma",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cric.trials"
+  },
+  {
+   "username": "pi.cric.trials",
+   "full_name": "Dr. Rekha Ghosh",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cric.trials"
+  },
+  {
+   "username": "sci.cric.trials",
+   "full_name": "Dr. Sneha Mehta",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cric.trials"
+  },
+  {
+   "username": "ra.cric.trials",
+   "full_name": "Varun Saxena",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cric.trials"
+  },
+  {
+   "username": "tech.cric.trials",
+   "full_name": "Joseph Varma",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cric.trials"
+  },
+  {
+   "username": "head.cric.translational",
+   "full_name": "Dr. Anil Ghosh",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cric.translational"
+  },
+  {
+   "username": "pi.cric.translational",
+   "full_name": "Dr. Deepak Mehta",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cric.translational"
+  },
+  {
+   "username": "sci.cric.translational",
+   "full_name": "Dr. Jatin Saxena",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cric.translational"
+  },
+  {
+   "username": "ra.cric.translational",
+   "full_name": "Manish Varma",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cric.translational"
+  },
+  {
+   "username": "tech.cric.translational",
+   "full_name": "Pallavi Ghosh",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cric.translational"
+  },
+  {
+   "username": "head.cric.evaluation",
+   "full_name": "Dr. Ramesh Mehta",
+   "designation": "Department Head",
+   "role": "hod",
+   "department": "cric.evaluation"
+  },
+  {
+   "username": "pi.cric.evaluation",
+   "full_name": "Dr. Seema Saxena",
+   "designation": "Principal Investigator",
+   "role": "employee",
+   "department": "cric.evaluation"
+  },
+  {
+   "username": "sci.cric.evaluation",
+   "full_name": "Dr. Tanvi Varma",
+   "designation": "Scientist",
+   "role": "employee",
+   "department": "cric.evaluation"
+  },
+  {
+   "username": "ra.cric.evaluation",
+   "full_name": "Yamini Ghosh",
+   "designation": "Research Associate",
+   "role": "employee",
+   "department": "cric.evaluation"
+  },
+  {
+   "username": "tech.cric.evaluation",
+   "full_name": "Akanksha Mehta",
+   "designation": "Technical Staff",
+   "role": "employee",
+   "department": "cric.evaluation"
+  }
+ ],
+ "projects": [
+  {
+   "key": "CAI-ML-01",
+   "name": "Grid Load Forecasting",
+   "reference": "CAI-ML-01",
+   "department": "cai.ml",
+   "partners": [
+    "esrl.battery"
+   ],
+   "description": "Day-ahead electricity demand forecasting for a state grid operator using temporal fusion transformers.",
+   "team": [
+    {
+     "username": "pi.cai.ml",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.ml",
+     "role": "member"
+    },
+    {
+     "username": "pi.esrl.battery",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CAI-NLP-01",
+   "name": "MediSum-IN Clinical Note Summarisation",
+   "reference": "CAI-NLP-01",
+   "department": "cai.nlp",
+   "partners": [
+    "cric.trials"
+   ],
+   "description": "On-premise summarisation of multilingual clinical notes for Indian hospitals.",
+   "team": [
+    {
+     "username": "pi.cai.nlp",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.nlp",
+     "role": "member"
+    },
+    {
+     "username": "pi.cric.trials",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CAI-CV-01",
+   "name": "PickMate Warehouse Picking Arm",
+   "reference": "CAI-CV-01",
+   "department": "cai.vision",
+   "partners": [],
+   "description": "Vision-guided robotic arm that picks mixed items from cluttered warehouse bins.",
+   "team": [
+    {
+     "username": "pi.cai.vision",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.vision",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CAI-CV-02",
+   "name": "AgriSwarm Crop-Scouting Drones",
+   "reference": "CAI-CV-02",
+   "department": "cai.vision",
+   "partners": [
+    "esrl.materials"
+   ],
+   "description": "Coordinated drone swarm for early detection of crop stress.",
+   "team": [
+    {
+     "username": "pi.cai.vision",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.vision",
+     "role": "member"
+    },
+    {
+     "username": "pi.esrl.materials",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CAI-DL-01",
+   "name": "MotorSense Vibration Sensor",
+   "reference": "CAI-DL-01",
+   "department": "cai.dl",
+   "partners": [],
+   "description": "Ultra-low-power wireless sensor that detects bearing faults in industrial motors.",
+   "team": [
+    {
+     "username": "pi.cai.dl",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.dl",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CAI-DL-02",
+   "name": "SafeUpdate Secure OTA Framework",
+   "reference": "CAI-DL-02",
+   "department": "cai.dl",
+   "partners": [
+    "esrl.fuelcell"
+   ],
+   "description": "Secure over-the-air firmware update framework for constrained devices.",
+   "team": [
+    {
+     "username": "pi.cai.dl",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cai.dl",
+     "role": "member"
+    },
+    {
+     "username": "pi.esrl.fuelcell",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-MTE-01",
+   "name": "Sickle Cell Variant Atlas",
+   "reference": "CRIC-MTE-01",
+   "department": "cric.evaluation",
+   "partners": [],
+   "description": "Population genomics study of sickle cell disease variants across five Indian regions.",
+   "team": [
+    {
+     "username": "pi.cric.evaluation",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.evaluation",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-MTE-02",
+   "name": "GenoWatch Pathogen Surveillance",
+   "reference": "CRIC-MTE-02",
+   "department": "cric.evaluation",
+   "partners": [],
+   "description": "Rapid sequencing and analysis pipeline for hospital outbreak surveillance.",
+   "team": [
+    {
+     "username": "pi.cric.evaluation",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.evaluation",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-TM-01",
+   "name": "KIN-7 Kinase Inhibitor Programme",
+   "reference": "CRIC-TM-01",
+   "department": "cric.translational",
+   "partners": [],
+   "description": "Lead optimisation of a kinase inhibitor series for triple-negative breast cancer.",
+   "team": [
+    {
+     "username": "pi.cric.translational",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.translational",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-TM-02",
+   "name": "PEPTIDA Antibiotic Peptide Design",
+   "reference": "CRIC-TM-02",
+   "department": "cric.translational",
+   "partners": [
+    "cai.ml"
+   ],
+   "description": "Machine-learning guided design of antimicrobial peptides against resistant bacteria.",
+   "team": [
+    {
+     "username": "pi.cric.translational",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.translational",
+     "role": "member"
+    },
+    {
+     "username": "pi.cai.ml",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-CT-01",
+   "name": "SugarSmart Diabetes Lifestyle Trial",
+   "reference": "CRIC-CT-01",
+   "department": "cric.trials",
+   "partners": [],
+   "description": "Randomised trial of a digital lifestyle programme for type 2 diabetes.",
+   "team": [
+    {
+     "username": "pi.cric.trials",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.trials",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "CRIC-CT-02",
+   "name": "MediSum Clinical Validation Study",
+   "reference": "CRIC-CT-02",
+   "department": "cric.trials",
+   "partners": [
+    "cai.ml"
+   ],
+   "description": "Clinician-rated validation of AI-generated discharge summaries.",
+   "team": [
+    {
+     "username": "pi.cric.trials",
+     "role": "pi"
+    },
+    {
+     "username": "sci.cric.trials",
+     "role": "member"
+    },
+    {
+     "username": "pi.cai.ml",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-BT-01",
+   "name": "NaStore Sodium-Ion Cells",
+   "reference": "ESRL-BT-01",
+   "department": "esrl.battery",
+   "partners": [
+    "cai.ml"
+   ],
+   "description": "Sodium-ion cell development for stationary grid storage.",
+   "team": [
+    {
+     "username": "pi.esrl.battery",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.battery",
+     "role": "member"
+    },
+    {
+     "username": "pi.cai.ml",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-BT-02",
+   "name": "SSE-Screen Solid Electrolyte Screening",
+   "reference": "ESRL-BT-02",
+   "department": "esrl.battery",
+   "partners": [],
+   "description": "High-throughput screening of sulfide solid electrolytes.",
+   "team": [
+    {
+     "username": "pi.esrl.battery",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.battery",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-EM-01",
+   "name": "TandemX Perovskite-Silicon Cells",
+   "reference": "ESRL-EM-01",
+   "department": "esrl.materials",
+   "partners": [],
+   "description": "Perovskite-on-silicon tandem solar cells targeting 30 percent efficiency.",
+   "team": [
+    {
+     "username": "pi.esrl.materials",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.materials",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-EM-02",
+   "name": "Agri-PV Baramati Pilot",
+   "reference": "ESRL-EM-02",
+   "department": "esrl.materials",
+   "partners": [
+    "cai.vision"
+   ],
+   "description": "Agrivoltaic pilot combining crops and solar panels on a working farm.",
+   "team": [
+    {
+     "username": "pi.esrl.materials",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.materials",
+     "role": "member"
+    },
+    {
+     "username": "pi.cai.vision",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-FC-01",
+   "name": "ElectroH2 Low-Cost PEM Electrolyser",
+   "reference": "ESRL-FC-01",
+   "department": "esrl.fuelcell",
+   "partners": [],
+   "description": "Low-cost proton-exchange-membrane electrolyser stack for green hydrogen.",
+   "team": [
+    {
+     "username": "pi.esrl.fuelcell",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.fuelcell",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "ESRL-FC-02",
+   "name": "TowerCell Fuel-Cell Backup Power",
+   "reference": "ESRL-FC-02",
+   "department": "esrl.fuelcell",
+   "partners": [
+    "cai.dl"
+   ],
+   "description": "Hydrogen fuel-cell backup power for remote telecom towers.",
+   "team": [
+    {
+     "username": "pi.esrl.fuelcell",
+     "role": "pi"
+    },
+    {
+     "username": "sci.esrl.fuelcell",
+     "role": "member"
+    },
+    {
+     "username": "pi.cai.dl",
+     "role": "member"
+    }
+   ]
+  }
+ ],
+ "grants": [
+  {
+   "from": "esrl.battery",
+   "to": {
+    "department": "cai.ml"
+   },
+   "project": "ESRL-BT-01",
+   "level": "internal"
+  },
+  {
+   "from": "cric.evaluation",
+   "to": {
+    "department": "cric.translational"
+   },
+   "project": "CRIC-MTE-01",
+   "level": "internal"
+  },
+  {
+   "from": "esrl.materials",
+   "to": {
+    "unit": "cai"
+   },
+   "project": "ESRL-EM-02",
+   "level": "internal"
+  },
+  {
+   "from": "cric.trials",
+   "to": {
+    "department": "cai.nlp"
+   },
+   "project": "CRIC-CT-02",
+   "level": "internal",
+   "days": 45
+  }
+ ]
+}

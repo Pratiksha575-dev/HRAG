@@ -3,6 +3,10 @@
     python -m app.cli init-db
     python -m app.cli create-hq --username admin --password 'S3cret-pass'
     python -m app.cli seed-demo --password 'Demo-pass-123'
+    python -m app.cli import-org ../data/niart --replace  (load an organisation from a folder)
+    python -m app.cli reindex                              (cut and embed the stored documents again)
+    python -m app.cli list-users
+    python -m app.cli reset-password --username admin      (asks for the new password)
     python -m app.cli empty-data documents      (or: everything)
 """
 from __future__ import annotations
@@ -79,6 +83,24 @@ def seed_demo(conn, password: str) -> dict:
     return created
 
 
+def list_users(conn) -> list:
+    """Sign-in names with role and place. Passwords are stored only as hashes and cannot be shown by anyone."""
+    return conn.execute(
+        "SELECT u.username, u.role, u.full_name, COALESCE(d.name, b.name, '') AS place, u.is_active "
+        "FROM users u LEFT JOIN branches b ON b.id = u.branch_id LEFT JOIN departments d ON d.id = u.dept_id "
+        "ORDER BY CASE u.role WHEN 'hq' THEN 0 WHEN 'director' THEN 1 WHEN 'hod' THEN 2 ELSE 3 END, place, u.username"
+    ).fetchall()
+
+
+def reset_password(conn, username: str, password: str) -> bool:
+    """Set a new password from the server PC (for example when headquarters has forgotten its own)."""
+    if len(password) < 8:
+        raise ValueError("The password needs at least 8 characters")
+    return conn.execute(
+        "UPDATE users SET password_hash = %s, must_change_password = false, token_version = token_version + 1 "
+        "WHERE username = %s", (hash_password(password), username)).rowcount == 1
+
+
 def check_ollama() -> int:
     """Report Ollama reachability, model presence and the real embedding dimension."""
     from .embeddings import EmbeddingError, OllamaEmbedder, ollama_status
@@ -113,20 +135,61 @@ def main(argv=None) -> None:
     d = sub.add_parser("seed-demo")
     d.add_argument("--password", required=True)
     sub.add_parser("check-ollama")
+    sub.add_parser("reindex", help="cut and embed the stored documents again (after an update); keeps all other data")
+    sub.add_parser("list-users")
+    i = sub.add_parser("import-org", help="load an organisation (and its documents) from a folder")
+    i.add_argument("folder")
+    i.add_argument("--password", help="first password for accounts that get created (asked for if left out)")
+    i.add_argument("--require-change", action="store_true", help="everyone must replace that password at first sign-in")
+    i.add_argument("--replace", action="store_true", help="first delete ALL current data except headquarters accounts")
+    i.add_argument("--check", action="store_true", help="only check the folder; change nothing")
+    r = sub.add_parser("reset-password")
+    r.add_argument("--username", required=True)
     e = sub.add_parser("empty-data", help="delete data so an organisation can load its own")
     e.add_argument("mode", choices=["documents", "everything"])
     args = p.parse_args(argv)
 
+    s = get_settings()
     if args.cmd == "check-ollama":
         raise SystemExit(check_ollama())
 
-    s = get_settings()
     if args.cmd == "empty-data":
         from psycopg.conninfo import conninfo_to_dict
         phrase = "EMPTY " + args.mode.upper()
         print(f"This permanently deletes {args.mode} in database '{conninfo_to_dict(s.database_url).get('dbname')}'.")
         if input(f"Type {phrase} to continue: ").strip() != phrase:
             raise SystemExit("aborted")
+    spec = None
+    if args.cmd == "import-org":
+        from psycopg.conninfo import conninfo_to_dict
+        from . import importer
+        try:
+            spec = importer.read(Path(args.folder))
+        except importer.ImportProblem as e:
+            raise SystemExit("\n  ".join(["The folder cannot be imported:", *e.problems]))
+        counts = ", ".join(f"{len(spec[k])} {k}" for k in ("units", "departments", "people", "projects", "grants", "documents"))
+        print(f"folder is valid: {counts}")
+        if args.check:
+            return
+        dbname = conninfo_to_dict(s.database_url).get("dbname")
+        print(f"target database: {dbname}")
+        if args.replace:
+            print(f"--replace DELETES every unit, department, project, document, chat and non-headquarters account in '{dbname}'.")
+            if input("Type REPLACE to continue: ").strip() != "REPLACE":
+                raise SystemExit("aborted")
+        if not args.password:
+            from getpass import getpass
+            args.password = getpass("First password for the new accounts (8+ characters): ")
+        if len(args.password) < 8:
+            raise SystemExit("the password needs at least 8 characters; nothing changed")
+    new_password = None
+    if args.cmd == "reset-password":
+        from getpass import getpass
+        new_password = getpass("New password (8+ characters, not shown while typing): ")
+        if new_password != getpass("Type it again: "):
+            raise SystemExit("the two entries differ; nothing changed")
+        if len(new_password) < 8:
+            raise SystemExit("the password needs at least 8 characters; nothing changed")
     db.init_pool(s.database_url)
     try:
         with db.connection() as conn:
@@ -138,12 +201,49 @@ def main(argv=None) -> None:
                 counts = maintenance.empty(conn, args.mode)
                 audit.log(conn, None, "empty_data", {"mode": args.mode, "removed": counts, "via": "command line"})
                 print("removed:", counts)
+            elif args.cmd in ("import-org", "reindex"):
+                pass                                       # runs below with its own transactions
+            elif args.cmd == "list-users":
+                for u in list_users(conn):
+                    off = "" if u["is_active"] else "  (deactivated)"
+                    print(f"{u['username']:<28} {u['role']:<9} {u['full_name'] or '':<28} {u['place']}{off}")
+            elif args.cmd == "reset-password":
+                from . import audit
+                if not reset_password(conn, args.username, new_password):
+                    raise SystemExit(f"no user called {args.username}")
+                audit.log(conn, None, "password_reset", {"username": args.username, "via": "command line"})
+                print("password changed")
             elif args.cmd == "create-hq":
                 print("HQ user created" if bootstrap_hq(conn, args.username, args.password)
                       else "user already exists")
             elif args.cmd == "seed-demo":
                 print("seeded:", seed_demo(conn, args.password))
                 print("user list written to data/processed/demo_users.csv")
+        if args.cmd == "reindex":
+            from .embeddings import EmbeddingError
+            from .reindex import reindex
+            try:
+                r = reindex(log=lambda m: print(m, flush=True))
+            except EmbeddingError as e:
+                raise SystemExit(f"nothing changed: {e}")
+            print(f"documents processed again: {r['done']} ({r['passages']} passages)")
+            for title, key in (("Highest label changed (check these)", "relabelled"),
+                               ("Left as they were: no stored original, upload them again", "no_original"),
+                               ("Left as they were: could not be processed", "failed")):
+                if r[key]:
+                    print(f"{title}:")
+                    for line in r[key]:
+                        print("  ", line)
+        if args.cmd == "import-org":
+            from . import importer
+            try:
+                stats = importer.run(spec, args.password, require_change=args.require_change, replace=args.replace,
+                                     log=lambda m: print(m, flush=True))
+            except importer.ImportProblem as e:
+                raise SystemExit("\n  ".join(["Import stopped:", *e.problems]))
+            print(f"documents added: {stats['documents']}")
+            for line in stats["failed"]:
+                print("  failed:", line)
     finally:
         db.close_pool()
 

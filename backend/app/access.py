@@ -38,8 +38,8 @@ def load_grants(conn, now: datetime) -> List[Grant]:
     out = []
     for r in conn.execute(
         "SELECT id, grantor_dept_id, grantee_type, grantee_id, project_id, max_level, expires_at, revoked_at "
-        "FROM grants WHERE (revoked_at IS NULL OR revoked_at > %s) AND (expires_at IS NULL OR expires_at > %s)",
-        (now, now)):
+        "FROM grants WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > %s)",
+        (now,)):
         out.append(Grant(str(r["id"]), str(r["grantor_dept_id"]), r["grantee_type"], str(r["grantee_id"]),
                          Level[r["max_level"].upper()],
                          str(r["project_id"]) if r["project_id"] else None, r["expires_at"], r["revoked_at"]))
@@ -85,6 +85,30 @@ def can_access_dept(conn, actor: dict, dept: dict) -> bool:
     if role is Role.DIRECTOR:
         return str(dept["branch_id"]) in subtree(conn, actor["branch_id"])
     return str(dept["id"]) == str(actor["dept_id"])
+
+
+def manages(conn, actor: dict, dept_id) -> bool:
+    """Management authority over the department with this id (never for employees)."""
+    if Role(actor["role"]) is Role.EMPLOYEE:
+        return False
+    dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (dept_id,)).fetchone()
+    return bool(dept) and can_access_dept(conn, actor, dept)
+
+
+def managed_ids(conn, actor: dict) -> Set[str]:
+    """Ids of the departments the actor manages: headquarters all, a Director every department under the headed unit,
+    a HOD their own, anyone else none."""
+    role = Role(actor["role"])
+    if role is Role.HQ:
+        rows = conn.execute("SELECT id FROM departments").fetchall()
+    elif role is Role.DIRECTOR:
+        rows = conn.execute("SELECT id FROM departments WHERE branch_id = ANY(%s::uuid[])",
+                            (list(subtree(conn, actor["branch_id"])),)).fetchall()
+    elif role is Role.HOD:
+        return {str(actor["dept_id"])}
+    else:
+        return set()
+    return {str(r["id"]) for r in rows}
 
 
 def is_project_confidential(conn, actor: dict, project_id, dept_id) -> bool:

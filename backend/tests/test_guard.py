@@ -42,6 +42,36 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(check_answer("Growth was 4.6% [1]", "Growth was 4.5% last year", 1).ok)
 
 
+class ContradictionTests(unittest.TestCase):
+    SRC = "Field trial: the sensors ran for 40 days. The battery lasted 31 days. The pilot budget is confidential."
+
+    def answer(self, draft):
+        r = check_answer(draft, self.SRC, 1)
+        self.assertTrue(r.ok, r.reasons)
+        return r.answer
+
+    def test_a_repeated_answer_and_a_denial_of_it_are_removed(self):
+        draft = ("The battery lasted 31 days.\n\n- The battery lasted 31 days.\n"
+                 "- No information on the battery life is available in the documents.")
+        self.assertEqual(self.answer(draft), "The battery lasted 31 days.")
+        for line in ("The battery life is not mentioned in the documents.", "No information is available in the documents.",
+                     "The documents do not mention the battery."):
+            self.assertEqual(self.answer("The battery lasted 31 days [1].\n- " + line), "The battery lasted 31 days [1].", line)
+
+    def test_saying_that_something_else_is_missing_stays(self):
+        for line in ("No information on the battery cost is available in the documents.",
+                     "The documents do not mention the pilot budget.",
+                     "No information on the battery supplier is available."):
+            draft = "The battery lasted 31 days.\n- " + line
+            self.assertEqual(self.answer(draft), draft, line)
+        timeless = "The battery is a lithium cell.\n- No information on the battery life is available."
+        self.assertEqual(check_answer(timeless, "The battery is a lithium cell.", 1).answer, timeless)
+
+    def test_points_that_say_different_things_are_all_kept(self):
+        draft = "The sensors ran for 40 days.\n- The battery lasted 31 days.\n- The sensors ran well for 40 days."
+        self.assertEqual(self.answer(draft).count("\n- "), 2)
+
+
 class RetrievalHelperTests(unittest.TestCase):
     def test_query_terms(self):
         self.assertEqual(query_terms("What is the Budget? budget!"), ["what", "is", "the", "budget"])

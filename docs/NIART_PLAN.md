@@ -1,7 +1,8 @@
 # NIART: Implementation Plan
 
 **National Institute of Advanced Research & Technology (hypothetical model).**
-Status: *design agreed; Phase 1 (hierarchy, access rules and editing) complete; Phase 2 next.*
+Status: *design agreed; Phases 1 (hierarchy, access rules, editing), 2 (NIART, import, search cache), 3 (chat), 4 (design and layout) and 5 (44 sample documents in three laboratories, bulk upload, download, in-app
+import) complete; leak evaluation and offline update next.*
 
 ---
 

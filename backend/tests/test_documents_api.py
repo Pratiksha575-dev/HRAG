@@ -75,6 +75,50 @@ class DocsApiTests(unittest.TestCase):
         with db.connection() as conn:
             return conn.execute("SELECT count(*) AS n FROM documents WHERE filename=%s", (filename,)).fetchone()["n"]
 
+    def test_reprocessing_cuts_stored_documents_again_and_keeps_their_labels(self):
+        from app.chunking import embedding_text
+        from app.embeddings import from_bytes
+        from app.reindex import reindex
+        text = "Open words about pumps.\n\n[[CONFIDENTIAL]]\n\nThe pump price is five lakh.\n\n[[/CONFIDENTIAL]]"
+        for name, body in (("again.txt", text), ("no_original.txt", "Older upload about valves.")):
+            r = self.upload(self.tok["d_hodXe"], self.dXe, body, name=name)
+            self.assertEqual(r.status_code, 201, r.text)
+        mine = ("SELECT id FROM documents WHERE filename IN ('again.txt', 'no_original.txt')")
+        with db.connection() as conn:
+            ids = [r["id"] for r in conn.execute(mine).fetchall()]
+            schema = sql.Identifier(conn.execute("SELECT rag_schema FROM departments WHERE id=%s",
+                                                 (self.dXe["id"],)).fetchone()["rag_schema"])
+
+        def clear():
+            with db.connection() as conn:
+                conn.execute(sql.SQL("DELETE FROM {}.chunks WHERE document_id = ANY(%s)").format(schema), (ids,))
+                conn.execute("DELETE FROM documents WHERE id = ANY(%s)", (ids,))
+        self.addCleanup(clear)
+        stored = lambda: [(c["content"], c["level"]) for c in self.chunks(self.dXe) if c["document_id"] in ids]
+        before = stored()
+        with db.connection() as conn:                       # as if cut the old way, one of them without an original
+            conn.execute(sql.SQL("UPDATE {}.chunks SET content = 'old cut' WHERE document_id = ANY(%s)").format(schema),
+                         (ids,))
+            conn.execute("DELETE FROM document_files WHERE document_id = "
+                         "(SELECT id FROM documents WHERE filename = 'no_original.txt')")
+        result = reindex(log=lambda m: None)
+        self.assertIn("no_original.txt", result["no_original"])
+        after = stored()
+        self.assertEqual(sorted(after), sorted([b for b in before if "valves" not in b[0]] + [("old cut", "internal")]))
+        self.assertIn(("The pump price is five lakh.", "confidential"), after)
+        vector = next(from_bytes(c["embedding"]) for c in self.chunks(self.dXe) if "pump price" in c["content"])
+        expected = FakeEmbedder().embed_query(embedding_text("The pump price is five lakh.", "again.txt"))
+        self.assertTrue((vector == expected).all())
+
+    def test_reprocessing_changes_nothing_without_the_embedding_model(self):
+        from app.reindex import reindex
+        broken = mock.Mock()
+        broken.embed_query.side_effect = EmbeddingError("down")
+        before = [c["id"] for c in self.chunks(self.dXe)]
+        with mock.patch("app.reindex.get_embedder", return_value=broken), self.assertRaises(EmbeddingError):
+            reindex(log=lambda m: None)
+        self.assertEqual([c["id"] for c in self.chunks(self.dXe)], before)
+
     # ------------------------------------------------------------ projects
     def test_project_authority_and_scoping(self):
         body = lambda n, d, **k: {"name": n, "owner_dept_id": d["id"], **k}

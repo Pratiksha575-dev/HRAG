@@ -9,3 +9,4 @@ data/processed/
 models/
 frontend/release/
 offline_files/
+backups/

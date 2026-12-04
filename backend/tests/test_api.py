@@ -80,12 +80,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get("garbage.token.value", "/auth/me").status_code, 401)
 
     def test_change_password(self):
-        self.user("pwuser", "employee", dept=self.dAh["id"], token=self.tok["hodAh"])
+        self.user("pwuser", "employee", dept=self.dAh["id"])
         t = self.login("pwuser")
         r = self.post(t, "/auth/change-password", {"old_password": "wrong-old", "new_password": "NewPassw0rd!"})
         self.assertEqual(r.status_code, 400)
+        r = self.post(t, "/auth/change-password", {"old_password": PW, "new_password": PW})
+        self.assertEqual(r.status_code, 400)                     # must be a different one
         r = self.post(t, "/auth/change-password", {"old_password": PW, "new_password": "NewPassw0rd!"})
-        self.assertEqual(r.status_code, 204)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.get(t, "/auth/me").status_code, 401)             # earlier sign-ins end
+        self.assertEqual(self.get(r.json()["access_token"], "/auth/me").status_code, 200)
         self.login("pwuser", "NewPassw0rd!")
 
     # ---- org structure
@@ -121,29 +125,83 @@ class ApiTests(unittest.TestCase):
         self.assertEqual([d["name"] for d in emp_tree[0]["departments"]], ["Health"])
 
     # ---- users
-    def test_role_authority_for_user_creation(self):
-        # director may create HOD/employee in own branch, not other branch
-        self.assertEqual(self.post(self.tok["dirA"], "/org/users",
-            {"username": "empAe1", "password": PW, "role": "employee", "dept_id": self.dAe["id"]}).status_code, 201)
-        self.assertEqual(self.post(self.tok["dirA"], "/org/users",
-            {"username": "empBx", "password": PW, "role": "employee", "dept_id": self.dBh["id"]}).status_code, 403)
-        # director cannot create directors or HQ
-        self.assertEqual(self.post(self.tok["dirA"], "/org/users",
-            {"username": "dirA2", "password": PW, "role": "director", "branch_id": self.bA["id"]}).status_code, 403)
-        # HOD: only employees in own dept
-        h = self.tok["hodAh"]
-        self.assertEqual(self.post(h, "/org/users",
-            {"username": "empAh2", "password": PW, "role": "employee", "dept_id": self.dAh["id"]}).status_code, 201)
-        self.assertEqual(self.post(h, "/org/users",
-            {"username": "hodX", "password": PW, "role": "hod", "dept_id": self.dAh["id"]}).status_code, 403)
-        self.assertEqual(self.post(h, "/org/users",
-            {"username": "empAe2", "password": PW, "role": "employee", "dept_id": self.dAe["id"]}).status_code, 403)
-        # employee cannot create anyone
-        self.assertEqual(self.post(self.tok["empAh"], "/org/users",
-            {"username": "zzz", "password": PW, "role": "employee", "dept_id": self.dAh["id"]}).status_code, 403)
+    def test_only_headquarters_creates_accounts(self):
+        body = {"username": "nope1", "password": PW, "role": "employee", "dept_id": self.dAh["id"]}
+        for who in ("dirA", "hodAh", "empAh"):
+            self.assertEqual(self.post(self.tok[who], "/org/users", body).status_code, 403, who)
+
+    def test_who_may_ask_for_which_account(self):
+        ask = lambda who, **kw: self.post(self.tok[who], "/account-requests", {"full_name": "New Person", **kw}).status_code
+        self.assertEqual(ask("dirA", role="employee", dept_id=self.dAe["id"]), 201)
+        self.assertEqual(ask("dirA", role="employee", dept_id=self.dBh["id"]), 403)      # another unit
+        self.assertEqual(ask("dirA", role="director", branch_id=self.bA["id"]), 403)     # only below the own unit
+        self.assertEqual(ask("hodAh", role="employee", dept_id=self.dAh["id"]), 201)
+        self.assertEqual(ask("hodAh", role="hod", dept_id=self.dAh["id"]), 403)
+        self.assertEqual(ask("hodAh", role="employee", dept_id=self.dAe["id"]), 403)
+        self.assertEqual(ask("empAh", role="employee", dept_id=self.dAh["id"]), 403)
+        self.assertEqual(ask("hodAh", role="hq"), 422)
+
+    def test_request_approval_temporary_password_and_first_sign_in(self):
+        made = self.post(self.tok["hodAh"], "/account-requests",
+                         {"full_name": "Asha Verma", "designation": "Scientist", "role": "employee",
+                          "dept_id": self.dAh["id"], "username": "asha"})
+        self.assertEqual(made.status_code, 201)
+        rid = made.json()["id"]
+        approve = {"username": "asha.verma", "password": "Temp-pass-1"}
+        for who in ("hodAh", "dirA"):                                   # deciding is for headquarters
+            self.assertEqual(self.post(self.tok[who], f"/account-requests/{rid}/approve", approve).status_code, 403)
+        done = self.post(self.hq, f"/account-requests/{rid}/approve", approve)
+        self.assertEqual(done.status_code, 200, done.text)
+        self.assertEqual(self.post(self.hq, f"/account-requests/{rid}/approve", approve).status_code, 409)
+        mine = next(x for x in self.get(self.tok["hodAh"], "/account-requests").json() if x["id"] == rid)
+        self.assertEqual((mine["status"], mine["created_username"]), ("approved", "asha.verma"))
+        self.assertNotIn("Temp-pass-1", str(mine))                       # the requester never gets the password
+        self.assertEqual(self.get(self.tok["dirA"], "/account-requests").json().count(mine), 0)
+
+        login = self.c.post("/auth/login", json={"username": "asha.verma", "password": "Temp-pass-1"}).json()
+        self.assertTrue(login["user"]["must_change_password"])
+        temp = login["access_token"]
+        self.assertEqual(self.get(temp, "/auth/me").status_code, 200)
+        for path in ("/documents", "/chat/sessions", "/org/tree", "/projects"):    # nothing else until changed
+            self.assertEqual(self.get(temp, path).status_code, 403, path)
+        self.assertEqual(self.post(temp, "/chat", {"message": "hello"}).status_code, 403)
+        changed = self.post(temp, "/auth/change-password", {"old_password": "Temp-pass-1", "new_password": "My-own-pass-9"})
+        self.assertEqual(changed.status_code, 200)
+        self.assertFalse(changed.json()["user"]["must_change_password"])
+        self.assertEqual(self.get(changed.json()["access_token"], "/documents").status_code, 200)
+
+    def test_request_rejection(self):
+        rid = self.post(self.tok["dirA"], "/account-requests",
+                        {"full_name": "No Thanks", "role": "employee", "dept_id": self.dAh["id"]}).json()["id"]
+        r = self.post(self.hq, f"/account-requests/{rid}/reject", {"note": "No vacancy"})
+        self.assertEqual((r.status_code, r.json()["status"], r.json()["decision_note"]), (200, "rejected", "No vacancy"))
+
+    def test_only_headquarters_changes_sign_in_names_and_passwords(self):
+        u = self.user("resetme", "employee", dept=self.dAh["id"])
+        old = self.login("resetme")
+        patch = lambda tok, body: self.c.patch(f"/org/users/{u['id']}", json=body, headers={"Authorization": f"Bearer {tok}"})
+        for body in ({"username": "other"}, {"new_password": "Another-pass-2"}):
+            self.assertEqual(patch(self.tok["hodAh"], body).status_code, 403)
+            self.assertEqual(patch(self.tok["dirA"], body).status_code, 403)
+        self.assertEqual(patch(self.tok["hodAh"], {"full_name": "Fine To Edit"}).status_code, 200)
+        self.assertEqual(patch(self.hq, {"new_password": "Another-pass-2", "require_change": True}).status_code, 200)
+        self.assertEqual(self.get(old, "/auth/me").status_code, 401)        # the old sign-in ends with the reset
+        self.assertTrue(self.get(self.login("resetme", "Another-pass-2"), "/auth/me").json()["must_change_password"])
+
+    def test_command_line_password_recovery(self):
+        self.user("forgot", "employee", dept=self.dAh["id"])
+        old = self.login("forgot")
+        with db.connection() as conn:
+            self.assertTrue(cli.reset_password(conn, "forgot", "Recovered-pass-3"))
+            self.assertFalse(cli.reset_password(conn, "nobody-here", "Recovered-pass-3"))
+            listed = cli.list_users(conn)
+        self.assertEqual(self.get(old, "/auth/me").status_code, 401)
+        self.login("forgot", "Recovered-pass-3")
+        self.assertIn("forgot", [x["username"] for x in listed])
+        self.assertNotIn("password_hash", listed[0])
 
     def test_one_hod_per_department_and_duplicate_username(self):
-        r = self.post(self.tok["dirA"], "/org/users",
+        r = self.post(self.hq, "/org/users",
             {"username": "hodAh-second", "password": PW, "role": "hod", "dept_id": self.dAh["id"]})
         self.assertEqual(r.status_code, 409)
         r = self.post(self.hq, "/org/users",
@@ -163,7 +221,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.get(self.tok["empAh"], "/org/users").status_code, 403)
 
     def test_deactivation_blocks_login_and_existing_token(self):
-        u = self.user("victim", "employee", dept=self.dAh["id"], token=self.tok["hodAh"])
+        u = self.user("victim", "employee", dept=self.dAh["id"])
         t = self.login("victim")
         r = self.c.patch(f"/org/users/{u['id']}", json={"is_active": False},
                          headers={"Authorization": f"Bearer {self.tok['hodAh']}"})

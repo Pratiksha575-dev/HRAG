@@ -1,5 +1,6 @@
 """The layered organisation end to end through the API: clusters, partner sharing, project teams, the new levels,
 person and cluster grants, editing names, Internal Audit, and emptying the data (fake embedder + fake LLM)."""
+import base64
 import json
 import unittest
 
@@ -65,6 +66,8 @@ class NiartApiTests(unittest.TestCase):
                                {"name": "NT Joint Electrode", "owner_dept_id": cls.dBatt["id"],
                                 "participant_dept_ids": [cls.dNano["id"]]})
         pid = cls.project["id"]
+        invite = next(x for x in cls.must(200, "get", "nt_hod_nano", "/cowork/requests") if x["project_id"] == pid)
+        cls.must(200, "post", "nt_hod_nano", f"/cowork/requests/{invite['id']}/decide", {"accept": True})
         cls.must(201, "post", "nt_hod_batt", f"/projects/{pid}/members", {"user_id": cls.ids["nt_pi_batt"], "role": "pi"})
         cls.must(201, "post", "nt_hod_nano", f"/projects/{pid}/members", {"user_id": cls.ids["nt_member_nano"]})
         cls.shared = cls.upload("nt_hod_batt", cls.dBatt, "shared.txt", SHARED, project_id=pid, partner_shared="true")
@@ -217,6 +220,19 @@ class NiartApiTests(unittest.TestCase):
         self.must(403, "patch", "nt_hod_batt", "/org/profile", {"org_name": "Nope"})
         reset = self.must(200, "patch", "hq", "/org/profile", {"org_name": "", "role_hod": ""})
         self.assertEqual(reset["role_hod"], "Department Head")
+
+    def test_emblem_upload_is_headquarters_only_and_checked(self):
+        magic = bytes.fromhex("89504e470d0a1a0a")                          # the PNG file signature
+        uri = lambda raw: "data:image/png;base64," + base64.b64encode(raw).decode()
+        png = uri(magic + b"0" * 40)
+        self.must(403, "put", "nt_dg_mat", "/org/emblem", {"image": png})
+        for bad in ("data:image/svg+xml;base64,PHN2Zz4=", uri(b"<script>"), "data:image/png;base64,***",
+                    "https://example.org/logo.png", uri(magic + b"0" * 210_000)):
+            self.must(422, "put", "hq", "/org/emblem", {"image": bad})
+        self.must(204, "put", "hq", "/org/emblem", {"image": png})
+        self.assertEqual(self.c.get("/org/profile").json()["org_emblem"], png)     # public: shown at sign-in
+        self.must(204, "delete", "hq", "/org/emblem")
+        self.assertEqual(self.c.get("/org/profile").json()["org_emblem"], "")
 
     def test_units_and_departments_in_use_cannot_be_deleted(self):
         self.must(409, "delete", "hq", f"/org/branches/{self.materials['id']}")

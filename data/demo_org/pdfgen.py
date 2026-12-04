@@ -33,12 +33,12 @@ class Doc(FPDF):
     def __init__(self, spec: dict):
         super().__init__(format="A4")
         self.spec = spec
-        self.accent = LAB_COLORS.get(spec["lab"], (67, 56, 202))
+        self.accent = spec.get("accent") or LAB_COLORS.get(spec["lab"], (67, 56, 202))
         self.set_margins(20, 18, 20)
         self.set_auto_page_break(True, margin=20)
         self.set_title(clean(spec["title"]))
-        self.set_author("Meridian Institute for Applied Research")
-        self.set_creator("MIAR document generator")
+        self.set_author(spec.get("org_full", "Meridian Institute for Applied Research"))
+        self.set_creator(f"{spec.get('org_short', 'MIAR')} document generator")
 
     def footer(self):
         s = self.spec
@@ -48,7 +48,8 @@ class Doc(FPDF):
         self.line(20, self.get_y() - 1.5, 190, self.get_y() - 1.5)
         self.set_font("Helvetica", "", 7.5)
         self.set_text_color(110, 110, 120)
-        left = clean(f"MIAR | {s['lab']} | {s['dept']} | {s['code']} | {s['kind']} | {s['classification'].title()}")
+        level = s.get("badge", s["classification"]).title()
+        left = clean(f"{s.get('org_short', 'MIAR')} | {s['lab']} | {s['dept']} | {s['code']} | {s['kind']} | {level}")
         self.cell(150, 5, left, align="L")
         self.cell(20, 5, f"Page {self.page_no()}/{{nb}}", align="R")
 
@@ -65,9 +66,9 @@ def render(spec: dict) -> bytes:
     pdf.set_xy(20, 4)
     pdf.set_font("Helvetica", "B", 9)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(110, 6, "MERIDIAN INSTITUTE FOR APPLIED RESEARCH")
+    pdf.cell(130 if "org_name" in spec else 110, 6, clean(spec.get("org_name", "MERIDIAN INSTITUTE FOR APPLIED RESEARCH")))
     pdf.set_font("Helvetica", "", 9)
-    pdf.cell(60, 6, clean(spec["lab"].upper()), align="R")
+    pdf.cell(40 if "org_name" in spec else 60, 6, clean(spec.get("header_right", spec["lab"]).upper()), align="R")
 
     # title block
     pdf.set_xy(20, 24)
@@ -82,11 +83,12 @@ def render(spec: dict) -> bytes:
     pdf.ln(2)
 
     # classification badge
-    cr, cg, cb = CLASS_COLORS[spec["classification"]]
+    cr, cg, cb = spec.get("badge_colour") or CLASS_COLORS[spec["classification"]]
     pdf.set_fill_color(cr, cg, cb)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 8)
-    label = clean(spec["classification"].upper() + (" - DEPARTMENT ONLY" if not spec.get("shareable", True) else ""))
+    restricted = " - DEPARTMENT RESTRICTED" if "badge" in spec else " - DEPARTMENT ONLY"
+    label = clean(spec.get("badge", spec["classification"].upper()) + (restricted if not spec.get("shareable", True) else ""))
     pdf.cell(pdf.get_string_width(label) + 8, 6, label, fill=True, align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 

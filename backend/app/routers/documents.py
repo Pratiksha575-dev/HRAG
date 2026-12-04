@@ -3,26 +3,32 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
 from .. import access, db, viewer
 from ..access import can_access_dept, is_project_confidential, subtree
 from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
-from ..ingest import LEVEL_NAMES, IngestError, delete_document, ingest_document, own_dept_level, set_partner_sharing
+from ..ingest import (LEVEL_NAMES, IngestError, delete_document, ingest_document, own_dept_level, set_partner_sharing,
+                      set_view_only)
 from ..policy import Level, Role
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 COLS = ("d.id, d.dept_id, d.project_id, d.filename, d.doc_type, d.default_level, d.shareable, "
-        "d.partner_shared, d.status, d.chunk_count, d.size_bytes, d.max_level, d.uploaded_by, d.created_at")
+        "d.partner_shared, d.view_only, d.status, d.chunk_count, d.size_bytes, d.max_level, d.uploaded_by, d.created_at")
 
 
 class SharingIn(BaseModel):
     partner_shared: bool
+
+
+class ViewOnlyIn(BaseModel):
+    view_only: bool
 
 
 @router.post("", status_code=201)
@@ -34,6 +40,7 @@ async def upload(
     shareable: bool = Form(True),
     partner_shared: bool = Form(False),
     doc_type: Optional[str] = Form(None),
+    view_only: bool = Form(False),
     user: CurrentUser = Depends(get_current_user),
 ):
     level = LEVEL_NAMES.get(default_level.strip().lower())
@@ -44,7 +51,7 @@ async def upload(
     try:
         res = ingest_document(user.row, dept_id, file.filename or "upload", data,
                               default_level=level, shareable=shareable,
-                              project_id=project_id, doc_type=doc_type, partner_shared=partner_shared)
+                              project_id=project_id, doc_type=doc_type, partner_shared=partner_shared, view_only=view_only)
     except IngestError as e:
         raise HTTPException(e.status, e.message)
     return {"id": res.document_id, "chunk_count": res.chunk_count,
@@ -89,6 +96,12 @@ def list_documents(dept_id: Optional[UUID] = None, user: CurrentUser = Depends(g
                             args).fetchall()
 
 
+@router.get("/shared")
+def list_shared(user: CurrentUser = Depends(get_current_user)):
+    """Other departments' documents that were shared with the caller or belong to a project they take part in."""
+    return viewer.shared_documents(user.row, user.policy_user)
+
+
 @router.get("/{doc_id}/view")
 def view(doc_id: UUID, chunk: Optional[int] = None, user: CurrentUser = Depends(get_current_user)):
     """Open a document (or a cited source) with the caller's CURRENT permissions; unreadable passages are
@@ -97,6 +110,27 @@ def view(doc_id: UUID, chunk: Optional[int] = None, user: CurrentUser = Depends(
         return viewer.view_document(user.row, user.policy_user, doc_id, chunk)
     except viewer.ViewError as e:
         raise HTTPException(e.status, e.message)
+
+
+@router.get("/{doc_id}/download")
+def download(doc_id: UUID, user: CurrentUser = Depends(get_current_user)):
+    """The original file, only for someone who may read all of it right now (see app/viewer.py)."""
+    try:
+        filename, data = viewer.download_document(user.row, user.policy_user, doc_id)
+    except viewer.ViewError as e:
+        raise HTTPException(e.status, e.message)
+    return Response(content=data, media_type="application/octet-stream",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+                             "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@router.patch("/{doc_id}/view-only")
+def view_only_setting(doc_id: UUID, body: ViewOnlyIn, user: CurrentUser = Depends(get_current_user)):
+    try:
+        set_view_only(user.row, doc_id, body.view_only)
+    except IngestError as e:
+        raise HTTPException(e.status, e.message)
+    return {"id": str(doc_id), "view_only": body.view_only}
 
 
 @router.get("/{doc_id}")

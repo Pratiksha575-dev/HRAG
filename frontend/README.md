@@ -8,11 +8,12 @@ fingerprint) in Electron's userData folder.
 ## Screens
 | Tab | Who | Backed by |
 |---|---|---|
-| Chat (citations, RESTRICTED banner + "Request access") | everyone | `/chat`, `/access-requests` |
-| Documents (upload with default level, dept-only, paragraph-labelling helper; list/delete) | everyone (server limits) | `/documents`, `/org/tree`, `/projects` |
-| My requests | everyone | `/access-requests?box=mine` |
-| Requests inbox (approve with level/expiry, deny) | HOD, Director, HQ | `/access-requests?box=inbox`, `/decide` |
-| Grants (create / revoke) | HOD, Director, HQ | `/grants` |
+| Chat (citations, RESTRICTED banner + "Request access", lists of shared files) | everyone | `/chat`, `/access-requests` |
+| Documents (upload with default level, dept-only, paragraph-labelling helper; list grouped by project, plus "shared with you" files; delete) | everyone (server limits) | `/documents`, `/documents/shared`, `/org/tree`, `/projects` |
+| Requests & grants, with a bell and count. Tabs: To decide | HOD, Director, HQ | `/access-requests?box=inbox`, `/cowork/requests`, `/notifications` |
+| ... Co-working (managers) / Joint projects (employees) | all but HQ | `/joint-projects`, `/cowork/*` |
+| ... My requests | all but HQ | `/access-requests?box=mine` |
+| ... Grants (create / revoke) or Shared with me | everyone | `/grants`, `/grants/received` |
 | Admin (org tree, users, clearance, projects) | HOD, Director, HQ | `/org/*`, `/projects` |
 | Audit (filter by action/user) | HOD, Director, HQ | `GET /audit` (role-scoped: HQ all, Director branch, HOD dept) |
 

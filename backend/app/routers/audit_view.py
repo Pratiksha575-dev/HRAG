@@ -7,10 +7,12 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from .. import db
+from .. import db, profile
 from ..access import subtree
+from ..audit_text import Describer
 from ..deps import CurrentUser, get_current_user
 from ..policy import Role
+from .overview import managed_departments
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -42,9 +44,18 @@ def list_audit(
         if username:
             where.append("u.username = %s")
             params.append(username)
-        sql = ("SELECT a.id, a.at, u.username, a.action, a.detail, a.scope, a.chunk_ids "
+        sql = ("SELECT a.id, a.at, u.username, u.full_name, a.action, a.detail, a.chunk_ids "
                "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id")
         if where:
             sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY a.id DESC LIMIT %s OFFSET %s"
-        return conn.execute(sql, params + [limit, offset]).fetchall()
+        rows = conn.execute(sql, params + [limit, offset]).fetchall()
+        # the same entries in plain words; the stored record stays in "detail". The passage ids are only counted and the
+        # permission lists are not sent at all: no screen shows them, and for headquarters they made the reply over a megabyte
+        words = Describer(conn, profile.load(conn),
+                          None if user.role is Role.HQ else {str(i) for i in managed_departments(conn, user)})
+        out = []
+        for r in rows:
+            passages = r.pop("chunk_ids") or []
+            out.append({**r, **words.describe(r["action"], r["detail"] or {}, len(passages))})
+        return out

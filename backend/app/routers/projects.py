@@ -1,5 +1,6 @@
 """Projects: owned by one department, optionally with partner departments anywhere in the organisation, and a team
-(Principal Investigator and members)."""
+(Principal Investigator and members). A department becomes a partner through cowork.py: at once when the caller
+manages both sides, otherwise by invitation."""
 from __future__ import annotations
 
 from typing import List, Literal, Optional
@@ -10,9 +11,10 @@ from psycopg import errors, sql
 from pydantic import BaseModel, Field
 
 from .. import audit, db, projects_service
-from ..access import can_access_dept, subtree
+from ..access import manages, subtree
 from ..deps import CurrentUser, get_current_user, require_roles
 from ..policy import Role
+from .cowork import end_partnership, invite_or_add
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -62,10 +64,7 @@ def _project(conn, project_id):
 
 
 def _manages(conn, user: CurrentUser, dept_id) -> bool:
-    if user.role is Role.EMPLOYEE:
-        return False
-    dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s", (dept_id,)).fetchone()
-    return bool(dept) and can_access_dept(conn, user.row, dept)
+    return manages(conn, user.row, dept_id)
 
 
 def _is_pi(conn, user: CurrentUser, project_id) -> bool:
@@ -75,11 +74,25 @@ def _is_pi(conn, user: CurrentUser, project_id) -> bool:
 
 @router.post("", status_code=201)
 def create_project(body: ProjectIn, user: CurrentUser = Depends(require_roles(*MANAGERS))):
+    """Partner departments the caller manages join at once; any other named one is invited and has to accept."""
+    wanted = [d for d in dict.fromkeys(body.participant_dept_ids) if d != body.owner_dept_id]
+    with db.connection() as conn:
+        if wanted and conn.execute("SELECT count(*) AS n FROM departments WHERE id = ANY(%s)",
+                                   (wanted,)).fetchone()["n"] != len(wanted):
+            raise HTTPException(404, "A participant department was not found")
+        direct = [d for d in wanted if _manages(conn, user, d)]
     try:
-        return projects_service.create_project(
-            user.row, body.name, body.owner_dept_id, body.external_id, body.description, body.participant_dept_ids)
+        created = projects_service.create_project(
+            user.row, body.name, body.owner_dept_id, body.external_id, body.description, direct)
     except projects_service.ProjectError as e:
         raise HTTPException(e.status, e.message)
+    invited = [d for d in wanted if d not in direct]
+    if invited:
+        with db.connection() as conn:
+            project = {"id": created["id"], "owner_dept_id": created["owner_dept_id"]}
+            for dept_id in invited:
+                invite_or_add(conn, user.row, project, dept_id)
+    return {**created, "invited_dept_ids": invited}
 
 
 @router.get("")
@@ -130,35 +143,27 @@ def edit_project(project_id: UUID, body: ProjectPatch, user: CurrentUser = Depen
 # ---------------------------------------------------------------- partners
 @router.post("/{project_id}/partners", status_code=201)
 def add_partner(project_id: UUID, body: PartnerIn, user: CurrentUser = Depends(require_roles(*MANAGERS))):
+    """Adds the department at once if the caller manages it too; otherwise sends it an invitation ("invited")."""
     with db.connection() as conn:
         p = _project(conn, project_id)
         if not _manages(conn, user, p["owner_dept_id"]):
             raise HTTPException(403, "Only the owning department's management can add partners")
-        if str(body.dept_id) == str(p["owner_dept_id"]):
-            raise HTTPException(400, "The owning department is already part of the project")
-        if not conn.execute("SELECT 1 FROM departments WHERE id = %s", (body.dept_id,)).fetchone():
-            raise HTTPException(404, "Department not found")
-        conn.execute("INSERT INTO project_departments(project_id, dept_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
-                     (project_id, body.dept_id))
-        audit.log(conn, str(user.row["id"]), "project_partner_add",
-                  {"project_id": str(project_id), "dept_id": str(body.dept_id)})
-        return _project(conn, project_id)
+        if any(str(body.dept_id) == str(d) for d in p["participant_dept_ids"]):
+            return {**p, "invited": False}
+        _, joined = invite_or_add(conn, user.row, p, body.dept_id)
+        return {**_project(conn, project_id), "invited": not joined}
 
 
 @router.delete("/{project_id}/partners/{dept_id}", status_code=204)
 def remove_partner(project_id: UUID, dept_id: UUID, user: CurrentUser = Depends(require_roles(*MANAGERS))):
-    """Ends partner access at once: the partner's team members leave the project too."""
+    """Ends co-working: all access that came with it stops at once (cowork.end_partnership)."""
     with db.connection() as conn:
         p = _project(conn, project_id)
         if not (_manages(conn, user, p["owner_dept_id"]) or _manages(conn, user, dept_id)):
-            raise HTTPException(403, "Only the owning or the partner department's management can remove a partner")
-        if not conn.execute("DELETE FROM project_departments WHERE project_id = %s AND dept_id = %s",
-                            (project_id, dept_id)).rowcount:
+            raise HTTPException(403, "Only the owning or the partner department's management can end co-working")
+        if not any(str(dept_id) == str(d) for d in p["participant_dept_ids"]):
             raise HTTPException(404, "That department is not a partner of this project")
-        conn.execute("DELETE FROM project_members WHERE project_id = %s AND user_id IN "
-                     "(SELECT id FROM users WHERE dept_id = %s)", (project_id, dept_id))
-        audit.log(conn, str(user.row["id"]), "project_partner_remove",
-                  {"project_id": str(project_id), "dept_id": str(dept_id)})
+        end_partnership(conn, user.row, p, dept_id)
     return Response(status_code=204)
 
 

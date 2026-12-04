@@ -1,6 +1,6 @@
 {
   "name": "hrag-client",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "HRAG desktop client (Electron + React)",
   "main": "electron/main.cjs",
@@ -26,6 +26,9 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "HRAG Client Portable ${version}.exe"
     },
     "directories": {
       "output": "release"

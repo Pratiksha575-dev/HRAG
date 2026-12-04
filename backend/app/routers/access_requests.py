@@ -1,6 +1,6 @@
-"""Access requests raised from a RESTRICTED chat reply.
+"""Access requests, raised from a RESTRICTED chat reply or for a joint project (coprojects.py).
 
-The client sends only the chat message id; the server reads the restricted department ids from that
+From a chat reply the client sends only the chat message id; the server reads the restricted department ids from that
 message's server-side metadata, so the client never learns or chooses them. The target department's
 HOD (or the Directors above it / HQ) approves or denies. Approval creates a revocable grant to the requester's
 department (or unit, for a Director), or to that one person if the decider chooses. A same-department request
@@ -26,9 +26,10 @@ router = APIRouter(prefix="/access-requests", tags=["access-requests"])
 LISTING = (
     "SELECT ar.id, ar.status, ar.question, ar.created_at, ar.decided_at, ar.grant_id, ar.decision_note, "
     "tb.name || ' / ' || td.name AS target, u.username AS requester, rb.name AS requester_branch, "
-    "rd.name AS requester_dept, td.branch_id AS _target_branch "
+    "rd.name AS requester_dept, td.branch_id AS _target_branch, ar.project_id, p.name AS project "
     "FROM access_requests ar JOIN departments td ON td.id = ar.target_dept_id "
     "JOIN branches tb ON tb.id = td.branch_id JOIN users u ON u.id = ar.requester_id "
+    "LEFT JOIN projects p ON p.id = ar.project_id "
     "LEFT JOIN branches rb ON rb.id = u.branch_id LEFT JOIN departments rd ON rd.id = u.dept_id "
 )
 
@@ -81,7 +82,7 @@ def create_requests(body: RequestIn, user: CurrentUser = Depends(get_current_use
             if not conn.execute("SELECT 1 FROM departments WHERE id = %s", (did,)).fetchone():
                 continue                                   # the department was removed since the reply
             existing = conn.execute(LISTING + "WHERE ar.requester_id = %s AND ar.target_dept_id = %s "
-                                    "AND ar.status = 'open'", (uid, did)).fetchone()
+                                    "AND ar.project_id IS NULL AND ar.status = 'open'", (uid, did)).fetchone()
             if existing:
                 out.append(_public(existing, False))
                 continue
@@ -124,7 +125,7 @@ def decide_request(request_id: UUID, body: DecisionIn,
                    user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR, Role.HOD))):
     expires = _future(body.expires_at) if body.approve else None
     with db.connection() as conn:
-        ar = conn.execute("SELECT id, requester_id, target_dept_id, status FROM access_requests "
+        ar = conn.execute("SELECT id, requester_id, target_dept_id, project_id, status FROM access_requests "
                           "WHERE id = %s FOR UPDATE", (request_id,)).fetchone()
         dept = conn.execute("SELECT id, branch_id FROM departments WHERE id = %s",
                             (ar["target_dept_id"],)).fetchone() if ar else None
@@ -137,8 +138,14 @@ def decide_request(request_id: UUID, body: DecisionIn,
         if body.approve:
             req = conn.execute("SELECT id, role, branch_id, dept_id FROM users WHERE id = %s",
                                (ar["requester_id"],)).fetchone()
-            if body.project_id is not None:
-                validate_project_for_grantor(conn, body.project_id, ar["target_dept_id"])
+            project_id = body.project_id
+            if ar["project_id"] is not None:
+                # asked for one project: approval can never give more than that project
+                if project_id is not None and str(project_id) != str(ar["project_id"]):
+                    raise HTTPException(400, "This request is for one project: it can only be approved for that project")
+                project_id = ar["project_id"]
+            if project_id is not None:
+                validate_project_for_grantor(conn, project_id, ar["target_dept_id"])
             if req["dept_id"] is not None and str(req["dept_id"]) == str(ar["target_dept_id"]):
                 # own department, insufficient clearance: raise the employee's clearance
                 if req["role"] != "employee":
@@ -155,7 +162,7 @@ def decide_request(request_id: UUID, body: DecisionIn,
                 if gid is None:
                     raise HTTPException(400, "Requester has no department or unit to grant to")
                 grant_id = create_grant_row(conn, user.row["id"], ar["target_dept_id"], gtype, gid,
-                                            body.project_id, body.max_level, expires)
+                                            project_id, body.max_level, expires)
                 effect = f"grant_to_{gtype}"
         conn.execute(
             "UPDATE access_requests SET status = %s, decided_by = %s, decided_at = now(), grant_id = %s, "

@@ -107,7 +107,9 @@ class Grant:
     revoked_at: Optional[datetime] = None
 
     def is_active(self, now: datetime) -> bool:
-        if self.revoked_at is not None and self.revoked_at <= now:
+        # Revoked is revoked, whatever the clocks say: the database stamps revoked_at with a finer clock than Python
+        # reads (Windows: up to ~16 ms apart), so comparing it with `now` would keep a just-revoked grant alive.
+        if self.revoked_at is not None:
             return False
         if self.expires_at is not None and self.expires_at <= now:
             return False

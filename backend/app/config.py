@@ -43,6 +43,8 @@ class Settings:
     keep_alive: str        # how long Ollama keeps the models loaded after a request ("30m", "-1" = forever)
     max_tokens: int        # cap on generated tokens (bounds answer time)
     warmup: bool           # load models into memory when the API starts
+    general_knowledge: bool   # may plainly general questions be answered from the model alone, clearly marked
+    detail_tokens: int     # cap on generated tokens when a detailed explanation is asked for
 
 
 @lru_cache
@@ -76,6 +78,8 @@ def get_settings() -> Settings:
         min_similarity=float(os.environ.get("HRAG_MIN_SIMILARITY", "0.55")),
         history_turns=int(os.environ.get("HRAG_HISTORY_TURNS", "3")),
         keep_alive=os.environ.get("HRAG_KEEP_ALIVE", "60m"),
-        max_tokens=int(os.environ.get("HRAG_MAX_TOKENS", "250")),
+        max_tokens=int(os.environ.get("HRAG_MAX_TOKENS", "300")),
         warmup=os.environ.get("HRAG_WARMUP", "true").lower() == "true",
+        general_knowledge=os.environ.get("HRAG_GENERAL_KNOWLEDGE", "false").lower() == "true",
+        detail_tokens=int(os.environ.get("HRAG_DETAIL_TOKENS", "700")),
     )

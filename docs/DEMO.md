@@ -69,13 +69,13 @@ load forecasting project?"* The bot says it is RESTRICTED and names the owning d
 figure. Click **Request access**.
 
 **4. Decision by the head.** Sign in as `rohan.mehta` (HOD): the same question now answers with the confidential
-terms. Open **Requests inbox**, approve or deny Ananya's request. Approving the same-department request raises her
+terms. Open **Requests & grants** (the bell shows the waiting request), tab **To decide**, approve or deny Ananya's request. Approving the same-department request raises her
 clearance to confidential; sign back in as Ananya and re-ask.
 
 **5. Cross-lab sharing (grants).** As `ananya.krishnan` ask: *"How efficient is the NaStore pilot battery and how
 many cycles has it run?"* She can read the Pune Lab's NaStore report because Pune Battery Materials granted its
 Bengaluru AI & ML team access (limited to that project, internal level). The cell-cost paragraph in the same file stays
-hidden. As `prakash.joshi` open **Sharing** and revoke the grant; ask again, and access is gone immediately.
+hidden. As `prakash.joshi` open **Requests & grants**, tab **Grants**, and revoke the grant; ask again, and access is gone immediately.
 
 **6. Another lab asking about internal work.** As `omkar.gokhale` (Pune Solar) ask: *"Which KIN-7 compound is the lead
 candidate and what is its potency?"* Restricted: that detail lives in Hyderabad Drug Discovery's internal report.
