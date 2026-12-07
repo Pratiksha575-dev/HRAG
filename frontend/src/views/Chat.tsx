@@ -31,6 +31,8 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [viewer, setViewer] = useState<ViewerTarget | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);   // a conversation in History
+  const [removing, setRemoving] = useState<string | null>(null);                          // ...or one about to go
   const end = useRef<HTMLDivElement>(null);
   const [starters, setStarters] = useState<string[]>([]);
   useEffect(() => { api.get<{ suggestions: string[] }>("/chat/suggestions").then(r => setStarters(r.suggestions)).catch(() => {}); }, []);
@@ -70,8 +72,40 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
     } catch (e) { failed = true; setErr(errMsg(e)); }
     finally {
       setBusy(false);
-      if (failed) setMsgs(ms => ms.filter(m => !m.streaming));
+      if (failed) { setMsgs(ms => ms.filter(m => !m.streaming)); setText(t => t || q); }   // nothing typed is lost
     }
+  };
+
+  // a question and its reply are one pair on the server; either message's id names it
+  const pairId = (i: number) => msgs[i]?.messageId ?? (msgs[i + 1]?.role === "assistant" ? msgs[i + 1].messageId : undefined);
+  const removePair = async (i: number) => {
+    const id = pairId(i); if (!sid || !id || busy) return;
+    setErr(null); setNote(null);
+    try {
+      const r = await api.del<{ session_deleted: boolean }>(`/chat/sessions/${sid}/messages/${id}`);
+      if (r.session_deleted) fresh();
+      else setMsgs(ms => ms.filter((m, k) => k !== i && !(k === i + 1 && m.role === "assistant")));
+      loadSessions();
+    } catch (e) { setErr(errMsg(e)); }
+  };
+  // editing a question replaces it and everything after it, then asks again in the same conversation
+  const editPair = async (i: number, q: string) => {
+    const id = pairId(i); if (!sid || !id || busy || !q.trim()) return;
+    setErr(null); setNote(null);
+    try {
+      await api.del(`/chat/sessions/${sid}/messages/${id}?and_later=true`);
+      setMsgs(ms => ms.slice(0, i));
+      await send(q);
+    } catch (e) { setErr(errMsg(e)); }
+  };
+  const saveTitle = async () => {
+    if (!renaming) return;
+    const { id, title } = renaming; setRenaming(null);
+    try { await api.patch(`/chat/sessions/${id}`, { title }); loadSessions(); } catch (e) { setErr(errMsg(e)); }
+  };
+  const removeChat = async (id: string) => {
+    setRemoving(null);
+    try { await api.del(`/chat/sessions/${id}`); if (id === sid) fresh(); loadSessions(); } catch (e) { setErr(errMsg(e)); }
   };
 
   // arrived here to ask something or to reopen a conversation (from the home page or search)
@@ -87,10 +121,28 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
     <div className="mb-1.5 px-1 text-[11px] font-semibold text-slate-500">History</div>
     <div className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
       {sessions.map(s => (
-        <button key={s.id} onClick={() => open(s.id)} className={`block w-full border-l-[3px] px-3 py-2 text-left transition-colors ${s.id === sid ? "border-mark bg-brand-100" : "border-transparent hover:bg-brand-50"}`}>
-          <div className="truncate text-[13px] font-medium text-slate-700">{s.title ?? "(empty)"}</div>
-          <div className="text-[11px] text-slate-500">{fmt(s.created_at)}</div>
-        </button>))}
+        <div key={s.id} className={`group relative border-l-[3px] transition-colors ${s.id === sid ? "border-mark bg-brand-100" : "border-transparent hover:bg-brand-50"}`}>
+          {renaming?.id === s.id ? (
+            <form className="px-2 py-1.5" onSubmit={e => { e.preventDefault(); saveTitle(); }}>
+              <input autoFocus value={renaming.title} maxLength={120} aria-label="Conversation name" onChange={e => setRenaming({ id: s.id, title: e.target.value })}
+                onKeyDown={e => { if (e.key === "Escape") setRenaming(null); }} className="w-full rounded border border-slate-300 bg-surface px-2 py-1 text-[13px]" />
+              <div className="mt-1 flex gap-3 text-[11px]"><button type="submit" className="font-semibold text-brand-700">Save</button><button type="button" className="text-slate-500" onClick={() => setRenaming(null)}>Cancel</button></div>
+            </form>
+          ) : (<>
+            <button onClick={() => { setRemoving(null); open(s.id); }} className="block w-full px-3 py-2 pr-14 text-left">
+              <div className="truncate text-[13px] font-medium text-slate-700">{s.title ?? "(empty)"}</div>
+              <div className="text-[11px] text-slate-500">{fmt(s.created_at)}</div>
+            </button>
+            {removing === s.id ? (
+              <div className="flex items-center gap-3 px-3 pb-2 text-[11px]"><span className="text-slate-600">Delete this chat?</span>
+                <button className="font-semibold text-rose-700" onClick={() => removeChat(s.id)}>Delete</button><button className="text-slate-500" onClick={() => setRemoving(null)}>Keep</button></div>
+            ) : !busy && (
+              <div className="absolute right-1.5 top-2 flex gap-0.5 lg:opacity-0 lg:focus-within:opacity-100 lg:group-hover:opacity-100">
+                <button title="Rename" aria-label="Rename conversation" className="rounded p-1 text-slate-500 hover:bg-brand-100 hover:text-brand-700" onClick={() => { setRemoving(null); setRenaming({ id: s.id, title: s.title ?? "" }); }}><Icon name="edit" className="h-3.5 w-3.5" /></button>
+                <button title="Delete" aria-label="Delete conversation" className="rounded p-1 text-slate-500 hover:bg-brand-100 hover:text-rose-700" onClick={() => { setRenaming(null); setRemoving(s.id); }}><Icon name="trash" className="h-3.5 w-3.5" /></button>
+              </div>)}
+          </>)}
+        </div>))}
       {sessions.length === 0 && <p className="px-2 text-xs text-slate-500">No conversations yet.</p>}
     </div>
   </>);
@@ -134,7 +186,9 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
             </div>
           ) : (
             <div className="mx-auto max-w-4xl space-y-5 2xl:max-w-5xl 3xl:max-w-6xl">
-              {msgs.map((m, i) => <Bubble key={i} m={m} me={me} onRequest={requestAccess} onAsk={i === msgs.length - 1 && !busy ? send : undefined} onOpen={c => c.document_id && setViewer({ docId: c.document_id, chunkId: c.chunk_id ?? undefined, filename: c.filename })} />)}
+              {msgs.map((m, i) => <Bubble key={m.messageId ?? `new-${i}`} m={m} me={me}
+                onEdit={!busy && m.role === "user" && sid && pairId(i) ? q => editPair(i, q) : undefined}
+                onDelete={!busy && m.role === "user" && sid && pairId(i) ? () => removePair(i) : undefined} onRequest={requestAccess} onAsk={i === msgs.length - 1 && !busy ? send : undefined} onOpen={c => c.document_id && setViewer({ docId: c.document_id, chunkId: c.chunk_id ?? undefined, filename: c.filename })} />)}
               <div ref={end} />
             </div>)}
         </div>
@@ -156,15 +210,42 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
   );
 }
 
-function Bubble({ m, me, onRequest, onOpen, onAsk }: { m: Msg; me: api.Me; onRequest: (id: string) => void; onOpen: (c: api.Citation) => void; onAsk?: (q: string) => void }) {
+function Question({ m, me, onEdit, onDelete }: { m: Msg; me: api.Me; onEdit?: (q: string) => void; onDelete?: () => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);            // "delete?" before deleting
+  const act = "flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-brand-50 hover:text-brand-700";
+  return (
+    <div className="group flex animate-fadeUp items-start justify-end gap-3">
+      {draft !== null ? (
+        <form className="w-[80%]" onSubmit={e => { e.preventDefault(); setDraft(null); onEdit?.(draft); }}>
+          <textarea autoFocus value={draft} maxLength={2000} rows={3} aria-label="Edit your question" onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => { if (e.key === "Escape") setDraft(null); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
+            className="w-full rounded-xl border border-brand-300 bg-surface px-4 py-2.5 text-sm text-slate-900" />
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+            <span className="mr-auto text-[11px] text-slate-500">This question and everything after it will be replaced.</span>
+            <Button type="button" variant="ghost" className="!py-1" onClick={() => setDraft(null)}>Cancel</Button>
+            <Button type="submit" className="!py-1" disabled={!draft.trim()}>Ask again</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex max-w-[80%] flex-col items-end">
+          <div className="whitespace-pre-wrap rounded-xl border border-brand-200 bg-brand-100 px-4 py-2.5 text-sm text-slate-900">{m.text}</div>
+          {asking ? (
+            <div className="mt-1 flex items-center gap-3 text-[11px]"><span className="text-slate-600">Delete this question and its reply?</span>
+              <button className="font-semibold text-rose-700" onClick={() => { setAsking(false); onDelete?.(); }}>Delete</button><button className="text-slate-500" onClick={() => setAsking(false)}>Keep</button></div>
+          ) : (onEdit || onDelete) && (
+            <div className="mt-0.5 flex gap-1 text-[11px] text-slate-500 lg:opacity-0 lg:focus-within:opacity-100 lg:group-hover:opacity-100">
+              {onEdit && <button className={act} onClick={() => setDraft(m.text)}><Icon name="edit" className="h-3 w-3" /> Edit</button>}
+              {onDelete && <button className={act} onClick={() => setAsking(true)}><Icon name="trash" className="h-3 w-3" /> Delete</button>}
+            </div>)}
+        </div>)}
+      <Avatar name={me.username} className="!h-8 !w-8 !text-xs" />
+    </div>);
+}
+
+function Bubble({ m, me, onRequest, onOpen, onAsk, onEdit, onDelete }: { m: Msg; me: api.Me; onRequest: (id: string) => void; onOpen: (c: api.Citation) => void; onAsk?: (q: string) => void; onEdit?: (q: string) => void; onDelete?: () => void }) {
   const p = useProfile();
-  if (m.role === "user") {
-    return (
-      <div className="flex animate-fadeUp items-start justify-end gap-3">
-        <div className="max-w-[80%] whitespace-pre-wrap rounded-xl border border-brand-200 bg-brand-100 px-4 py-2.5 text-sm text-slate-900">{m.text}</div>
-        <Avatar name={me.username} className="!h-8 !w-8 !text-xs" />
-      </div>);
-  }
+  if (m.role === "user") return <Question m={m} me={me} onEdit={onEdit} onDelete={onDelete} />;
   const restricted = m.status === "restricted";
   return (
     <div className="flex animate-fadeUp items-start gap-3">

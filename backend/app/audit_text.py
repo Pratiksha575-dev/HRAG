@@ -84,7 +84,9 @@ class Describer:
             text, tone = f"Password of “{d.get('username', '')}” was reset on the server", "warn"
         elif action == "query":
             status = d.get("status", "")
-            if status == "smalltalk":
+            if status == "smalltalk" and d.get("about") == "organisation":
+                text = "Asked the assistant about the organisation"
+            elif status == "smalltalk":
                 text = "Greeted the assistant or asked it for help"
             else:
                 text = f"Asked a question: {OUTCOMES.get(status, status)}"
@@ -100,6 +102,13 @@ class Describer:
                 seconds = (d.get("retrieval_ms", 0) + d.get("generation_ms", 0)) / 1000
                 if seconds >= 1:
                     facts.append(f"{seconds:.0f} s")
+        elif action == "chat_rename":
+            text = "Renamed one of their conversations"
+        elif action == "chat_delete":
+            text = "Deleted one of their conversations"
+        elif action == "chat_message_delete":
+            text = ("Edited a question in a conversation" if d.get("and_later")
+                    else "Removed a question and its reply from a conversation")
         elif action == "reindex":
             text = "Stored documents were processed again on the server"
             facts.append(_count(d.get("documents", 0), "document"))

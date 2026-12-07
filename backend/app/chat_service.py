@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterator, List, Optional
 
-from . import access, answering, audit, db, general, listing, profile, smalltalk, suggest, viewer
+from . import access, answering, audit, db, general, listing, orgfacts, profile, smalltalk, suggest, viewer
 from .access import load_grants as _load_grants, load_org as _load_org   # noqa: F401  (used by tools)
 from .config import get_settings
 from .embeddings import EmbeddingError, get_embedder
@@ -124,6 +124,7 @@ class Prepared:
     scopes: list = field(default_factory=list)
     dropped: int = 0
     status: str = "answered"
+    about: str = ""                      # "organisation" or "help": answered without documents or model
     text: str = ""
     restricted_ids: List[str] = field(default_factory=list)
     depts: List[str] = field(default_factory=list)
@@ -166,6 +167,12 @@ def _not_found(p: "Prepared") -> str:
     asked = p.topic or p.question
     named = {x["project_name"] for x in p.sources if x["project_name"] and answering.names_project(asked, x["project_name"])}
     return NOT_ABOUT.format(subject=answering.as_subject(named.pop())) if len(named) == 1 else NO_MATCH
+
+
+def _about_hrag(question: str) -> bool:
+    """A count, a list or a how-to names no subject a later question could be following up."""
+    found = orgfacts.detect(question)
+    return bool(found) and found.kind in ("count", "list", "howto") and not found.subject
 
 
 def _small_talk(conn, kind: str, user_row: dict, policy_user: User, labels: dict) -> str:
@@ -241,6 +248,49 @@ def _list_shared(user_row: dict, policy_user: User, question: str, kind: str, se
     return p
 
 
+def _organisation(user_row: dict, policy_user: User, question: str, session_id) -> Optional[Prepared]:
+    """"How many projects are there?", "who heads my department?", "how do I upload?": answered by the server from the
+    same functions the screens use, so the reply can hold nothing the person's own screens do not. No search, no model.
+    None if it turns out to be a question for the documents."""
+    t0 = time.perf_counter()
+    ask = orgfacts.detect(question)
+    if not ask:
+        return None
+    # imported here: the routers import this module
+    from fastapi import HTTPException
+    from .deps import CurrentUser
+    from .routers.overview import explore
+    from .routers.projects import list_members, list_projects
+
+    uid = str(user_row["id"])
+    check_session(uid, session_id)
+    user = CurrentUser(user_row)
+
+    def members(project_id: str):
+        try:
+            return list_members(project_id, user)
+        except HTTPException:
+            return None
+
+    with db.connection() as conn:
+        labels = profile.load(conn)
+        _, _, names = access.load_org(conn)
+        history = _recent_questions(conn, session_id, uid, get_settings().history_turns)
+    how_to = ask.kind == "howto"                    # fixed text: nothing needs to be read
+    view = orgfacts.View(
+        role=policy_user.role.value, units=[] if how_to else explore(user),
+        projects=[] if how_to else list_projects(user), dept_names=names,
+        own_unit=str(user_row["branch_id"]) if user_row.get("branch_id") else None,
+        own_dept=str(user_row["dept_id"]) if user_row.get("dept_id") else None, members=members)
+    text = orgfacts.reply(ask, view, labels, history)
+    if text is None:
+        return None
+    p = Prepared(uid, question, session_id, [], {}, status="smalltalk", org_name=labels["org_short_name"])
+    p.text, p.about = text, "help" if how_to else "organisation"
+    p.retrieval_ms = int((time.perf_counter() - t0) * 1000)
+    return p
+
+
 def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -> Prepared:
     """Scopes -> retrieval -> (if nothing authorised is relevant) the existence-only shadow check."""
     s = get_settings()
@@ -253,6 +303,9 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
         listed = _list_shared(user_row, policy_user, question, wanted, session_id)
         if listed:
             return listed
+    told = _organisation(user_row, policy_user, question, session_id)
+    if told:
+        return told
 
     with db.connection() as conn:
         if session_id is not None:
@@ -282,7 +335,8 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
         previous = next((h for h in reversed(history)
                          if not smalltalk.detect(h) and not answering.only_asks_for_detail(h)
                          and not (bare and answering.leans_on_previous(h))
-                         and not (answering.only_asks_for_detail(asked) and listing.detect(h))), None)
+                         and not (answering.only_asks_for_detail(asked) and listing.detect(h))
+                         and not _about_hrag(h)), None)
         p.detail = answering.wants_detail(asked)
         if previous and answering.only_asks_for_detail(asked):
             p.topic = search_text = previous                       # "explain in detail": the subject is the last one
@@ -401,7 +455,7 @@ def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
         audit.log(conn, p.uid, "query",
                   detail={"session_id": str(session_id), "message_id": str(msg_id), "status": status,
                           "dropped_by_second_check": p.dropped, "guard_reasons": guard_reasons,
-                          "restricted_depts": len(p.restricted_ids),
+                          "restricted_depts": len(p.restricted_ids), **({"about": p.about} if p.about else {}),
                           "retrieval_ms": p.retrieval_ms, "generation_ms": generation_ms},
                   scope=[{"leaf": x.leaf_id, "max_level": x.max_level.name.lower(),
                           "projects": sorted(x.project_ids) if x.project_ids is not None else None,

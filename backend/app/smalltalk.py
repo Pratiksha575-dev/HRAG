@@ -105,6 +105,7 @@ def reply(kind: str, *, name: str, role: str, profile: Mapping[str, str], unit: 
             " If something is restricted, I will say so and you can request access."
     return (f"I'm {BOT_NAME}. I answer questions using the {org} documents you are allowed to read.\n\n"
             "- Ask in plain language, for example about a project's results, budget, risks or timeline.\n"
+            "- Ask about the organisation, for example \"list all projects\" or \"who heads my department?\".\n"
             "- Every answer cites its sources; click one to open the passage.\n"
             "- If the information exists but you may not see it, I say it is restricted and you can request access.\n"
             "- Ask \"what can I see?\" to check your access.")

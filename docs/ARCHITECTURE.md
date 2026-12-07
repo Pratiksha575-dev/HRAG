@@ -124,7 +124,7 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
 | `documents` | One row per uploaded file: filename, type, default level, shareable and partner-sharing flags, the highest level found inside, chunk count, uploader. **It holds no document text.** |
 | `grants` | Sharing rules (section 8). |
 | `access_requests` | Requests for access to restricted content (section 9). |
-| `chat_sessions`, `chat_messages` | Each user's private conversations; the answer's metadata (status, sources). |
+| `chat_sessions`, `chat_messages` | Each user's private conversations (with an optional name they gave); the answer's metadata (status, sources). |
 | `audit_log` | Who did what and when (section 11). |
 | `document_files` | The original uploaded files, for download. |
 | `org_settings` | The organisation's own names and titles. |
@@ -322,6 +322,25 @@ narrowed by a department or project named in the question, grouped by project, w
 (the 30 newest if there are more). A named sharer who has shared nothing is answered as such, never with someone else's
 files. Recognition is narrow: a question about what shared documents *say* goes through the normal search.
 
+### Questions about the organisation and about HRAG
+
+"How many projects are there?", "list all labs", "who owns CDTRS?", "who is working on it?", "who heads my department?"
+and "how do I upload a document?" are answered by the server from the database (`app/orgfacts.py`), without search or
+model, because the model only reads what is inside documents. The facts come from the same functions as the screens
+(`GET /org/explore`, `GET /projects`, the project team list), so the chat never tells a person more than their screens
+do: headquarters gets the whole organisation, others their own part, and a project team is named only to those who may
+open it. Recognition is deliberately narrow: the whole message has to be such a question, and any unit, department or
+project it names has to be one the person can see; anything else ("what is the budget of CDTRS?") goes to the document
+search. "It" means the one project named earlier in the conversation. How-to replies fit the role and use the
+organisation's own titles. These replies have the status *smalltalk*.
+
+### Your own conversations
+
+A person can rename or delete their conversations, delete one question together with its reply, and edit a question
+(which removes it and everything after it, then asks again). Only the owner can do this; for anyone else, headquarters
+included, the conversation does not exist. Deleting is permanent. Access requests already sent from a removed reply
+stay, and the activity log records that something was removed, never its text.
+
 ### Everyday talk, suggestions and general questions
 
 - **Greetings, thanks, "what can you do" and "what can I see"** are answered at once, without searching or calling the
@@ -371,7 +390,7 @@ files. Recognition is narrow: a question about what shared documents *say* goes 
 | Nothing matches anywhere | **No match** |
 | A few sentences contain unverifiable figures | **Answered**, with those sentences left out and a note saying so |
 | The draft is mostly unverifiable, or has unknown identifiers, e-mails or links | **Guard blocked**: the relevant passages are shown instead |
-| Everyday talk | **Small talk**: an instant reply |
+| Everyday talk, or a question about the organisation or about using HRAG | **Small talk**: an instant reply |
 | A request to list what has been shared | **Listing**: an instant list of those files, each openable |
 | A general question that matches nothing | **No** (or general knowledge, clearly labelled, if switched on) |
 
@@ -591,7 +610,7 @@ All endpoints except `/health`, `/auth/login` and `GET /org/profile` need a logi
 | Projects | `POST /projects`, `GET /projects`, `PATCH /projects/{id}`, `/projects/{id}/partners`, `/projects/{id}/members` |
 | Co-working | `GET /joint-projects`; `GET /cowork/requests`, `/cowork/projects`, `/cowork/open`; `POST /cowork/invite`, `/cowork/request`, `/cowork/requests/{id}/decide` and `/withdraw`; `PUT /cowork/projects/{id}` (open to co-working) |
 | Documents | `POST /documents`, `GET /documents`, `GET /documents/shared`, `GET /documents/{id}`, `GET /documents/{id}/view`, `PATCH /documents/{id}/sharing`, `GET /documents/{id}/download`, `PATCH /documents/{id}/view-only`, `DELETE /documents/{id}` |
-| Chat | `POST /chat`, `POST /chat/stream`, `GET /chat/suggestions`, `GET /chat/sessions`, `GET /chat/sessions/{id}` |
+| Chat | `POST /chat`, `POST /chat/stream`, `GET /chat/suggestions`, `GET /chat/sessions`, `GET /chat/sessions/{id}`; own conversations: `PATCH /chat/sessions/{id}` (rename), `DELETE /chat/sessions/{id}`, `DELETE /chat/sessions/{id}/messages/{message_id}[?and_later=true]` |
 | Grants | `POST /grants`, `GET /grants`, `GET /grants/received`, `POST /grants/{id}/revoke` |
 | Access requests | `POST /access-requests`, `POST /access-requests/project`, `GET /access-requests?box=mine\|inbox`, `POST /access-requests/{id}/decide` |
 | Bell | `GET /notifications`, `POST /notifications/seen` |
@@ -604,7 +623,7 @@ Interactive documentation of every endpoint is served by the running backend at 
 
 ## 14. Testing and verification
 
-The project has **333 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
+The project has **346 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
 `_test`; the real database is never touched). They cover the permission engine, chunking and labels, ingestion, the
 chat pipeline, grants and access requests (including revocation and expiry through the chat), the audit log, the
 source viewer, streaming, the layered organisation (levels, partners, teams, editing, emptying data), and a **leak matrix**: every demo user is asked about every planted secret, and none may

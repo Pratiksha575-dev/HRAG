@@ -388,6 +388,12 @@ stopped after one sentence); GET /audit no longer sends scope / chunk_ids (1.4 M
 can cut off large replies to clients that send Connection: close (scripts only; use keep-alive). Still weak with
 llama3.2: risk questions list the problem a project addresses as a risk. 333 tests (about 11 min).
 
+After 0.3.0 (user's request, 2026-12-07): app/orgfacts.py answers organisation questions (counts, lists, owner, team,
+heads) and how-to-use questions without search or model, from the same functions as the screens (never wider; narrow
+whole-message matching, so keep new wordings narrow too; status "smalltalk"). Chat: rename/delete conversations, delete
+or edit a question (owner only; db/014 chat_sessions.title). Menu names in the how-to texts must follow the screens.
+HRAG_update_chat.bat applies these changes to an installed 0.3.0 and builds the new .exe.
+
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role
 escalation, prompt injection, multi-turn scope widening); leak rate must be 0. Utility checks for authorized

@@ -170,7 +170,7 @@ On first start the app asks for the **server address** (`http://localhost:8000` 
 | Screen | What you do there | Who sees it |
 |---|---|---|
 | **Home** | Ask a question, see what is waiting for you, activity counts | Everyone |
-| **Chat** | Talk to VYOMA; open sources; request access | Everyone |
+| **Chat** | Talk to VYOMA; open sources; request access; rename or delete conversations; edit or delete your questions | Everyone |
 | **Documents** | Files folded under their projects, plus *Shared with you by others*; upload, share, view-only, delete | Everyone (actions follow role) |
 | **Requests & grants** | *To decide*, *Co-working* / *Joint projects*, *My requests*, *Grants* / *Shared with me*; the bell counts news | Everyone |
 | **Explorer** | A map of the part of the organisation you may see: a row of its top branches, the units of the chosen one, and that unit's departments with a find box and sorting | Everyone |
@@ -206,8 +206,16 @@ password; the theme switch is below the menu.
 | *list the documents shared with me* (or by a department, or for a project) | An instant list; numbers open the files |
 | *explain in detail* | A longer answer to your previous question |
 | *what risks are noted?* right after asking about a project | An answer about that same project |
+| *how many projects are there?*, *list all labs*, *who owns X?*, *who is working on it?*, *who heads my department?* | An instant reply from the organisation's records, limited to what your screens show |
+| *how do I upload a document?*, *what are the privacy levels?* | Instant instructions that fit your role |
 
-Questions work best when they name the project or subject. Without a graphics card an answer takes roughly 15 to 45
+**Your conversations.** Hover over a conversation in *History* (on a small screen the buttons are always there) to rename
+or delete it. Under each of your questions are **Edit** (replaces that question and everything after it with the new
+reply) and **Delete** (removes the question and its reply). Deleting cannot be undone; access requests you already sent
+stay. Nobody else can see or change your conversations.
+
+Organisation questions are recognised only in common wordings like those above; anything else is searched for in the
+documents. Questions work best when they name the project or subject. Without a graphics card an answer takes roughly 15 to 45
 seconds. **Check important figures against the cited source:** a small AI model can misread a passage even though every
 passage it sees is one you may read.
 
@@ -440,7 +448,7 @@ the server PC, and back up the database regularly.
 
 | What | Where |
 |---|---|
-| **333 automated tests** (permissions, labels, documents, chat, grants, requests, co-working, audit, import, leak matrix) | `backend/tests/` |
+| **346 automated tests** (permissions, labels, documents, chat, grants, requests, co-working, audit, import, leak matrix) | `backend/tests/` |
 | **End-to-end test matrix** with results, run against a copy of the real data with the real AI models | `docs/HRAG_Test_Matrix.xlsx` |
 | **Manual checklist** (about 40 minutes by hand) | `docs/MANUAL_TEST.md` |
 | Sample questions with expected results | `docs/NIART_TESTS.md`, `docs/DEMO_TESTS.md` |
@@ -472,8 +480,9 @@ They use a stand-in embedder and AI model, so Ollama is not needed.
 | `backend/app/retrieval.py` | Scoped search (database filter, vectors, keywords) |
 | `backend/app/chat_service.py`, `answering.py`, `guard.py` | Question to checked answer |
 | `backend/app/listing.py`, `smalltalk.py`, `suggest.py`, `viewer.py` | Shared-file lists, greetings, suggestions, source viewer |
+| `backend/app/orgfacts.py` | Organisation and how-to questions answered without the model |
 | `backend/app/routers/` | The web interface (interactive list at `http://<server>:8000/docs`) |
-| `db/001...013_*.sql` | Schema and migrations, applied in order; never edit an applied one |
+| `db/001...014_*.sql` | Schema and migrations, applied in order; never edit an applied one |
 | `frontend/src`, `frontend/electron` | React screens and the desktop shell |
 | `data/` | Sample organisations, importer format, optional large test corpus |
 | `scripts/` | Build, update, backup, network and offline scripts |

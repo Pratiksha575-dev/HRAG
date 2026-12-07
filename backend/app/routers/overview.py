@@ -138,8 +138,8 @@ def dashboard(user: CurrentUser = Depends(get_current_user)):
                                         () if user.role is Role.HQ else (managed,))}
         recent = conn.execute(
             "SELECT s.id AS session_id, s.created_at AS at, "
-            "(SELECT content FROM chat_messages m WHERE m.session_id = s.id AND m.role = 'user' "
-            " ORDER BY m.created_at LIMIT 1) AS title "
+            "COALESCE(s.title, (SELECT content FROM chat_messages m WHERE m.session_id = s.id AND m.role = 'user' "
+            " ORDER BY m.created_at LIMIT 1)) AS title "
             "FROM chat_sessions s WHERE s.user_id = %s ORDER BY s.created_at DESC LIMIT 5", (r["id"],)).fetchall()
     return {"scope": scope, "activity": activity, "outcomes": outcomes, "documents_by_level": levels,
             "pending": pending, "totals": totals, "recent": recent}
