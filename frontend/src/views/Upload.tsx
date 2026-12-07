@@ -66,7 +66,9 @@ export default function Upload({ me }: { me: api.Me }) {
   const choose = async (files: File[]) => {
     const next = toItems(files);
     setItems(next); setContent(null); setOk(null); setErr(next.length || !files.length ? null : "No files found there.");
-    if (next.length === 1 && TEXT_EXT.test(next[0].file.name)) setContent(await next[0].file.text());
+    // A text box counts every line end as one character. Windows files have two, so without this the markers
+    // would land before the selected text and its last words would be stored under the wrong label.
+    if (next.length === 1 && TEXT_EXT.test(next[0].file.name)) setContent((await next[0].file.text()).replace(/\r\n?/g, "\n"));
   };
   const picked = (e: React.ChangeEvent<HTMLInputElement>) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; choose(files); };
 

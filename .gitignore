@@ -10,3 +10,7 @@ models/
 frontend/release/
 offline_files/
 backups/
+
+# internal report and manual (organisation letterhead): shared directly, never pushed
+docs/HRAG_Project_Report.*
+docs/HRAG_User_Manual.*

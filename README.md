@@ -11,6 +11,37 @@ local AI) and the backend; any number of **client PCs** run the desktop app over
 Client version **0.3.0**. This page is the starting point for everyone; deeper material is linked in
 [section 18](#18-all-documents-in-this-project).
 
+## Quick start for a new developer (Windows, with internet)
+
+1. Install [Git](https://git-scm.com/download/win), [Python 3.12](https://www.python.org/downloads/release/python-31210/)
+   (not 3.13; tick *Add python.exe to PATH*), [PostgreSQL 16](https://www.postgresql.org/download/windows/) (remember the
+   `postgres` password you choose), [Ollama](https://ollama.com/download) and [Node.js 20](https://nodejs.org/) or newer.
+2. Open PowerShell, clone the repository and go into its folder.
+3. Run the setup once. It asks for the PostgreSQL password and a password for the sample accounts, downloads the AI
+   models (about 2.5 GB), creates the databases, loads the sample institute and builds the app:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\setup_dev.ps1
+   ```
+
+4. Double-click `start_backend.bat` (keep it open), then `start_frontend.bat`. The server address is
+   `http://localhost:8000`. Sign in as `dg.niart`, `head.cai.ml` or `sci.cai.ml`
+   (more in `docs/NIART_LOGINS.md`).
+
+**Working on the code.** Make your own branch (`git checkout -b my-change`) and never commit `.env`. Start with
+[section 17](#17-for-developers) and `docs/ARCHITECTURE.md`. Run the tests before and after a change (about 11 minutes;
+they use the `hrag_test` database that the setup created, which is wiped each time):
+
+```powershell
+$env:HRAG_TEST_DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5432/hrag_test"
+```
+
+```powershell
+cd backend; ..\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+For screen changes, `cd frontend; npm run build` and start the app again.
+
 ## Contents
 
 1. [What it does](#1-what-it-does)
@@ -197,6 +228,7 @@ Chat model: `llama3.2` on a PC without a graphics card, `llama3.1:8b` with one. 
 
 ### A. A PC with internet
 
+`scripts\setup_dev.ps1` does all of this section in one go (see the quick start at the top). By hand:
 Commands are PowerShell, from the project folder unless stated.
 
 ```powershell
