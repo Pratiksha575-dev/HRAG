@@ -1,6 +1,6 @@
 @echo off
 rem HRAG demo: fills a running HRAG that holds the NIART sample with questions, access requests, grants and co-working.
-rem Some are finished, others are left waiting so you can accept them by hand while showing the app.
+rem Some are finished, others are left waiting. You show all of it with TWO sign-ins: head.cai.ml and dg.niart.
 rem Start Ollama and start_backend.bat first, then double-click this file. Running it again does not repeat things.
 setlocal
 set "PY="
@@ -232,31 +232,39 @@ def account_request(head, username, full_name):
     say("      WAITING for headquarters")
 
 
-STEPS = """YOUR TURN (accept these by hand while you show the app)
- 1. head.esrl.materials : Requests & grants > To decide
-      sci.esrl.battery wants the TandemX offer. Decide, then sign in as sci.esrl.battery and ask again.
- 2. head.cai.vision     : Requests & grants > To decide
-      two requests: sci.cai.dl (PickMate price) and sci.esrl.materials (the AgriSwarm project).
- 3. head.cric.evaluation: Requests & grants > To decide
-      an invitation to co-work on MotorSense. Accept or decline.
- 4. head.esrl.battery   : Requests & grants > To decide
-      Machine Learning asks to join SSE-Screen. Approve or decline.
- 5. dg.niart            : Administration > Accounts
-      an account request for Asha Verma. Approve or reject.
- 6. sci.cric.trials     : Chat > the TowerCell question in History
-      the reply says Restricted: press Request access yourself, then decide as head.esrl.fuelcell.
- 7. head.cai.dl         : Requests & grants > Co-working > Projects open to co-working elsewhere
-      SugarSmart is open: press Ask to co-work, then approve as head.cric.trials.
+STEPS = """HOW TO SHOW IT, WITH TWO SIGN-INS ONLY
+   head.cai.ml   head of Machine Learning
+   dg.niart      headquarters
+Start the HRAG app twice and keep one window for each: then you never sign out.
+When you approve an access request, press Decide..., set Max level to Confidential, then Approve.
 
-ALREADY DONE (to show)
- - sci.cai.ml       : Chat history; My requests shows an APPROVED request for MotorSense costs.
- - sci.esrl.battery : My requests shows a DENIED request, with the reason.
- - head.cai.ml      : Chat (a confidential answer, and 'how many projects are there?'); Co-working on TandemX.
- - head.cai.dl      : Grants: MotorSense shared with the whole Energy Storage laboratory.
- - head.esrl.fuelcell: Grants: a TowerCell grant that was REVOKED.
- - dg.niart         : Audit log shows all of it.
+A. AS head.cai.ml
+ 1. Chat > History: a normal answer, a confidential answer, "how many projects", the shared files.
+ 2. Chat > History > the TowerCell question: it says Restricted. Press Request access.
+ 3. Requests & grants > To decide:
+      - access requests from sci.cai.dl and sci.cric.trials: approve one, deny the other
+      - a request from sci.esrl.battery for the Grid Load Forecasting project only
+      - an invitation to co-work on ElectroH2: accept it
+      - another department asks to co-work on Grid Load Forecasting: approve it
+    Below them: one request already approved and one already denied.
+ 4. Requests & grants > Co-working > Projects open to co-working elsewhere: SugarSmart > Ask to co-work.
+ 5. Requests & grants > My requests: MotorSense APPROVED, salary band DENIED, the others waiting.
+ 6. Requests & grants > Grants: Grid Load Forecasting shared (active) and another share REVOKED.
 
-All accounts use the sample password, except that dg.niart keeps its own if it existed before the sample was loaded.
+B. AS dg.niart
+ 7. Requests & grants > To decide: approve head.cai.ml's TowerCell and PickMate requests (Confidential),
+    and the SugarSmart and SSE-Screen co-working requests.
+ 8. Administration > Accounts: approve the account asked for Asha Verma.
+ 9. Requests & grants > Grants: search MotorSense and Revoke the one given to a person (head.cai.ml).
+10. Audit log: everything above is recorded.
+
+C. BACK IN head.cai.ml
+11. New chat: What is the trial price per unit and the lowest acceptable price for TowerCell?
+    It is answered now.
+12. New chat: What is the bill of materials cost and supplier quote for MotorSense?
+    Restricted again, because the access was revoked a moment ago.
+
+Both accounts use the sample password, except that dg.niart keeps its own if it existed before the sample was loaded.
 """
 
 
@@ -279,53 +287,58 @@ def main():
         return cache[name]
 
     month = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    salary = "What is the approved salary band for a new research scientist in Natural Language Processing?"
+    approve = {"approve": True, "grant_to": "person", "max_level": "confidential", "expires_at": month}
+    HEAD = "head.cai.ml"                                     # the one department head you sign in as
+    GRID = "Grid Load Forecasting"
+    fee = "What is the licence development fee and patent number for the grid load forecasting project?"
     steps = [
-        ("Ordinary questions", lambda: (
-            question_only(who("sci.cai.ml"), "What results has the Grid Load Forecasting project reported?"),
-            question_only(who("sci.cai.ml"), "What round-trip efficiency has the NaStore project reported?"),
-            question_only(who("head.cai.ml"),
-                          "What is the licence development fee and patent number for the grid load forecasting project?"),
-            question_only(who("head.cai.ml"), "how many projects are there?"))),
-        ("A restricted question, left for you to request", lambda: question_only(
-            who("sci.cric.trials"), "What is the trial price per unit and the lowest acceptable price for TowerCell?")),
-        ("An access request that is approved", lambda: access_request(
-            who("sci.cai.ml"), "What is the bill of materials cost and supplier quote for MotorSense?",
-            who("head.cai.dl"), {"approve": True, "grant_to": "person", "max_level": "confidential",
-                                 "expires_at": month, "note": "For the cost review"})),
-        ("An access request that is denied", lambda: access_request(
-            who("sci.esrl.battery"), salary, who("head.cai.nlp"),
-            {"approve": False, "note": "Salary bands are not shared outside the department"})),
-        ("An access request left waiting (TandemX)", lambda: access_request(
-            who("sci.esrl.battery"), "What is the Helios Modules offer and royalty for TandemX?",
-            who("head.esrl.materials"))),
-        ("An access request left waiting (PickMate)", lambda: access_request(
-            who("sci.cai.dl"), "What is the pilot fee and target selling price per cell for PickMate?",
-            who("head.cai.vision"))),
-        ("A joint-project request left waiting", lambda: project_request(
-            who("sci.esrl.materials"), who("head.cai.vision"), "AgriSwarm Crop-Scouting Drones",
-            "Need the flight results for the Agri-PV pilot")),
-        ("A grant to a whole laboratory", lambda: grant(
-            who("head.cai.dl"), "branch", who("dir.esrl").me["branch_id"], who("dir.esrl").me["unit_name"],
-            "MotorSense Vibration Sensor")),
-        ("A grant that is given and then revoked", lambda: grant(
-            who("head.esrl.fuelcell"), "dept", who("head.cric.trials").dept, who("head.cric.trials").me["dept_name"],
-            "TowerCell Fuel-Cell Backup Power", revoke=True)),
-        ("Co-working: invitation accepted", lambda: invite(
-            who("head.esrl.materials"), who("head.cai.ml"), "TandemX Perovskite-Silicon Cells",
+        ("Ordinary questions of the head", lambda: [question_only(who(HEAD), q) for q in (
+            "What results has the Grid Load Forecasting project reported?", fee,
+            "how many projects are there?", "list the documents shared with me")]),
+        ("A restricted question of the head, left for you to request", lambda: question_only(
+            who(HEAD), "What is the trial price per unit and the lowest acceptable price for TowerCell?")),
+        ("The head's own request: approved", lambda: access_request(
+            who(HEAD), "What is the bill of materials cost and supplier quote for MotorSense?",
+            who("head.cai.dl"), dict(approve, note="For the cost review"))),
+        ("The head's own request: denied", lambda: access_request(
+            who(HEAD), "What is the approved salary band for a new research scientist in Natural Language Processing?",
+            who("head.cai.nlp"), {"approve": False, "note": "Salary bands are not shared outside the department"})),
+        ("The head's own request: waiting", lambda: access_request(
+            who(HEAD), "What is the pilot fee and target selling price per cell for PickMate?", who("head.cai.vision"))),
+        ("A request to the head: already approved", lambda: access_request(
+            who("sci.cai.vision"), "What is the patent number of the grid load forecasting method?", who(HEAD),
+            dict(approve, note="For the patent search"))),
+        ("A request to the head: already denied", lambda: access_request(
+            who("sci.cai.nlp"), "What are the commercial terms of the grid load forecasting licence?", who(HEAD),
+            {"approve": False, "note": "Under negotiation, ask again next quarter"})),
+        ("A request to the head: waiting", lambda: access_request(who("sci.cai.dl"), fee, who(HEAD))),
+        ("Another request to the head: waiting", lambda: access_request(
+            who("sci.cric.trials"), "What is the licence development fee for the grid load forecasting project?",
+            who(HEAD))),
+        ("A joint-project request to the head: waiting", lambda: project_request(
+            who("sci.esrl.battery"), who(HEAD), GRID, "Need the cost assumptions for the storage study")),
+        ("The head shares a project with a whole laboratory", lambda: grant(
+            who(HEAD), "branch", who("dir.cric").me["branch_id"], who("dir.cric").me["unit_name"], GRID)),
+        ("The head shares and then revokes", lambda: grant(
+            who(HEAD), "dept", who("head.cai.nlp").dept, who("head.cai.nlp").me["dept_name"], GRID, revoke=True)),
+        ("Co-working the head accepted earlier", lambda: invite(
+            who("head.esrl.materials"), who(HEAD), "TandemX Perovskite-Silicon Cells",
             "Help us model the degradation data", accept=True)),
-        ("Co-working: invitation left waiting", lambda: invite(
-            who("head.cai.dl"), who("head.cric.evaluation"), "MotorSense Vibration Sensor",
-            "Could you evaluate it for hospital pumps?")),
-        ("Co-working: request to join left waiting", lambda: join(
-            who("head.esrl.battery"), who("head.cai.ml"), "SSE-Screen Solid Electrolyte Screening",
+        ("An invitation waiting for the head", lambda: invite(
+            who("head.esrl.fuelcell"), who(HEAD), "ElectroH2 Low-Cost PEM Electrolyser",
+            "Could you forecast the electricity price for the stack?")),
+        ("A request to co-work with the head: waiting", lambda: join(
+            who(HEAD), who("head.cric.evaluation"), GRID, "Looking for groups with demand data to test on.",
+            "We would like to try it on hospital power demand")),
+        ("The head's request to co-work elsewhere: waiting", lambda: join(
+            who("head.esrl.battery"), who(HEAD), "SSE-Screen Solid Electrolyte Screening",
             "Looking for help with machine-learned screening of electrolytes.",
             "We can contribute our screening models")),
-        ("A project open to co-working, nobody has asked yet", lambda: open_to_cowork(
+        ("A project open to co-working, for the head to ask about", lambda: open_to_cowork(
             who("head.cric.trials"), "SugarSmart Diabetes Lifestyle Trial",
             "Open to groups who can help analyse activity data.")),
-        ("An account request to headquarters", lambda: account_request(
-            who("head.cai.ml"), "ra.cai.ml.demo", "Asha Verma")),
+        ("The head's account request to headquarters: waiting", lambda: account_request(
+            who(HEAD), "ra.cai.ml.demo", "Asha Verma")),
     ]
 
     failed = []

@@ -404,9 +404,10 @@ Sign-in names: `docs/NIART_LOGINS.md`. Questions with expected results: `docs/NI
 
 **Showing the app.** With the NIART sample loaded and the server running, double-click `HRAG_demo.bat`. It signs in as
 sample users and asks questions, requests access, approves and denies, gives and revokes grants, starts co-working and
-asks for an account. Several of these are left waiting for you to accept by hand; it ends with the list of who to sign
-in as (also saved as `HRAG_demo_steps.txt`). It asks for the sample accounts' password, takes a few minutes the first
-time, and does not repeat what is already there. It changes the data of the server you point it at: take a backup first
+asks for an account. Several of these are left waiting for you to accept by hand, and you show all of it with **two
+sign-ins**: `head.cai.ml` (a department head) and `dg.niart` (headquarters). The app can be opened twice, one window
+for each, so you never sign out. It ends with the steps to follow (also saved as `HRAG_demo_steps.txt`). It asks for the
+sample accounts' password, takes a few minutes the first time, and does not repeat what is already there. It changes the data of the server you point it at: take a backup first
 (section 12) if you want to return to the clean sample.
 
 **Meridian Institute** (`data/demo_org/`): a smaller sample with 3 laboratories, 9 departments and the same kind of

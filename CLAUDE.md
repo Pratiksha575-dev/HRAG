@@ -399,7 +399,9 @@ Next day (user's request): on Requests & grants departments are named "Cluster /
 (access.unit_path_sql / full_names, OrgPicker `full`); load_org's shorter "Unit / Department" stays elsewhere on purpose
 (listing.py splits it). HRAG_demo.bat (self-contained Python, stdlib only) signs in as NIART users and creates finished
 and waiting requests, grants and co-working for a demo; rehearsed with real llama3.2 on a scratch database. If NIART
-accounts, projects or restricted questions change, rehearse it again.
+accounts, projects or restricted questions change, rehearse it again. The presenter uses only TWO sign-ins (user's
+request): head.cai.ml and dg.niart, so everything left waiting must be decidable by one of them; the two can sit in two
+app windows at once (no single-instance lock; the token is kept in memory only).
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role
