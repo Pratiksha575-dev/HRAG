@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import audit, db
-from ..access import can_access_dept, subtree
+from ..access import can_access_dept, subtree, unit_path_sql
 from ..deps import CurrentUser, get_current_user, require_roles
 from ..policy import Role
 from .grants import LevelName, _future, create_grant_row, validate_project_for_grantor
@@ -25,12 +25,13 @@ router = APIRouter(prefix="/access-requests", tags=["access-requests"])
 
 LISTING = (
     "SELECT ar.id, ar.status, ar.question, ar.created_at, ar.decided_at, ar.grant_id, ar.decision_note, "
-    "tb.name || ' / ' || td.name AS target, u.username AS requester, rb.name AS requester_branch, "
+    f"{unit_path_sql('td.branch_id')} || ' / ' || td.name AS target, u.username AS requester, "
+    f"{unit_path_sql('u.branch_id')} AS requester_branch, "
     "rd.name AS requester_dept, td.branch_id AS _target_branch, ar.project_id, p.name AS project "
     "FROM access_requests ar JOIN departments td ON td.id = ar.target_dept_id "
-    "JOIN branches tb ON tb.id = td.branch_id JOIN users u ON u.id = ar.requester_id "
+    "JOIN users u ON u.id = ar.requester_id "
     "LEFT JOIN projects p ON p.id = ar.project_id "
-    "LEFT JOIN branches rb ON rb.id = u.branch_id LEFT JOIN departments rd ON rd.id = u.dept_id "
+    "LEFT JOIN departments rd ON rd.id = u.dept_id "
 )
 
 

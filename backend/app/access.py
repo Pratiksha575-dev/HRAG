@@ -33,6 +33,21 @@ def load_org(conn):
     return places, leaves, names
 
 
+def unit_path_sql(unit_id_column: str) -> str:
+    """SQL giving a unit's name after the names of those above it, "Cluster / Laboratory" (headquarters is named only
+    for itself); NULL when there is no unit. The column name comes from our own queries, never from a request."""
+    return ("(WITH RECURSIVE up AS (SELECT parent_id, kind, name, 1 AS n FROM branches WHERE id = "
+            f"{unit_id_column} UNION ALL SELECT b.parent_id, b.kind, b.name, up.n + 1 FROM branches b "
+            "JOIN up ON b.id = up.parent_id WHERE up.n < 8) "
+            "SELECT string_agg(name, ' / ' ORDER BY n DESC) FROM up WHERE n = 1 OR kind <> 'headquarters')")
+
+
+def full_names(conn) -> Dict[str, str]:
+    """dept_id -> "Cluster / Laboratory / Department", for the screens where access is asked for and given."""
+    return {str(r["id"]): r["name"] for r in conn.execute(
+        f"SELECT d.id, {unit_path_sql('d.branch_id')} || ' / ' || d.name AS name FROM departments d").fetchall()}
+
+
 def load_grants(conn, now: datetime) -> List[Grant]:
     """Active grants only; policy.Grant.is_active re-checks expiry/revocation."""
     out = []

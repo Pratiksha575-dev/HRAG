@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
+import { pathOf } from "../components/orgshape";
 import { managedDepartments, OrgPicker } from "../components/Pickers";
 import { Badge, Button, Captioned, Card, Empty, ErrorBox, Field, Icon, Input, LevelBadge, NewTag, Ok, Select, StatusBadge, errMsg, fmt, levelLabel } from "../components/ui";
 import { useProfile, type Profile } from "../profile";
@@ -92,7 +93,8 @@ export default function CoWorking({ me, stamp, since, onChanged }: { me: api.Me;
     api.get<api.Branch[]>("/org/directory").then(setEveryone).catch(() => {});
   }, []);
   const mine = managedDepartments(tree, me);
-  const names = new Map((everyone.length ? everyone : tree).flatMap(u => u.departments.map(d => [d.id, `${u.name} / ${d.name}`] as const)));
+  const units = everyone.length ? everyone : tree;
+  const names = new Map(units.flatMap(u => u.departments.map(d => [d.id, `${pathOf(u, units)} / ${d.name}`] as const)));
 
   return (
     <div className="space-y-4">
@@ -209,7 +211,7 @@ function Lead({ project, everyone, mine, waiting, run }: { project: api.OwnProje
       {show && <div className="mt-2 grid gap-3 lg:grid-cols-2">
         <div className="space-y-2 rounded bg-slate-50 p-3">
           <h4 className="text-sm font-medium text-slate-800">Invite a {lower(p)}</h4>
-          <Captioned label="Which one"><OrgPicker tree={everyone} what="department" exclude={taken} value={dept} onChange={setDept} /></Captioned>
+          <Captioned label="Which one"><OrgPicker tree={everyone} what="department" full exclude={taken} value={dept} onChange={setDept} /></Captioned>
           <Field label="What they may read"><Select className="w-full" value={level} onChange={e => setLevel(e.target.value)}>
             <option value="">only documents marked for partners</option>
             <option value="internal">also other project documents up to {levelLabel(p, "internal")}</option>
@@ -236,7 +238,7 @@ function Opening({ project, mine, names, run }: { project: api.OpenProject; mine
   const chosen = dept || (free.length === 1 ? free[0] : "");
   const allowed = new Set(free);
   const [tree, setTree] = useState<api.Branch[]>([]);
-  useEffect(() => { if (show && free.length > 1 && !tree.length) api.get<api.Branch[]>("/org/tree").then(setTree).catch(() => {}); }, [show]);
+  useEffect(() => { if (show && free.length > 1 && !tree.length) api.get<api.Branch[]>("/org/directory").then(setTree).catch(() => {}); }, [show]);
 
   return (
     <div className="border-t border-slate-100 py-2.5 text-sm first:border-0 first:pt-0">
@@ -247,7 +249,7 @@ function Opening({ project, mine, names, run }: { project: api.OpenProject; mine
         {!!free.length && !show && <Button variant="ghost" className="!py-1" onClick={() => setShow(true)}>Ask to co-work</Button>}
       </div>
       {show && !!free.length && <div className="mt-2 grid items-end gap-2 rounded bg-slate-50 p-2 md:grid-cols-[1fr_2fr_auto]">
-        {free.length > 1 ? <Captioned label={`For which ${lower(p)}`}><OrgPicker tree={tree} what="department" only={allowed} value={dept} onChange={setDept} /></Captioned>
+        {free.length > 1 ? <Captioned label={`For which ${lower(p)}`}><OrgPicker tree={tree} what="department" full only={allowed} value={dept} onChange={setDept} /></Captioned>
           : <div className="self-center text-xs text-slate-600">For {names.get(free[0]) ?? `your ${lower(p)}`}</div>}
         <Field label="Why do you want to co-work?"><Input autoFocus value={message} maxLength={500} onChange={e => setMessage(e.target.value)} /></Field>
         <div className="flex gap-2"><Button disabled={!chosen || message.trim().length < 3} onClick={() => { run(() => api.post("/cowork/request", { project_id: project.id, dept_id: chosen, message: message.trim() }), "Request sent. The leading head decides."); setShow(false); setMessage(""); }}>Send request</Button>

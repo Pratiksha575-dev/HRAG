@@ -52,11 +52,11 @@ export default function Grants({ me, stamp = 0, since }: { me: api.Me; stamp?: n
       <ErrorBox msg={err} /><Ok msg={ok} />
       <Card title="Share content (create a grant)">
         <div className="grid gap-3 md:grid-cols-3">
-          <Captioned label={`Owning ${p.unit_department.toLowerCase()} (grantor)`}><OrgPicker tree={tree} what="department" only={mine} value={g} onChange={v => { setGrantor(v); setProject(""); if (v === grantee) setGrantee(""); }} /></Captioned>
+          <Captioned label={`Owning ${p.unit_department.toLowerCase()} (grantor)`}><OrgPicker tree={everyone} what="department" only={mine} full value={g} onChange={v => { setGrantor(v); setProject(""); if (v === grantee) setGrantee(""); }} /></Captioned>
           <Field label="Share with"><Select className="w-full" value={gtype} onChange={e => { setGtype(e.target.value as "dept" | "branch" | "user"); setGrantee(""); }}><option value="dept">a {p.unit_department.toLowerCase()}</option><option value="branch">a whole {p.unit_laboratory.toLowerCase()} or {p.unit_cluster.toLowerCase()}</option><option value="user">one person</option></Select></Field>
           <Captioned label="Who receives it">{gtype === "user"
             ? <SearchSelect title="Choose a person" placeholder="Choose a person" options={peopleOptions} value={t} onChange={setGrantee} />
-            : <OrgPicker tree={everyone} what={gtype === "dept" ? "department" : "unit"} exclude={gtype === "dept" ? [g] : undefined} value={t} onChange={setGrantee} />}</Captioned>
+            : <OrgPicker tree={everyone} full what={gtype === "dept" ? "department" : "unit"} exclude={gtype === "dept" ? [g] : undefined} value={t} onChange={setGrantee} />}</Captioned>
           <Field label="Limit to project (optional)"><Select className="w-full" value={project} onChange={e => setProject(e.target.value)}><option value="">all shareable content</option>
             {projects.filter(x => x.owner_dept_id === g || x.participant_dept_ids.includes(g)).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
           <Field label="Maximum level"><Select className="w-full" value={level} onChange={e => setLevel(e.target.value as typeof level)}>{api.LEVELS.map(l => <option key={l} value={l}>{levelLabel(p, l)}</option>)}</Select></Field>

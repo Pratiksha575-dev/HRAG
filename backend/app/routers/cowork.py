@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import audit, db
-from ..access import load_org, managed_ids, manages
+from ..access import full_names, managed_ids, manages, unit_path_sql
 from ..deps import CurrentUser, require_roles
 from ..policy import Role
 from .grants import LevelName, _units_of, create_grant_row
@@ -29,12 +29,13 @@ MANAGERS = (Role.HQ, Role.DIRECTOR, Role.HOD)
 
 ITEMS = (
     "SELECT c.id, c.kind, c.status, c.message, c.offer_level, c.created_at, c.decided_at, c.decision_note, "
-    "c.project_id, p.name AS project, c.dept_id, db.name || ' / ' || d.name AS department, p.owner_dept_id, "
-    "ob.name || ' / ' || od.name AS owner, COALESCE(cu.full_name, cu.username) AS asked_by, "
+    f"c.project_id, p.name AS project, c.dept_id, {unit_path_sql('d.branch_id')} || ' / ' || d.name AS department, "
+    f"p.owner_dept_id, {unit_path_sql('od.branch_id')} || ' / ' || od.name AS owner, "
+    "COALESCE(cu.full_name, cu.username) AS asked_by, "
     "COALESCE(du.full_name, du.username) AS decided_by_name "
     "FROM cowork_requests c JOIN projects p ON p.id = c.project_id "
-    "JOIN departments d ON d.id = c.dept_id JOIN branches db ON db.id = d.branch_id "
-    "JOIN departments od ON od.id = p.owner_dept_id JOIN branches ob ON ob.id = od.branch_id "
+    "JOIN departments d ON d.id = c.dept_id "
+    "JOIN departments od ON od.id = p.owner_dept_id "
     "LEFT JOIN users cu ON cu.id = c.created_by LEFT JOIN users du ON du.id = c.decided_by "
 )
 
@@ -199,7 +200,7 @@ def list_items(user: CurrentUser = Depends(require_roles(*MANAGERS))):
 def my_projects(user: CurrentUser = Depends(require_roles(*MANAGERS))):
     """Projects owned by a department the caller manages: whether they are open to co-working and who has joined."""
     with db.connection() as conn:
-        _, _, names = load_org(conn)
+        names = full_names(conn)
         rows = conn.execute("SELECT id, name, owner_dept_id, open_to_cowork, cowork_summary FROM projects "
                             "WHERE owner_dept_id = ANY(%s::uuid[]) ORDER BY lower(name)",
                             (list(managed_ids(conn, user.row)),)).fetchall()
@@ -220,7 +221,7 @@ def open_projects(user: CurrentUser = Depends(require_roles(*MANAGERS))):
     the owning department and the owner's summary: nothing else about the project is revealed."""
     with db.connection() as conn:
         managed = managed_ids(conn, user.row)
-        _, _, names = load_org(conn)
+        names = full_names(conn)
         rows = conn.execute("SELECT id, name, owner_dept_id, cowork_summary FROM projects WHERE open_to_cowork "
                             "ORDER BY lower(name)").fetchall()
         taking: dict = {}

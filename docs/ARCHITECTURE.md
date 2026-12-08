@@ -101,6 +101,8 @@ Tailwind CSS inside Electron 31 · packaged as a Windows installer with electron
   *Shared with me*. The count comes from `GET /notifications` (numbers only), asked every 20 seconds: things waiting for
   a decision stay counted until decided; other news (a decision on your request, a grant made or revoked, co-working
   accepted, declined or ended) clears when its tab is opened, where the new rows are tagged. Each event is counted once.
+  On this screen a department is always named with the units above it, *cluster / laboratory / department* (headquarters
+  is named only for its own divisions); elsewhere the shorter *unit / department* is used.
 - **Documents** files everything under its project, one folded row each, with the files that belong to no project in a
   row of their own; a search box finds a file, project or department, and a long project shows 50 files at a time. Each
   row holds the chosen department's files and, marked *shared with you*, other departments' files that reached the person
@@ -623,7 +625,7 @@ Interactive documentation of every endpoint is served by the running backend at 
 
 ## 14. Testing and verification
 
-The project has **346 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
+The project has **348 automated tests** (unittest, run against a scratch PostgreSQL database whose name must end in
 `_test`; the real database is never touched). They cover the permission engine, chunking and labels, ingestion, the
 chat pipeline, grants and access requests (including revocation and expiry through the chat), the audit log, the
 source viewer, streaming, the layered organisation (levels, partners, teams, editing, emptying data), and a **leak matrix**: every demo user is asked about every planted secret, and none may

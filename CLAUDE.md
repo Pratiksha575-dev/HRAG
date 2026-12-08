@@ -392,7 +392,14 @@ After 0.3.0 (user's request, 2026-12-07): app/orgfacts.py answers organisation q
 heads) and how-to-use questions without search or model, from the same functions as the screens (never wider; narrow
 whole-message matching, so keep new wordings narrow too; status "smalltalk"). Chat: rename/delete conversations, delete
 or edit a question (owner only; db/014 chat_sessions.title). Menu names in the how-to texts must follow the screens.
-HRAG_update_chat.bat applies these changes to an installed 0.3.0 and builds the new .exe.
+HRAG_update.bat applies everything since 0.3.0 to an installed copy and builds the new .exe (it replaced
+HRAG_update_chat.bat; regenerate it when more files change).
+
+Next day (user's request): on Requests & grants departments are named "Cluster / Laboratory / Department"
+(access.unit_path_sql / full_names, OrgPicker `full`); load_org's shorter "Unit / Department" stays elsewhere on purpose
+(listing.py splits it). HRAG_demo.bat (self-contained Python, stdlib only) signs in as NIART users and creates finished
+and waiting requests, grants and co-working for a demo; rehearsed with real llama3.2 on a scratch database. If NIART
+accounts, projects or restricted questions change, rehearse it again.
 
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role

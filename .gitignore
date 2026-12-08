@@ -14,3 +14,6 @@ backups/
 # internal report and manual (organisation letterhead): shared directly, never pushed
 docs/HRAG_Project_Report.*
 docs/HRAG_User_Manual.*
+
+# written by HRAG_demo.bat
+HRAG_demo_steps.txt

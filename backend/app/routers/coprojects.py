@@ -55,16 +55,17 @@ def list_joint_projects(user: CurrentUser = Depends(get_current_user)):
         projects = _joint_projects(conn, user)
         if not projects:
             return []
-        places, _, names = access.load_org(conn)
+        places, _, _ = access.load_org(conn)
+        names = access.full_names(conn)
         scopes = access.scopes_for(conn, user.policy_user, places, datetime.now(timezone.utc))
         waiting = {(str(r["project_id"]), str(r["target_dept_id"])) for r in conn.execute(
             "SELECT project_id, target_dept_id FROM access_requests WHERE requester_id = %s AND status = 'open' "
             "AND project_id IS NOT NULL", (user.row["id"],)).fetchall()}
         given = conn.execute(
             "SELECT g.id, g.project_id, g.grantor_dept_id, g.grantee_type, g.grantee_id, g.max_level, g.expires_at, "
-            "COALESCE(tdb.name || ' / ' || td.name, tb.name, COALESCE(tu.full_name, tu.username)) AS grantee "
+            f"COALESCE({access.unit_path_sql('td.branch_id')} || ' / ' || td.name, "
+            f"{access.unit_path_sql('tb.id')}, COALESCE(tu.full_name, tu.username)) AS grantee "
             "FROM grants g LEFT JOIN departments td ON g.grantee_type = 'dept' AND td.id = g.grantee_id "
-            "LEFT JOIN branches tdb ON tdb.id = td.branch_id "
             "LEFT JOIN branches tb ON g.grantee_type = 'branch' AND tb.id = g.grantee_id "
             "LEFT JOIN users tu ON g.grantee_type = 'user' AND tu.id = g.grantee_id "
             "WHERE g.project_id IS NOT NULL AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now()) "

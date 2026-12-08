@@ -13,6 +13,14 @@ export function childMap<T extends UnitLike>(units: T[]): Map<string, T[]> {
   return by;
 }
 
+/** A unit's name after those of the units above it, "Cluster / Laboratory" (headquarters only for itself). */
+export function pathOf<T extends UnitLike>(unit: T, units: T[]): string {
+  const names = [unit.name];
+  for (let up = units.find(u => u.id === unit.parent_id); up && up.kind !== "headquarters" && names.length < 8;
+    up = units.find(u => u.id === up!.parent_id)) names.unshift(up.name);
+  return names.join(" / ");
+}
+
 /** The unit and everything below it, top first. */
 export function below<T extends UnitLike>(unit: T, kids: Map<string, T[]>, seen = new Set<string>()): T[] {
   if (seen.has(unit.id)) return [];

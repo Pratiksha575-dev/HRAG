@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from .. import audit, db
-from ..access import can_access_dept, subtree
+from ..access import can_access_dept, subtree, unit_path_sql
 from ..deps import CurrentUser, get_current_user, require_roles
 from ..policy import Level, Role
 
@@ -21,15 +21,15 @@ router = APIRouter(prefix="/grants", tags=["grants"])
 LevelName = Literal["public", "cluster", "lab", "internal", "confidential"]
 
 LISTING = (
-    "SELECT g.id, g.grantor_dept_id, gb.name || ' / ' || gd.name AS grantor, g.grantee_type, g.grantee_id, "
-    "COALESCE(tdb.name || ' / ' || td.name, tb.name, COALESCE(tu.full_name, tu.username)) AS grantee, "
+    f"SELECT g.id, g.grantor_dept_id, {unit_path_sql('gd.branch_id')} || ' / ' || gd.name AS grantor, "
+    f"g.grantee_type, g.grantee_id, COALESCE({unit_path_sql('td.branch_id')} || ' / ' || td.name, "
+    f"{unit_path_sql('tb.id')}, COALESCE(tu.full_name, tu.username)) AS grantee, "
     "g.project_id, p.name AS project, "
     "g.max_level, g.expires_at, g.created_by, g.created_at, g.revoked_at, g.revoked_by, "
     "CASE WHEN g.revoked_at IS NOT NULL THEN 'revoked' "
     "     WHEN g.expires_at IS NOT NULL AND g.expires_at <= now() THEN 'expired' ELSE 'active' END AS status "
-    "FROM grants g JOIN departments gd ON gd.id = g.grantor_dept_id JOIN branches gb ON gb.id = gd.branch_id "
+    "FROM grants g JOIN departments gd ON gd.id = g.grantor_dept_id "
     "LEFT JOIN departments td ON g.grantee_type = 'dept' AND td.id = g.grantee_id "
-    "LEFT JOIN branches tdb ON tdb.id = td.branch_id "
     "LEFT JOIN branches tb ON g.grantee_type = 'branch' AND tb.id = g.grantee_id "
     "LEFT JOIN users tu ON g.grantee_type = 'user' AND tu.id = g.grantee_id "
     "LEFT JOIN projects p ON p.id = g.project_id "

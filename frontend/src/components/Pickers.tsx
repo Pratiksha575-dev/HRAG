@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import * as api from "../api";
 import { useProfile } from "../profile";
-import { groupsOf } from "./orgshape";
+import { groupsOf, pathOf } from "./orgshape";
 import { Icon, Input, unitKindLabel } from "./ui";
 
 /* Choosing from a long list: a button showing the current choice, opening a window with a search box. Departments and
@@ -15,7 +15,7 @@ function Trigger({ chosen, placeholder, disabled, onClick, label }: { chosen?: O
     <button type="button" disabled={disabled} onClick={onClick} aria-haspopup="dialog" aria-label={`${label}: ${chosen?.label ?? placeholder}`}
       className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-left text-sm hover:border-brand-400 disabled:cursor-not-allowed disabled:opacity-60">
       {chosen?.colour && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: chosen.colour }} />}
-      <span className="min-w-0 flex-1 truncate">
+      <span className="min-w-0 flex-1 break-words">
         {chosen ? <><span className="text-slate-800">{chosen.label}</span>{chosen.hint && <span className="text-xs text-slate-500"> | {chosen.hint}</span>}</>
           : <span className="text-slate-400">{placeholder}</span>}
       </span>
@@ -68,10 +68,11 @@ export function SearchSelect({ options, value, onChange, title, placeholder = "C
   </>;
 }
 
-/** Choose a department (`what="department"`) or a whole unit (`what="unit"`) from the organisation tree. */
-export function OrgPicker({ tree, what, value, onChange, only, exclude, none, placeholder, disabled }:
+/** Choose a department (`what="department"`) or a whole unit (`what="unit"`) from the organisation tree. With
+ *  `full` the choice is shown with every unit above it; the tree given must then contain those units. */
+export function OrgPicker({ tree, what, value, onChange, only, exclude, none, placeholder, disabled, full }:
   { tree: api.Branch[]; what: "department" | "unit"; value: string; onChange: (id: string) => void; only?: Set<string>; exclude?: string[];
-    none?: string; placeholder?: string; disabled?: boolean }) {
+    none?: string; placeholder?: string; disabled?: boolean; full?: boolean }) {
   const p = useProfile();
   const [open, setOpen] = useState(false); const [find, setFind] = useState(""); const [left, setLeft] = useState("");
   const allowed = (id: string) => (!only || only.has(id)) && !exclude?.includes(id);
@@ -83,8 +84,8 @@ export function OrgPicker({ tree, what, value, onChange, only, exclude, none, pl
     ? groups.map(g => ({ g, entries: g.units.filter(u => u.departments.some(d => allowed(d.id))).map(u => ({ id: u.id, label: g.own ? groupName(g) : u.name })) })).filter(c => c.entries.length)
     : groups.filter(g => g.units.some(u => allowed(u.id))).map(g => ({ g, entries: [{ id: g.id, label: groupName(g) }] }));
   const items = (unitOrGroup: string): Option[] => what === "department"
-    ? groups.flatMap(g => g.units.filter(u => u.id === unitOrGroup).flatMap(u => u.departments.filter(d => allowed(d.id)).map(d => ({ id: d.id, label: d.name, hint: u.name, colour: g.colour }))))
-    : (groups.find(g => g.id === unitOrGroup)?.units ?? []).filter(u => allowed(u.id)).map(u => ({ id: u.id, label: u.name, hint: unitKindLabel(p, u.kind), colour: groups.find(g => g.id === unitOrGroup)!.colour }));
+    ? groups.flatMap(g => g.units.filter(u => u.id === unitOrGroup).flatMap(u => u.departments.filter(d => allowed(d.id)).map(d => ({ id: d.id, label: d.name, hint: full ? pathOf(u, tree) : u.name, colour: g.colour }))))
+    : (groups.find(g => g.id === unitOrGroup)?.units ?? []).filter(u => allowed(u.id)).map(u => ({ id: u.id, label: u.name, hint: full && pathOf(u, tree) !== u.name ? pathOf(u, tree) : unitKindLabel(p, u.kind), colour: groups.find(g => g.id === unitOrGroup)!.colour }));
   const all = columns.flatMap(c => c.entries.flatMap(e => items(e.id)));
   const chosen = value === "" && none ? { id: "", label: none } : all.find(o => o.id === value);
 
@@ -99,7 +100,7 @@ export function OrgPicker({ tree, what, value, onChange, only, exclude, none, pl
   const list = (options: Option[], showHint: boolean) => options.map(o => (
     <button type="button" key={o.id} onClick={() => pick(o.id)} className={row(o.id === value)}>
       <Dot colour={o.colour} /><span className="min-w-0 flex-1">{o.label}</span>
-      {showHint && o.hint && <span className="max-w-[45%] shrink-0 truncate text-xs text-slate-500">{o.hint}</span>}
+      {showHint && o.hint && <span className="max-w-[55%] shrink-0 text-right text-xs text-slate-500">{o.hint}</span>}
       {o.id === value && <Icon name="check" className="h-4 w-4 shrink-0 text-brand-700" />}
     </button>));
 

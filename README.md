@@ -402,6 +402,13 @@ Sign-in names: `docs/NIART_LOGINS.md`. Questions with expected results: `docs/NI
 | `sci.cai.ml`, `sci.esrl.battery` | Scientists |
 | `head.hr` | Headquarters division head |
 
+**Showing the app.** With the NIART sample loaded and the server running, double-click `HRAG_demo.bat`. It signs in as
+sample users and asks questions, requests access, approves and denies, gives and revokes grants, starts co-working and
+asks for an account. Several of these are left waiting for you to accept by hand; it ends with the list of who to sign
+in as (also saved as `HRAG_demo_steps.txt`). It asks for the sample accounts' password, takes a few minutes the first
+time, and does not repeat what is already there. It changes the data of the server you point it at: take a backup first
+(section 12) if you want to return to the clean sample.
+
 **Meridian Institute** (`data/demo_org/`): a smaller sample with 3 laboratories, 9 departments and the same kind of
 documents: from `backend\`, `..\.venv\Scripts\python.exe ..\data\demo_org\seed_demo.py --password "<choose one>"`.
 Logins and a demo script: `docs/DEMO.md`.
@@ -448,7 +455,7 @@ the server PC, and back up the database regularly.
 
 | What | Where |
 |---|---|
-| **346 automated tests** (permissions, labels, documents, chat, grants, requests, co-working, audit, import, leak matrix) | `backend/tests/` |
+| **348 automated tests** (permissions, labels, documents, chat, grants, requests, co-working, audit, import, leak matrix) | `backend/tests/` |
 | **End-to-end test matrix** with results, run against a copy of the real data with the real AI models | `docs/HRAG_Test_Matrix.xlsx` |
 | **Manual checklist** (about 40 minutes by hand) | `docs/MANUAL_TEST.md` |
 | Sample questions with expected results | `docs/NIART_TESTS.md`, `docs/DEMO_TESTS.md` |
@@ -504,6 +511,7 @@ how to carry them there. `CLAUDE.md` records the project's decisions and history
 | `docs/MANUAL_TEST.md` | Checks to do by hand |
 | `docs/NIART_LOGINS.md`, `docs/NIART_TESTS.md` | NIART sign-ins and questions |
 | `docs/DEMO.md`, `docs/DEMO_TESTS.md` | Meridian demo |
+| `HRAG_demo.bat` | Fills the NIART sample with activity to show the app |
 | `data/README_IMPORT.md`, `data/README.md` | Import format; large dataset pipeline |
 | `frontend/README.md` | The desktop app, HTTPS and certificate pinning |
 
