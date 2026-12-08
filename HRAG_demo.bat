@@ -255,7 +255,7 @@ B. AS dg.niart
  7. Requests & grants > To decide: approve head.cai.ml's TowerCell and PickMate requests (Confidential),
     and the SugarSmart and SSE-Screen co-working requests.
  8. Administration > Accounts: approve the account asked for Asha Verma.
- 9. Requests & grants > Grants: search MotorSense and Revoke the one given to a person (head.cai.ml).
+ 9. Requests & grants > Grants: search Deep Learning and Revoke the line given to the person HEADNAME.
 10. Audit log: everything above is recorded.
 
 C. BACK IN head.cai.ml
@@ -350,10 +350,11 @@ def main():
             say(f"   COULD NOT: {e.detail}")
             failed.append(title)
 
-    say("\n" + "=" * 78 + "\n" + STEPS)
+    guide = STEPS.replace("HEADNAME", who(HEAD).me.get("full_name") or HEAD)    # as the Grants screen names them
+    say("\n" + "=" * 78 + "\n" + guide)
     notes = Path(sys.argv[1]).with_name("HRAG_demo_steps.txt")
     try:
-        notes.write_text(STEPS, encoding="utf-8")
+        notes.write_text(guide, encoding="utf-8")
         say(f"This list is also saved in {notes}")
     except OSError:
         pass
