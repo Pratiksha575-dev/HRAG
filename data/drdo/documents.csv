@@ -1,0 +1,9 @@
+file,department,project,level,restricted,share_with_partners,view_only,type
+docs/nmrl/NM-T1_specimen_results.xlsx,nmrl.coatings,NM-T1,internal,no,yes,no,Workbook
+docs/nmrl/NM-T1_budget.xlsx,nmrl.coatings,NM-T1,confidential,no,no,no,Budget
+docs/nmrl/NM-T1_test_report.pdf,nmrl.coatings,NM-T1,internal,no,yes,no,Test Report
+docs/nmrl/NM-T1_review.pptx,nmrl.coatings,NM-T1,internal,no,yes,no,Presentation
+docs/dmrl/DM-T1_specimen_results.xlsx,dmrl.alloys,DM-T1,internal,no,yes,no,Workbook
+docs/dmrl/DM-T1_budget.xlsx,dmrl.alloys,DM-T1,confidential,no,no,no,Budget
+docs/dmrl/DM-T1_test_report.pdf,dmrl.alloys,DM-T1,internal,no,yes,no,Test Report
+docs/dmrl/DM-T1_review.pptx,dmrl.alloys,DM-T1,internal,no,yes,no,Presentation

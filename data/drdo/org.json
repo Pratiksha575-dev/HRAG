@@ -1,0 +1,591 @@
+{
+ "profile": {
+  "org_name": "Defence Research & Development Organisation",
+  "org_short_name": "DRDO",
+  "org_tagline": ""
+ },
+ "units": [
+  {
+   "key": "hq",
+   "name": "DRDO Headquarters",
+   "kind": "headquarters",
+   "code": "HQ"
+  },
+  {
+   "key": "aero",
+   "name": "Aeronautical Systems Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "ade",
+   "name": "Aeronautical Development Establishment",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "ADE"
+  },
+  {
+   "key": "adrde",
+   "name": "Aerial Delivery Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "ADRDE"
+  },
+  {
+   "key": "atr",
+   "name": "Aeronautical Test Range",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "ATR"
+  },
+  {
+   "key": "cabs",
+   "name": "Centre for Airborne Systems",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "CABS"
+  },
+  {
+   "key": "casdic",
+   "name": "Combat Aircraft Systems Development & Integration Centre",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "CASDIC"
+  },
+  {
+   "key": "cemilac",
+   "name": "Centre for Military Airworthiness & Certification",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "CEMILAC"
+  },
+  {
+   "key": "gtre",
+   "name": "Gas Turbine Research Establishment",
+   "kind": "laboratory",
+   "parent": "aero",
+   "code": "GTRE"
+  },
+  {
+   "key": "ace",
+   "name": "Armament & Combat Engineering Systems Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "arde",
+   "name": "Armament Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "ARDE"
+  },
+  {
+   "key": "cvrde",
+   "name": "Combat Vehicles Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "CVRDE"
+  },
+  {
+   "key": "hemrl",
+   "name": "High Energy Materials Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "HEMRL"
+  },
+  {
+   "key": "pxe",
+   "name": "Proof & Experimental Establishment",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "PXE"
+  },
+  {
+   "key": "rde",
+   "name": "Research & Development Establishment (Engineers)",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "R&DE(E)"
+  },
+  {
+   "key": "tbrl",
+   "name": "Terminal Ballistics Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "TBRL"
+  },
+  {
+   "key": "vrde",
+   "name": "Vehicles Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "VRDE"
+  },
+  {
+   "key": "cfees",
+   "name": "Centre for Fire, Explosive & Environment Safety",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "CFEES"
+  },
+  {
+   "key": "chess",
+   "name": "Centre for High Energy Systems & Sciences",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "CHESS"
+  },
+  {
+   "key": "dtrl",
+   "name": "Defence Terrain Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ace",
+   "code": "DTRL"
+  },
+  {
+   "key": "ecs",
+   "name": "Electronics & Communication Systems Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "dare",
+   "name": "Defence Avionics Research Establishment",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "DARE"
+  },
+  {
+   "key": "deal",
+   "name": "Defence Electronics Applications Laboratory",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "DEAL"
+  },
+  {
+   "key": "dlrl",
+   "name": "Defence Electronics Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "DLRL"
+  },
+  {
+   "key": "irde",
+   "name": "Instruments Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "IRDE"
+  },
+  {
+   "key": "lastec",
+   "name": "Laser Science & Technology Centre",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "LASTEC"
+  },
+  {
+   "key": "lrde",
+   "name": "Electronics & Radar Development Establishment",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "LRDE"
+  },
+  {
+   "key": "mcc",
+   "name": "Micro Electronic Devices, Computational Systems & Cyber Systems Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "anurag",
+   "name": "Advanced Numerical Research & Analysis Group",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "ANURAG"
+  },
+  {
+   "key": "cair",
+   "name": "Centre for Artificial Intelligence & Robotics",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "CAIR"
+  },
+  {
+   "key": "mtrdc",
+   "name": "Microwave Tube Research & Development Centre",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "MTRDC"
+  },
+  {
+   "key": "sag",
+   "name": "Scientific Analysis Group",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "SAG"
+  },
+  {
+   "key": "sitar",
+   "name": "Society for Integrated Circuit Technology & Applied Research",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "SITAR"
+  },
+  {
+   "key": "sspl",
+   "name": "Solid State Physics Laboratory",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "SSPL"
+  },
+  {
+   "key": "jcb",
+   "name": "Joint Cipher Bureau",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "JCB"
+  },
+  {
+   "key": "mss",
+   "name": "Missiles & Strategic Systems Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "asl",
+   "name": "Advanced Systems Laboratory",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "ASL"
+  },
+  {
+   "key": "drdl",
+   "name": "Defence Research & Development Laboratory",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "DRDL"
+  },
+  {
+   "key": "rci",
+   "name": "Research Centre Imarat",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "RCI"
+  },
+  {
+   "key": "itr",
+   "name": "Integrated Test Range",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "ITR"
+  },
+  {
+   "key": "pgad",
+   "name": "Programme Air Defence",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "PGAD"
+  },
+  {
+   "key": "nsm",
+   "name": "Naval Systems & Materials Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "npol",
+   "name": "Naval Physical & Oceanographic Laboratory",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "NPOL"
+  },
+  {
+   "key": "nstl",
+   "name": "Naval Science & Technological Laboratory",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "NSTL"
+  },
+  {
+   "key": "nmrl",
+   "name": "Naval Materials Research Laboratory",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "NMRL"
+  },
+  {
+   "key": "dmrl",
+   "name": "Defence Metallurgical Research Laboratory",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "DMRL"
+  },
+  {
+   "key": "dmsrde",
+   "name": "Defence Materials & Stores Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "DMSRDE"
+  },
+  {
+   "key": "dlj",
+   "name": "Defence Laboratory, Jodhpur",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "DLJ"
+  },
+  {
+   "key": "ls",
+   "name": "Life Sciences Cluster",
+   "kind": "cluster",
+   "parent": "hq"
+  },
+  {
+   "key": "dfrl",
+   "name": "Defence Food Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DFRL"
+  },
+  {
+   "key": "diber",
+   "name": "Defence Institute of Bio-Energy Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIBER"
+  },
+  {
+   "key": "dihar",
+   "name": "Defence Institute of High Altitude Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIHAR"
+  },
+  {
+   "key": "dipas",
+   "name": "Defence Institute of Physiology & Allied Sciences",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIPAS"
+  },
+  {
+   "key": "dipr",
+   "name": "Defence Institute of Psychological Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIPR"
+  },
+  {
+   "key": "drde",
+   "name": "Defence Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DRDE"
+  },
+  {
+   "key": "inmas",
+   "name": "Institute of Nuclear Medicine & Allied Sciences",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "INMAS"
+  },
+  {
+   "key": "drl",
+   "name": "Defence Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DRL"
+  },
+  {
+   "key": "debel",
+   "name": "Defence Bioengineering & Electromedical Laboratory",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DEBEL"
+  },
+  {
+   "key": "sase",
+   "name": "Snow & Avalanche Study Establishment",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "SASE"
+  }
+ ],
+ "departments": [
+  {
+   "key": "nmrl.coatings",
+   "unit": "nmrl",
+   "name": "Coatings Department",
+   "audit_wide": false
+  },
+  {
+   "key": "nmrl.polymers",
+   "unit": "nmrl",
+   "name": "Polymers Department",
+   "audit_wide": false
+  },
+  {
+   "key": "dmrl.alloys",
+   "unit": "dmrl",
+   "name": "Alloys Department",
+   "audit_wide": false
+  },
+  {
+   "key": "dmrl.heat",
+   "unit": "dmrl",
+   "name": "Heat Treatment Department",
+   "audit_wide": false
+  }
+ ],
+ "people": [
+  {
+   "username": "dir.nmrl",
+   "full_name": "Test Director NMRL",
+   "designation": "Director",
+   "role": "director",
+   "unit": "nmrl"
+  },
+  {
+   "username": "dir.dmrl",
+   "full_name": "Test Director DMRL",
+   "designation": "Director",
+   "role": "director",
+   "unit": "dmrl"
+  },
+  {
+   "username": "head.nmrl.coatings",
+   "full_name": "Test Head Coatings",
+   "designation": "Scientist G",
+   "role": "hod",
+   "department": "nmrl.coatings"
+  },
+  {
+   "username": "staff.nmrl.coatings",
+   "full_name": "Test Scientist Coatings",
+   "designation": "Scientist B",
+   "role": "employee",
+   "department": "nmrl.coatings"
+  },
+  {
+   "username": "head.nmrl.polymers",
+   "full_name": "Test Head Polymers",
+   "designation": "Scientist F",
+   "role": "hod",
+   "department": "nmrl.polymers"
+  },
+  {
+   "username": "staff.nmrl.polymers",
+   "full_name": "Test Scientist Polymers",
+   "designation": "Scientist C",
+   "role": "employee",
+   "department": "nmrl.polymers"
+  },
+  {
+   "username": "head.dmrl.alloys",
+   "full_name": "Test Head Alloys",
+   "designation": "Scientist G",
+   "role": "hod",
+   "department": "dmrl.alloys"
+  },
+  {
+   "username": "staff.dmrl.alloys",
+   "full_name": "Test Scientist Alloys",
+   "designation": "Scientist B",
+   "role": "employee",
+   "department": "dmrl.alloys"
+  },
+  {
+   "username": "head.dmrl.heat",
+   "full_name": "Test Head Heat Treatment",
+   "designation": "Scientist F",
+   "role": "hod",
+   "department": "dmrl.heat"
+  },
+  {
+   "username": "staff.dmrl.heat",
+   "full_name": "Test Scientist Heat Treatment",
+   "designation": "Scientist C",
+   "role": "employee",
+   "department": "dmrl.heat"
+  }
+ ],
+ "projects": [
+  {
+   "key": "NM-T1",
+   "name": "Anti-fouling coating trial (test)",
+   "reference": "NM-T1",
+   "department": "nmrl.coatings",
+   "partners": [
+    "nmrl.polymers"
+   ],
+   "description": "Synthetic test project: coating specimens exposed to sea water.",
+   "team": [
+    {
+     "username": "head.nmrl.coatings",
+     "role": "pi"
+    },
+    {
+     "username": "staff.nmrl.coatings",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "NM-T2",
+   "name": "Polymer seal ageing study (test)",
+   "reference": "NM-T2",
+   "department": "nmrl.polymers",
+   "partners": [],
+   "description": "Synthetic test project: ageing of polymer seals.",
+   "team": [
+    {
+     "username": "head.nmrl.polymers",
+     "role": "pi"
+    },
+    {
+     "username": "staff.nmrl.polymers",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "DM-T1",
+   "name": "Alloy fatigue study (test)",
+   "reference": "DM-T1",
+   "department": "dmrl.alloys",
+   "partners": [
+    "dmrl.heat"
+   ],
+   "description": "Synthetic test project: fatigue life of three alloys.",
+   "team": [
+    {
+     "username": "head.dmrl.alloys",
+     "role": "pi"
+    },
+    {
+     "username": "staff.dmrl.alloys",
+     "role": "member"
+    }
+   ]
+  },
+  {
+   "key": "DM-T2",
+   "name": "Heat treatment cycle study (test)",
+   "reference": "DM-T2",
+   "department": "dmrl.heat",
+   "partners": [],
+   "description": "Synthetic test project: heat treatment cycles.",
+   "team": [
+    {
+     "username": "head.dmrl.heat",
+     "role": "pi"
+    },
+    {
+     "username": "staff.dmrl.heat",
+     "role": "member"
+    }
+   ]
+  }
+ ],
+ "grants": []
+}
