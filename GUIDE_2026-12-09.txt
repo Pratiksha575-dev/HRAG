@@ -61,9 +61,9 @@ a PowerPoint). The other laboratories have no departments yet: those are real da
    (afterwards data\drdo contains a folder docs and the file documents.csv). Say yes to replace.
 2. Close the backend window. Take a database backup (PowerShell, in <HRAG folder>):
 
-     powershell -ExecutionPolicy Bypass -File scriptsackup_database.ps1
+     powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
 
-3. In PowerShell, from <HRAG folder>ackend , check first (changes nothing):
+3. In PowerShell, from <HRAG folder>\backend , check first (changes nothing):
 
      ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo --check
 
