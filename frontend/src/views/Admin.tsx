@@ -13,7 +13,7 @@ import type { Project, Run, User } from "./admin/types";
 type Section = "structure" | "people" | "accounts" | "projects" | "settings";
 
 /** Administration, one section at a time. Every change is checked by the server. */
-export default function Admin({ me, intent }: { me: api.Me; intent: Intent | null }) {
+export default function Admin({ me, intent, refreshNews }: { me: api.Me; intent: Intent | null; refreshNews?: () => void }) {
   const p = useProfile();
   const [section, setSection] = useState<Section>(intent?.find ? "people" : (intent?.section as Section) ?? "structure");
   const [tree, setTree] = useState<api.Branch[]>([]);
@@ -34,6 +34,7 @@ export default function Admin({ me, intent }: { me: api.Me; intent: Intent | nul
     api.get<User[]>("/org/users").then(setUsers).catch(fail);
     api.get<Project[]>("/projects").then(setProjects).catch(fail);
     api.get<{ status: string }[]>("/account-requests").then(r => setWaiting(r.filter(x => x.status === "open").length)).catch(() => {});
+    refreshNews?.();
   };
   useEffect(reload, []);
   useEffect(() => {

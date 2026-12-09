@@ -134,8 +134,8 @@ export interface ExploreProject { id: string; name: string; reference: string | 
 export interface ExploreDept { id: string; name: string; heads: string[]; people: number; projects: ExploreProject[]; documents: number | null }
 export interface ExploreUnit { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; heads: string[]; departments: ExploreDept[] }
 /* ---------------------------------------------------------------- requests, co-working and the bell */
-export interface News { inbox: number; mine: number; grants: number; cowork: number; total: number }
-export const NO_NEWS: News = { inbox: 0, mine: 0, grants: 0, cowork: 0, total: 0 };
+export interface News { inbox: number; mine: number; grants: number; cowork: number; accounts: number; total: number }
+export const NO_NEWS: News = { inbox: 0, mine: 0, grants: 0, cowork: 0, accounts: 0, total: 0 };
 export interface CoworkItem {
   id: string; kind: "invite" | "request" | "end"; status: "open" | "accepted" | "declined" | "withdrawn" | "ended";
   message: string | null; offer_level: string | null; created_at: string; decided_at: string | null; decision_note: string | null;

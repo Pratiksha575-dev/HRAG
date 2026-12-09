@@ -156,7 +156,7 @@ export default function App() {
                 <div className={`mb-1.5 px-4 text-[11px] font-semibold text-slate-500 ${words}`}>{g}</div>
                 {!wide && <div className="mx-3 mb-2 border-t border-ink-700 xl:hidden" />}
                 {items.map(t => {
-                  const count = t.id === "access" ? news.total : 0;
+                  const count = t.id === "access" ? news.total : t.id === "admin" ? news.accounts : 0;
                   const name = count ? `${t.label}, ${count} new` : t.label;
                   return (
                     <button key={t.id} onClick={() => go(t.id)} title={name} aria-label={name} aria-current={cur.id === t.id ? "page" : undefined}
@@ -195,8 +195,8 @@ export default function App() {
         <button onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded p-2 hover:bg-ink-800"><Icon name="menu" className="h-5 w-5" /></button>
         <ProductMark className="h-8 w-8 text-white" />
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{cur.title}</div><div className="truncate text-[11px] text-slate-400">{APP_NAME}</div></div>
-        <button onClick={() => go("access")} aria-label={news.total ? `Requests and grants, ${news.total} new` : "Requests and grants"} className="relative rounded p-2 hover:bg-ink-800">
-          <Icon name="bell" className="h-5 w-5" />{!!news.total && <Count n={news.total} className="absolute right-0 top-0" />}</button>
+        <button onClick={() => go(news.total || !news.accounts ? "access" : "admin")} aria-label={news.total + news.accounts ? `${news.total ? "Requests and grants" : "Administration"}, ${news.total + news.accounts} new` : "Requests and grants"} className="relative rounded p-2 hover:bg-ink-800">
+          <Icon name="bell" className="h-5 w-5" />{!!(news.total + news.accounts) && <Count n={news.total + news.accounts} className="absolute right-0 top-0" />}</button>
         <button onClick={() => setSearch(true)} aria-label="Search" className="rounded p-2 hover:bg-ink-800"><Icon name="search" className="h-5 w-5" /></button>
       </header>
       <aside className="on-dark hidden w-16 shrink-0 flex-col border-r border-ink-700 bg-ink-900 text-slate-300 md:flex xl:w-60">{menu(false)}</aside>
@@ -214,7 +214,7 @@ export default function App() {
           {cur.id === "explore" && <Explorer me={me} go={go} intent={intent} />}
           {cur.id === "upload" && <Upload me={me} intent={intent} go={go} />}
           {cur.id === "access" && <Access me={me} news={news} refresh={refreshNews} intent={intent} />}
-          {cur.id === "admin" && <Admin me={me} intent={intent} />}
+          {cur.id === "admin" && <Admin me={me} intent={intent} refreshNews={refreshNews} />}
           {cur.id === "audit" && <Audit me={me} />}
         </div>
       </main>

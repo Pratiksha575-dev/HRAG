@@ -5,6 +5,8 @@
   mine    the caller's own requests that were approved or refused since they last looked
   grants  grants concerning the caller that were made or revoked by somebody else since they last looked
   cowork  for management: co-working that somebody else accepted, declined or ended since they last looked
+  accounts  for headquarters: requests for new accounts waiting for a decision (shown on Administration, not in `total`,
+          which belongs to Requests & grants)
 
 The client marks "mine", "grants" or "cowork" as seen when the person opens that list."""
 from __future__ import annotations
@@ -78,6 +80,8 @@ def counts(user: CurrentUser = Depends(get_current_user)):
     with db.connection() as conn:
         inbox = _waiting(conn, user) + _cowork_waiting(conn, user)
         cowork = _cowork_news(conn, user)
+        accounts = (conn.execute("SELECT count(*) AS n FROM account_requests WHERE status = 'open'").fetchone()["n"]
+                    if user.role is Role.HQ else 0)
         mine = conn.execute(
             "SELECT count(*) AS n FROM access_requests WHERE requester_id = %(me)s AND status <> 'open' "
             "AND decided_by IS DISTINCT FROM %(me)s AND decided_at > " + SINCE.format(box="mine"),
@@ -98,7 +102,7 @@ def counts(user: CurrentUser = Depends(get_current_user)):
             f"(g.created_at > {since} AND g.created_by <> %(me)s AND {made}) "
             f"OR (g.revoked_at > {since} AND g.revoked_by IS DISTINCT FROM %(me)s AND {gone}))) AS changed",
             args).fetchone()["n"]
-    return {"inbox": inbox, "mine": mine, "grants": grants, "cowork": cowork,
+    return {"inbox": inbox, "mine": mine, "grants": grants, "cowork": cowork, "accounts": accounts,
             "total": inbox + mine + grants + cowork}
 
 

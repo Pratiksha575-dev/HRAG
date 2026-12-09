@@ -170,6 +170,19 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(changed.json()["user"]["must_change_password"])
         self.assertEqual(self.get(changed.json()["access_token"], "/documents").status_code, 200)
 
+    def test_waiting_account_requests_are_counted_for_headquarters_only(self):
+        count = lambda tok: self.get(tok, "/notifications").json()
+        before = count(self.hq)["accounts"]
+        rid = self.post(self.tok["hodAh"], "/account-requests",
+                        {"full_name": "Counted Person", "role": "employee", "dept_id": self.dAh["id"]}).json()["id"]
+        self.assertEqual(count(self.hq)["accounts"], before + 1)
+        self.assertEqual(count(self.hq)["total"], count(self.hq)["inbox"] + count(self.hq)["mine"]
+                         + count(self.hq)["grants"] + count(self.hq)["cowork"])      # the bell total is unchanged
+        for who in ("dirA", "hodAh", "empAh"):
+            self.assertEqual(count(self.tok[who])["accounts"], 0, who)
+        self.post(self.hq, f"/account-requests/{rid}/reject", {"note": "test"})
+        self.assertEqual(count(self.hq)["accounts"], before)
+
     def test_request_rejection(self):
         rid = self.post(self.tok["dirA"], "/account-requests",
                         {"full_name": "No Thanks", "role": "employee", "dept_id": self.dAh["id"]}).json()["id"]
