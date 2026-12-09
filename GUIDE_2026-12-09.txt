@@ -5,7 +5,7 @@ TAKE ONLY THIS FOLDER (HRAG_office_package) on a USB drive. Nothing else.
 
   HRAG_update_v2.bat           the update: new code + builds the new app (.exe)
   HRAG_build_kit.zip           tools to build the .exe without internet (used only if needed)
-  HRAG_drdo_test_files.zip     test documents for NMRL and DMRL (optional, STEP 4)
+  HRAG_drdo_test_files.zip     test documents for NMRL and DMRL (STEP 4)
   HRAG_update.bat              the update BEFORE this one. Use it only if
                                HRAG_update_v2.bat tells you to run it first.
   GUIDE.txt                    this file
@@ -50,36 +50,49 @@ STEP 3 - START IT AGAIN
    Every PC that uses HRAG needs the new app once. The server address and sign-ins stay as they were.
 
 
-STEP 4 (OPTIONAL) - TEST DOCUMENTS FOR NMRL AND DMRL
-----------------------------------------------------
-Four test departments, ten test accounts, four projects and eight invented documents
-(two Excel files with charts, a PDF with graphs, a PowerPoint) to try questions on.
+STEP 4 - LOAD THE DRDO STRUCTURE AND THE TEST DOCUMENTS (needed: the office has no DRDO structure yet)
+-----------------------------------------------------------------------------------------------------
+The update only puts the DRDO files on disk. This step puts them into the database:
+the HQ units, 7 clusters, 51 laboratories, and for NMRL and DMRL a small TEST set: 4 departments,
+10 accounts, 4 projects and 8 invented documents (two Excel files with charts, a PDF with graphs,
+a PowerPoint). The other laboratories have no departments yet: those are real data you add later.
 
-1. Open HRAG_drdo_test_files.zip, extract it INTO <HRAG folder>\data\drdo
+1. Open HRAG_drdo_test_files.zip and extract it INTO <HRAG folder>\data\drdo
    (afterwards data\drdo contains a folder docs and the file documents.csv). Say yes to replace.
-2. In PowerShell, from <HRAG folder>\backend :
+2. Close the backend window. Take a database backup (PowerShell, in <HRAG folder>):
+
+     powershell -ExecutionPolicy Bypass -File scriptsackup_database.ps1
+
+3. In PowerShell, from <HRAG folder>ackend , check first (changes nothing):
 
      ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo --check
 
-   If it says the folder is valid, load it. Choose ONE:
+   It should say: folder is valid: 59 units, 4 departments, 10 people, 4 projects, 0 grants, 8 documents.
+4. Load it. Choose ONE:
 
-   a) The office already has the DRDO structure loaded: ADD the test data (nothing is removed)
-
-        ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo
-
-   b) The office has another organisation and you want DRDO instead: this EMPTIES the current
-      organisation and the audit log (headquarters accounts stay) and asks you to type REPLACE
+   a) The office database holds NO organisation worth keeping (only the headquarters account, or
+      demo data you do not need): REPLACE it. This EMPTIES the current organisation, its documents and
+      the audit log (headquarters accounts stay) and asks you to type REPLACE:
 
         ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo --replace --require-change
 
-   It asks for a first password for the new accounts. Loading takes a few minutes (the documents are
-   read by the AI model). Run it only when you really want it; remove the test accounts once real data is in.
-3. Sign in as   head.nmrl.coatings   (password = the one you typed) and try:
+   b) The office database is completely empty: plain import (adds everything):
+
+        ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo
+
+   It asks for a first password for the new accounts (write it down; only you will know it). Loading takes
+   a few minutes: the documents are read by the AI model, so Ollama must be running.
+5. Start start_backend.bat and sign in with the app:
+     dg.drdo             headquarters, sees everything
+     head.nmrl.coatings  test head of the NMRL Coatings department
+     head.dmrl.alloys    test head of the DMRL Alloys department
+   (password = the one typed in step 4). Try, as head.nmrl.coatings:
      - Which coating had the highest adhesion after 120 days?
      - What is the total budget of the anti-fouling coating trial?
      - In the review presentation, what are the steps of the test process?
      - What does Figure 1 in the test report show?
-   Sign in as head.dmrl.alloys for the DMRL documents.
+6. Real people and departments of the other laboratories come later from CSV files
+   (see docs\DRDO_STRUCTURE.md and data\README_IMPORT.md). Remove the test accounts once real data is in.
 
 
 WHAT IS NEW (to look at)
