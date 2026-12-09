@@ -1,0 +1,101 @@
+HRAG - UPDATE THE OFFICE PC (one folder, three steps)
+=====================================================
+
+TAKE ONLY THIS FOLDER (HRAG_office_package) on a USB drive. Nothing else.
+
+  HRAG_update_v2.bat           the update: new code + builds the new app (.exe)
+  HRAG_build_kit.zip           tools to build the .exe without internet (used only if needed)
+  HRAG_drdo_test_files.zip     test documents for NMRL and DMRL (optional, STEP 4)
+  HRAG_update.bat              the update BEFORE this one. Use it only if
+                               HRAG_update_v2.bat tells you to run it first.
+  GUIDE.txt                    this file
+
+No new Python packages, no new Node packages, no new AI models. No internet needed.
+Your .env, passwords and database are NOT in this folder and are not touched.
+
+
+BEFORE YOU START (office PC)
+----------------------------
+- PostgreSQL is running, Ollama is running.
+- Close the backend window (start_backend.bat) and every open HRAG app.
+
+
+STEP 1 - COPY THE FOLDER
+------------------------
+Copy HRAG_office_package from the USB drive to the office PC, for example C:\HRAG_usb\HRAG_office_package.
+Keep the files together: the bat looks for HRAG_build_kit.zip next to itself.
+
+
+STEP 2 - RUN THE UPDATE
+-----------------------
+Double-click HRAG_update_v2.bat. It
+  - finds your HRAG folder by itself (the one with start_backend.bat and .env, for example
+    C:\HRAG\HRAG_project). If it cannot, drag that folder onto the bat file, or type its path when asked;
+  - saves every file it replaces in <HRAG folder>\backups\before_update_<date>\
+  - writes the new code, then builds the new app (a few minutes) and puts HRAG.exe on the Desktop.
+
+If it stops with a message:
+  "run HRAG_update.bat first"        -> double-click HRAG_update.bat once, then HRAG_update_v2.bat again.
+  "older than HRAG 0.3.0"            -> nothing was changed; bring HRAG_update.zip too (see UPDATE_GUIDE.txt).
+  "files are not the versions this update expects" -> someone edited those files on this PC. The list is shown.
+                                       Type YES to replace them (a copy is saved first) or close the window.
+  the .exe was not built             -> the code IS updated. Read the message and run the bat again.
+
+
+STEP 3 - START IT AGAIN
+-----------------------
+1. Start start_backend.bat again (this loads the new code and creates the new database table by itself).
+2. Open the new app: HRAG.exe on the Desktop (portable), or install over the old one:
+   <HRAG folder>\frontend\release\HRAG Client Setup 0.3.0.exe
+   Every PC that uses HRAG needs the new app once. The server address and sign-ins stay as they were.
+
+
+STEP 4 (OPTIONAL) - TEST DOCUMENTS FOR NMRL AND DMRL
+----------------------------------------------------
+Four test departments, ten test accounts, four projects and eight invented documents
+(two Excel files with charts, a PDF with graphs, a PowerPoint) to try questions on.
+
+1. Open HRAG_drdo_test_files.zip, extract it INTO <HRAG folder>\data\drdo
+   (afterwards data\drdo contains a folder docs and the file documents.csv). Say yes to replace.
+2. In PowerShell, from <HRAG folder>\backend :
+
+     ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo --check
+
+   If it says the folder is valid, load it. Choose ONE:
+
+   a) The office already has the DRDO structure loaded: ADD the test data (nothing is removed)
+
+        ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo
+
+   b) The office has another organisation and you want DRDO instead: this EMPTIES the current
+      organisation and the audit log (headquarters accounts stay) and asks you to type REPLACE
+
+        ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\drdo --replace --require-change
+
+   It asks for a first password for the new accounts. Loading takes a few minutes (the documents are
+   read by the AI model). Run it only when you really want it; remove the test accounts once real data is in.
+3. Sign in as   head.nmrl.coatings   (password = the one you typed) and try:
+     - Which coating had the highest adhesion after 120 days?
+     - What is the total budget of the anti-fouling coating trial?
+     - In the review presentation, what are the steps of the test process?
+     - What does Figure 1 in the test report show?
+   Sign in as head.dmrl.alloys for the DMRL documents.
+
+
+WHAT IS NEW (to look at)
+------------------------
+- Chat: "Ask about projects or files..." above the question box. Choose any mix of projects and files;
+  every question then goes to only those. Also the "Ask" links on the Documents screen.
+- Excel and PowerPoint files can be uploaded and are read, including charts, speaker notes and flow diagrams.
+- Paragraph labels can be added to every file type at upload.
+- Documents screen: click a file. It now reads as tables, headings, slides, sheets and charts.
+  Parts you may not read stay blurred.
+- My profile: everyone edits their own name and designation. Explorer says "laboratories below".
+- Questions asked after an earlier question in the same chat are answered correctly again.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+- Put the old files back: copy everything from <HRAG folder>\backups\before_update_<date>\ over the HRAG folder.
+- The model: HRAG keeps using the model set in your .env (llama3.1). Nothing changes there.
+- Pictures inside Excel/PowerPoint files are skipped unless the model llava:7b is installed (needs internet once).
