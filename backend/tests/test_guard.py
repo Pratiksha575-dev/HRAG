@@ -101,6 +101,11 @@ class StripMarkupTests(unittest.TestCase):
         self.assertNotIn("<source", g.answer)
         self.assertEqual(strip_markup("a <source id='2'>b</source> c"), "a b c")
 
+    def test_escaped_arrows_copied_from_the_sources_read_normally(self):
+        from app.guard import strip_markup
+        self.assertEqual(strip_markup("Prepare -&gt; Expose &amp; measure"), "Prepare -> Expose & measure")
+        self.assertNotIn("<source", strip_markup("a &lt;source id='2'&gt;b&lt;/source&gt; c"))
+
 
 if __name__ == "__main__":
     unittest.main()

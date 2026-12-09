@@ -10,31 +10,49 @@ import io
 import re
 from pathlib import PurePath
 from statistics import median
-from typing import List, Optional
+from typing import List, NamedTuple, Optional
 
 TEXT_EXT = {".txt", ".md", ".csv", ".log"}
-SUPPORTED = TEXT_EXT | {".pdf", ".docx"}
+OFFICE_EXT = {".xlsx", ".xlsm", ".pptx", ".pptm"}
+SUPPORTED = TEXT_EXT | {".pdf", ".docx"} | OFFICE_EXT
 
 
 class UnsupportedFile(ValueError):
     pass
 
 
-def extract_text(filename: str, data: bytes) -> str:
+class Reading(NamedTuple):
+    text: str
+    pictures: int          # pictures inside the file that the vision model described (they are part of the text)
+
+
+def read_document(filename: str, data: bytes, pictures: bool = False) -> Reading:
+    """The text of a file in reading order. With `pictures`, images inside workbooks and decks are described by the
+    vision model, which takes time: only an upload asks for it, never a preview or a check."""
     ext = PurePath(filename).suffix.lower()
+    if ext in (".xlsx", ".xlsm"):
+        from .office import read_xlsx
+        return Reading(*read_xlsx(data, pictures))
+    if ext in (".pptx", ".pptm"):
+        from .office import read_pptx
+        return Reading(*read_pptx(data, pictures))
     if ext == ".csv":
-        return _csv_text(data.decode("utf-8-sig", errors="replace"))
+        return Reading(_csv_text(data.decode("utf-8-sig", errors="replace")), 0)
     if ext in TEXT_EXT:
-        return data.decode("utf-8-sig", errors="replace")
+        return Reading(data.decode("utf-8-sig", errors="replace"), 0)
     if ext == ".pdf":
         from pypdf import PdfReader
         text = ""
         for page in PdfReader(io.BytesIO(data)).pages:
             text = _join_pages(text, _pdf_page_text(page))
-        return text
+        return Reading(text, 0)
     if ext == ".docx":
-        return _docx_text(data)
+        return Reading(_docx_text(data), 0)
     raise UnsupportedFile(f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(SUPPORTED))}")
+
+
+def extract_text(filename: str, data: bytes) -> str:
+    return read_document(filename, data).text
 
 
 def _csv_text(text: str) -> str:

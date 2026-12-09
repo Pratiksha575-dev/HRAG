@@ -17,7 +17,7 @@ from .ingest import LEVEL_NAMES, SCHEMA_RE, embed_passages, insert_passages
 from .parsing import extract_text
 
 _DOCUMENT = ("SELECT d.id, d.filename, d.project_id, d.default_level, d.shareable, p.name AS project_name, "
-             "dp.rag_schema, f.content AS original FROM documents d JOIN departments dp ON dp.id = d.dept_id "
+             "dp.rag_schema, f.content AS original, f.source_text FROM documents d JOIN departments dp ON dp.id = d.dept_id "
              "LEFT JOIN projects p ON p.id = d.project_id LEFT JOIN document_files f ON f.document_id = d.id "
              "WHERE d.id = %s")
 
@@ -45,8 +45,8 @@ def reindex(log: Callable[[str], None] = print) -> Dict:
             failed.append(f"{name}: its department has no valid store")
             continue
         try:
-            drafts = make_chunks(extract_text(name, bytes(doc["original"])), LEVEL_NAMES[doc["default_level"]],
-                                 doc["shareable"], get_settings().chunk_chars)
+            text = doc["source_text"] if doc["source_text"] is not None else extract_text(name, bytes(doc["original"]))
+            drafts = make_chunks(text, LEVEL_NAMES[doc["default_level"]], doc["shareable"], get_settings().chunk_chars)
             if not drafts:
                 raise ValueError("no text found")
             vectors = embed_passages(drafts, name, doc["project_name"])

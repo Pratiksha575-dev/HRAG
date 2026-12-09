@@ -27,7 +27,7 @@ From the `backend` folder. Check the folder first (changes nothing):
 ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\niart --check
 ```
 
-Load it, replacing whatever is in the database (headquarters accounts are kept; you are asked to type `REPLACE`):
+Load it, replacing whatever is in the database (headquarters accounts are kept, the audit log is cleared too; you are asked to type `REPLACE`):
 
 ```powershell
 ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\niart --replace

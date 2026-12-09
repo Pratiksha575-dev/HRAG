@@ -117,7 +117,7 @@ export default function ImportOrg({ onDone }: { onDone: () => void }) {
       {checked?.ok && !result && (
         <div className="mt-4 space-y-3 border-t border-slate-200 pt-3">
           <Ok msg={`The folder is fine: ${checked.counts!.units} units, ${checked.counts!.departments} departments, ${checked.counts!.people} people, ${checked.counts!.projects} projects, ${checked.counts!.documents} documents.`} />
-          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Importing deletes the current organisation, its accounts, documents and conversations. Your own account stays. It cannot be undone.</p>
+          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Importing deletes the current organisation, its accounts, documents, conversations and the audit log. Your own account stays. It cannot be undone.</p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Field label="Organisation name (optional)"><Input value={orgName} onChange={e => setOrgName(e.target.value)} maxLength={120} /></Field>
             <Field label="Short name (optional)"><Input value={shortName} onChange={e => setShortName(e.target.value)} maxLength={120} /></Field>

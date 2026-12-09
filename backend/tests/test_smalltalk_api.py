@@ -510,6 +510,15 @@ class ChatMannersApiTests(unittest.TestCase):
         self.assertIn("token", [e["type"] for e in gen])
         self.assertNotIn("sources", [e["type"] for e in gen])
 
+class FollowUpTests(unittest.TestCase):
+    def test_full_questions_stand_alone_and_short_or_pointing_ones_lean_on_the_last(self):
+        from app import answering
+        for q in ("What is the total budget of the anti-fouling coating trial?", "What does Figure 1 in the test report show?",
+                  "Which coating had the highest adhesion after 120 days?"):
+            self.assertFalse(answering.is_follow_up(q), q)
+        for q in ("and the risks?", "What about Hyderabad?", "What is it about?", "Who is the PI?", "explain more"):
+            self.assertTrue(answering.is_follow_up(q), q)
+
 
 if __name__ == "__main__":
     unittest.main()

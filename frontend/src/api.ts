@@ -1,7 +1,7 @@
 // Thin HTTP client. The client holds no permission logic: every decision is made by the server.
 // The JWT lives in memory only (never written to disk); closing the app signs the user out.
 export type Role = "employee" | "hod" | "director" | "hq";
-export interface Me { id: string; username: string; full_name: string | null; role: Role; branch_id: string | null; dept_id: string | null; unit_name?: string | null; unit_kind?: UnitKind | null; dept_name?: string | null; audit_wide?: boolean; must_change_password?: boolean }
+export interface Me { id: string; username: string; full_name: string | null; designation?: string | null; role: Role; branch_id: string | null; dept_id: string | null; place?: string | null; unit_name?: string | null; unit_kind?: UnitKind | null; dept_name?: string | null; audit_wide?: boolean; must_change_password?: boolean }
 export type UnitKind = "headquarters" | "cluster" | "laboratory";
 
 let base = "";
@@ -86,7 +86,7 @@ export type StreamEvent =
   | ({ type: "final" } & ChatReply & { timings_ms?: { retrieval: number; generation: number; total: number } })
   | { type: "error"; status: number; message: string };
 
-export async function streamChat(body: { message: string; session_id: string | null }, onEvent: (e: StreamEvent) => void): Promise<void> {
+export async function streamChat(body: { message: string; session_id: string | null; focus?: { kind: "document" | "project"; id: string }[] }, onEvent: (e: StreamEvent) => void): Promise<void> {
   let res: Response;
   try {
     res = await fetch(base + "/chat/stream", {

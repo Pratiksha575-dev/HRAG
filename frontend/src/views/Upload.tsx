@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { Go, Intent } from "../nav";
 import * as api from "../api";
 import { OrgPicker } from "../components/Pickers";
 import SourceViewer from "../components/SourceViewer";
@@ -8,7 +9,8 @@ import Library, { NO_PROJECT, type Doc, type Project, type SharedDoc } from "./L
 interface Item { file: File; path: string; name: string; level: "" | api.LevelName; state: "ready" | "skipped" | "uploading" | "done" | "failed"; note?: string }
 
 const TEXT_EXT = /\.(txt|md|csv|log)$/i;
-const SUPPORTED = /\.(txt|md|csv|log|pdf|docx)$/i;
+const SUPPORTED = /\.(txt|md|csv|log|pdf|docx|xlsx|xlsm|pptx|pptm)$/i;
+const HAS_MARK = /\[\[\s*\/?\s*[a-z_ -]+\s*\]\]/i;
 const MARKS = [["PUBLIC", "level_public"], ["CLUSTER", "level_cluster"], ["LAB", "level_lab"], ["INTERNAL", "level_internal"], ["CONFIDENTIAL", "level_confidential"], ["DEPARTMENT-RESTRICTED", "flag_restricted"]] as const;
 
 /** Files picked one by one or as a whole folder. Hidden and system files are left out; two files with the same name in
@@ -25,11 +27,12 @@ function toItems(files: File[]): Item[] {
   });
 }
 
-export default function Upload({ me }: { me: api.Me }) {
+export default function Upload({ me, intent, go }: { me: api.Me; intent?: Intent | null; go?: Go }) {
   const p = useProfile();
   const [tree, setTree] = useState<api.Branch[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [deptId, setDeptId] = useState("");
+  const arrived = useRef(0);
   const [projectId, setProjectId] = useState("");
   const [level, setLevel] = useState<api.LevelName>("internal");
   const [shareable, setShareable] = useState(true);
@@ -37,7 +40,8 @@ export default function Upload({ me }: { me: api.Me }) {
   const [viewOnly, setViewOnly] = useState(false);
   const [skipSame, setSkipSame] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
-  const [content, setContent] = useState<string | null>(null);   // editable text when one plain-text file is chosen
+  const [content, setContent] = useState<string | null>(null);   // editable text when ONE file is chosen (any type)
+  const [reading, setReading] = useState(false);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [shared, setShared] = useState<SharedDoc[]>([]);
   const [opened, setOpened] = useState<Set<string>>(new Set());     // project rows unfolded in the list
@@ -52,7 +56,7 @@ export default function Upload({ me }: { me: api.Me }) {
     api.get<api.Branch[]>("/org/tree").then(t => {
       setTree(t);
       const all = t.flatMap(b => b.departments);
-      const first = all.find(d => d.id === me.dept_id) ?? all[0];
+      const first = all.find(d => d.id === intent?.dept) ?? all.find(d => d.id === me.dept_id) ?? all[0];
       if (first) setDeptId(first.id);
     }).catch(e => setErr(errMsg(e)));
     api.get<Project[]>("/projects").then(setProjects).catch(() => {});
@@ -63,12 +67,34 @@ export default function Upload({ me }: { me: api.Me }) {
   };
   useEffect(() => { loadDocs(); }, [deptId]);
 
+  // arrived from the explorer or search: show that department's files with the project unfolded
+  useEffect(() => {
+    if (!intent || arrived.current === intent.n || (!intent.dept && !intent.project)) return;
+    arrived.current = intent.n;
+    if (intent.dept && tree.some(b => b.departments.some(d => d.id === intent.dept))) setDeptId(intent.dept);
+    if (intent.project) {
+      setOpened(o => new Set(o).add(intent.project!));
+      setTimeout(() => document.getElementById(`library-${intent.project}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    }
+  }, [intent, tree]);
+
   const choose = async (files: File[]) => {
     const next = toItems(files);
     setItems(next); setContent(null); setOk(null); setErr(next.length || !files.length ? null : "No files found there.");
     // A text box counts every line end as one character. Windows files have two, so without this the markers
     // would land before the selected text and its last words would be stored under the wrong label.
-    if (next.length === 1 && TEXT_EXT.test(next[0].file.name)) setContent((await next[0].file.text()).replace(/\r\n?/g, "\n"));
+    if (next.length === 1 && next[0].state === "ready") {
+      const only = next[0].file;
+      if (TEXT_EXT.test(only.name)) { setContent((await only.text()).replace(/\r\n?/g, "\n")); return; }
+      // Every other type: the server reads the text the way it will index it, so it can be labelled the same way.
+      setReading(true);
+      try {
+        const fd = new FormData(); fd.append("file", only);
+        const r = await api.upload<{ text: string }>("/documents/extract", fd);
+        setContent(r.text.replace(/\r\n?/g, "\n"));
+      } catch (e) { setErr(`Paragraph labelling is not available for this file: ${errMsg(e)}`); }
+      finally { setReading(false); }
+    }
   };
   const picked = (e: React.ChangeEvent<HTMLInputElement>) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; choose(files); };
 
@@ -98,7 +124,9 @@ export default function Upload({ me }: { me: api.Me }) {
       update(i, { state: "uploading", note: undefined });
       try {
         const fd = new FormData();
-        fd.append("file", content !== null ? new File([content], it.name, { type: "text/plain" }) : new File([it.file], it.name, { type: it.file.type }));
+        const asText = content !== null && TEXT_EXT.test(it.name);
+        fd.append("file", asText ? new File([content!], it.name, { type: "text/plain" }) : new File([it.file], it.name, { type: it.file.type }));
+        if (content !== null && !asText && HAS_MARK.test(content)) fd.append("labelled_text", content);
         fd.append("dept_id", deptId);
         if (projectId) fd.append("project_id", projectId);
         fd.append("default_level", it.level || level);
@@ -138,7 +166,7 @@ export default function Upload({ me }: { me: api.Me }) {
             <label className="flex items-center gap-2"><input type="checkbox" checked={viewOnly} onChange={e => setViewOnly(e.target.checked)} />
               View only <span className="text-xs text-slate-500">(only the {p.unit_department.toLowerCase()}'s management may download)</span></label>
           </div>
-          <Field label="Files (txt, md, csv, log, pdf, docx). Select one or many."><Input type="file" multiple disabled={busy} accept=".txt,.md,.csv,.log,.pdf,.docx" onChange={picked} /></Field>
+          <Field label="Files (PDF, Word, Excel, PowerPoint, txt, md, csv, log). Select one or many."><Input type="file" multiple disabled={busy} accept=".txt,.md,.csv,.log,.pdf,.docx,.xlsx,.xlsm,.pptx,.pptm" onChange={picked} /></Field>
           <label className="block text-sm"><span className="mb-1.5 block text-xs font-medium text-slate-500">Or a whole folder</span>
             <input type="file" disabled={busy} onChange={picked} ref={el => { el?.setAttribute("webkitdirectory", ""); }}
               className="w-full rounded border border-slate-200 bg-surface px-3 py-2 text-sm" /></label>
@@ -163,9 +191,10 @@ export default function Upload({ me }: { me: api.Me }) {
             </div>
           </div>)}
 
+        {reading && <p className="mt-3 text-xs text-slate-500">Reading the file for paragraph labelling...</p>}
         {content !== null && (
           <div className="mt-3">
-            <p className="mb-1 text-xs text-slate-500">Paragraph labelling: select text, then click a label. It inserts [[LABEL]] ... [[/LABEL]] markers around the selection (markers are removed when indexed).</p>
+            <p className="mb-1 text-xs text-slate-500">Paragraph labelling (optional, any file type): select text, then click a label. It inserts [[LABEL]] ... [[/LABEL]] markers around the selection (markers are removed when indexed). Only labels can be added: the words of the file stay as they are.</p>
             <div className="mb-1 flex flex-wrap gap-2">{MARKS.map(([tag, key]) => <Button key={tag} variant="ghost" onClick={() => wrapSelection(tag)}>Mark {p[key]}</Button>)}</div>
             <textarea ref={ta} value={content} onChange={e => setContent(e.target.value)} rows={12} className="w-full rounded border border-slate-300 bg-surface p-2 font-mono text-xs" />
           </div>)}
@@ -179,7 +208,7 @@ export default function Upload({ me }: { me: api.Me }) {
         </div>
       </Card>
 
-      <Library dept={deptId} deptName={deptName} manager={manager} docs={docs} shared={shared} projects={projects} opened={opened} onToggle={toggle} onView={setViewing}
+      <Library dept={deptId} deptName={deptName} manager={manager} docs={docs} shared={shared} projects={projects} opened={opened} onToggle={toggle} onView={setViewing} onAsk={go ? f => go("chat", { focus: f }) : undefined}
         onDownload={d => act(() => api.download(d.id, d.filename))} onDelete={d => remove(d.id)}
         onPartner={d => act(() => api.patch(`/documents/${d.id}/sharing`, { partner_shared: !d.partner_shared }))}
         onViewOnly={d => act(() => api.patch(`/documents/${d.id}/view-only`, { view_only: !d.view_only }))} />

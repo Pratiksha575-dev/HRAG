@@ -25,7 +25,7 @@ router = APIRouter(prefix="/access-requests", tags=["access-requests"])
 
 LISTING = (
     "SELECT ar.id, ar.status, ar.question, ar.created_at, ar.decided_at, ar.grant_id, ar.decision_note, "
-    f"{unit_path_sql('td.branch_id')} || ' / ' || td.name AS target, u.username AS requester, "
+    f"{unit_path_sql('td.branch_id')} || ' / ' || td.name AS target, COALESCE(u.full_name, u.username) AS requester, u.designation AS requester_title, "
     f"{unit_path_sql('u.branch_id')} AS requester_branch, "
     "rd.name AS requester_dept, td.branch_id AS _target_branch, ar.project_id, p.name AS project "
     "FROM access_requests ar JOIN departments td ON td.id = ar.target_dept_id "
@@ -52,7 +52,7 @@ def _public(row: dict, inbox: bool) -> dict:
     row = dict(row)
     row.pop("_target_branch", None)
     if not inbox:
-        for k in ("requester", "requester_branch", "requester_dept"):
+        for k in ("requester", "requester_title", "requester_branch", "requester_dept"):
             row.pop(k, None)
     return row
 

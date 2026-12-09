@@ -80,6 +80,15 @@ function UnitPanel({ title, code, note, colour, departments, mine, sort, onSort,
     </section>);
 }
 
+/** "7 laboratories below": the units under a head named by what they are (in the organisation's own word), or "units" when mixed. */
+function below(p: Record<string, string>, group: { head: Unit; units: Unit[] }): string {
+  const under = group.units.filter(u => u.id !== group.head.id);
+  const kinds = new Set(under.map(u => u.kind));
+  const word = kinds.size === 1 ? (p[`unit_${[...kinds][0]}`] ?? "unit").toLowerCase() : "unit";
+  const plural = under.length === 1 ? word : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word + "s";
+  return `${plural} below`;
+}
+
 /** The organisation as a map: a row of its top branches, the units of the chosen one as a list, the departments of the
  *  chosen unit beside it, and a panel for one department. Shows exactly what the server returns for this person. */
 export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; intent: Intent | null }) {
@@ -180,7 +189,7 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
               {!group.own && <p className="text-xs text-slate-600">{headLine(group.head)}</p>}
             </div>
             <dl className="flex gap-6 text-center">
-              {([[t.units - 1, t.units === 2 ? "unit below" : "units below"], [t.departments, `${word}${t.departments === 1 ? "" : "s"}`],
+              {([[t.units - 1, below(p, group)], [t.departments, `${word}${t.departments === 1 ? "" : "s"}`],
                 [t.people, t.people === 1 ? "person" : "people"], [t.projects, t.projects === 1 ? "project" : "projects"]] as const)
                 .filter(([v, label]) => v > 0 || !label.endsWith("below")).map(([v, label]) => (
                   <div key={label}><dd className="text-2xl leading-tight text-slate-900">{v}</dd><dt className="text-[11px] text-slate-500">{label}</dt></div>))}
@@ -245,6 +254,7 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
             </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => go("chat", { ask: `What is the ${d.name} working on?` })}><Icon name="chat" /> Ask about it</Button>
+              <Button variant="ghost" onClick={() => go("upload", { dept: d.id })}><Icon name="doc" /> Open its documents</Button>
               {me.role !== "employee" && <Button variant="ghost" onClick={() => go("admin", { find: d.name })}><Icon name="user" /> Manage its people</Button>}
             </div>
             <div>
@@ -255,7 +265,10 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
                   <div className="flex flex-wrap items-center gap-1.5">{j.reference && <Badge>{j.reference}</Badge>}<Badge tone={j.owner ? "brand" : "amber"}>{j.owner ? "led here" : "partner"}</Badge>
                     {j.partners > 0 && <span className="text-[11px] text-slate-500">{n(j.partners, "partner")}</span>}</div>
                   <div className="mt-1.5 text-sm font-medium text-slate-800">{j.name}</div>
-                  <button className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-brand-700 hover:underline" onClick={() => go("chat", { ask: `What is the ${j.name} project about?` })}><Icon name="chat" className="h-3.5 w-3.5" /> Ask about it</button>
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                    <button className="inline-flex items-center gap-1.5 text-xs text-brand-700 hover:underline" onClick={() => go("upload", { dept: d.id, project: j.id })}><Icon name="doc" className="h-3.5 w-3.5" /> Open its documents</button>
+                    <button className="inline-flex items-center gap-1.5 text-xs text-brand-700 hover:underline" onClick={() => go("chat", { ask: `What is the ${j.name} project about?` })}><Icon name="chat" className="h-3.5 w-3.5" /> Ask about it</button>
+                  </div>
                 </li>))}</ul>
             </div>
           </Sheet>);

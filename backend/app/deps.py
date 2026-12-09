@@ -46,7 +46,7 @@ def get_signed_in_user(
     uid, version = claims
     with db.connection() as conn:
         row = conn.execute(
-            "SELECT id, username, full_name, role, branch_id, dept_id, is_active, clearance, "
+            "SELECT id, username, full_name, designation, role, branch_id, dept_id, is_active, clearance, "
             "must_change_password, token_version FROM users WHERE id = %s",
             (uid,),
         ).fetchone()

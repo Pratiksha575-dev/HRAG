@@ -141,6 +141,24 @@ _FOLLOWING = _FILLER | _ASKING | frozenset(
     "recorded reported so stated there total were which with its their".split())
 
 
+_PRONOUN = re.compile(r"(it|its|they|them|their|theirs|that|this|those|these|he|she|his|her|there|same|former|latter)", re.I)
+_CONTINUES = re.compile(r"^\s*(and|also|but|so|then|what about|how about|why|how come|what else)", re.I)
+_PLAIN = frozenset("""a an the of in on at to for from by with and or is are was were be been do does did what which who whom how when
+where why can could would should will shall may might me my you your we our i about any some tell give show list say said
+please kindly there have has had not no yes""".split())
+
+
+def is_follow_up(question: str) -> bool:
+    """Does this question lean on the one before it? A short one ("and the risks?"), one that starts "and ..." or "what
+    about ...", or one that points back ("it", "that", "those"). A full question that names its own subject is searched on
+    its own: gluing the previous question onto it pulled the search to the old subject ("which coating had the highest
+    adhesion" + "what is the total budget" lost the budget sheet)."""
+    q = question.strip()
+    if _PRONOUN.search(q) or _CONTINUES.search(q):
+        return True
+    return len([w for w in re.findall(r"[a-z0-9]+", q.lower()) if w not in _PLAIN]) < 3
+
+
 def leans_on_previous(question: str) -> bool:
     """True for a question about the results, risks or money of something it does not name: it is about whatever the
     conversation was on."""
@@ -211,7 +229,8 @@ def _distinctive(name: str) -> List[str]:
 
 def names_project(question: str, name: str) -> bool:
     q = _flat(question)
-    if _flat(name) in q or any(_flat(p) in q for p in _distinctive(name)):
+    plain = re.sub(r"\([^)]*\)", " ", name).strip()           # "Anti-fouling coating trial (test)" is asked for without the "(test)"
+    if _flat(name) in q or (plain and _flat(plain) in q) or any(_flat(p) in q for p in _distinctive(name)):
         return True
     words = _flat(name).split()
     return any(len(a) > 2 and len(b) > 2 and f" {a} {b} " in q for a, b in zip(words, words[1:]))

@@ -4,7 +4,7 @@ import { ProductMark } from "./components/Brand";
 import SourceViewer from "./components/SourceViewer";
 import ZoomControl from "./components/ZoomControl";
 import Palette from "./components/Palette";
-import { Avatar, Icon, PageHeader, roleTitle } from "./components/ui";
+import { Avatar, Icon, PageHeader, personTitle } from "./components/ui";
 import type { Go, Intent, Tab } from "./nav";
 import { APP_NAME, PLACEHOLDER, ProfileProvider, type Profile } from "./profile";
 import { toggleTheme, useDark } from "./theme";
@@ -17,6 +17,7 @@ import Explorer from "./views/Explorer";
 import Home from "./views/Home";
 import Login from "./views/Login";
 import ChangePassword from "./views/Password";
+import MyProfile from "./views/MyProfile";
 import Setup from "./views/Setup";
 import Upload from "./views/Upload";
 
@@ -60,6 +61,7 @@ export default function App() {
   const [server, setServer] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [me, setMe] = useState<api.Me | null>(null);
   const [tab, setTab] = useState<Tab>("home");
@@ -89,7 +91,7 @@ export default function App() {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refreshNews); };
   }, [signedIn, tab]);
 
-  const logout = () => { api.setToken(null); setMe(null); setTab("home"); setIntent(null); setDoc(null); setSearch(false); setDrawer(false); setPasswordOpen(false); setNotice(null); };
+  const logout = () => { api.setToken(null); setMe(null); setTab("home"); setIntent(null); setDoc(null); setSearch(false); setDrawer(false); setPasswordOpen(false); setProfileOpen(false); setNotice(null); };
   useEffect(() => { api.setUnauthorizedHandler(logout); }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -169,13 +171,14 @@ export default function App() {
           })}
         </nav>
         <div className="border-t border-ink-700 p-3">
-          <div className={`flex items-center gap-2 ${wide ? "" : "justify-center xl:justify-start"}`}>
+          <button onClick={() => { setDrawer(false); setNotice(null); setProfileOpen(true); }} title="Your profile" aria-label="Open your profile"
+            className={`flex w-full items-center gap-2 rounded text-left hover:bg-ink-800 ${wide ? "p-1" : "justify-center p-1 xl:justify-start"}`}>
             <Avatar name={me.username} className="!border-ink-700 !bg-ink-800 !text-white" />
             <div className={`min-w-0 flex-1 ${words}`}>
               <div className="truncate text-[13px] font-medium text-white" title={me.full_name || me.username}>{me.full_name || me.username}</div>
-              <div className="truncate text-xs text-slate-400" title={me.dept_name ?? me.unit_name ?? ""}>{roleTitle(profile, me)}</div>
+              <div className="truncate text-xs text-slate-400" title={me.place ?? me.dept_name ?? me.unit_name ?? ""}>{personTitle(profile, me)}</div>
             </div>
-          </div>
+          </button>
           <div className={`mt-1 flex gap-1 ${wide ? "justify-end" : "flex-col items-center xl:flex-row xl:justify-end"}`}>
             <ZoomControl className={wide ? "mr-auto flex items-center" : "flex flex-col items-center xl:mr-auto xl:flex-row"} />
             <button onClick={toggleTheme} title={dark ? "Switch to light theme" : "Switch to dark theme"} aria-label="Switch theme" className={side}><Icon name={dark ? "sun" : "moon"} /></button>
@@ -207,9 +210,9 @@ export default function App() {
           {notice && <p className="mb-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
           {cur.id !== "home" && cur.id !== "chat" && <div className="hidden md:block"><PageHeader title={cur.title} subtitle={cur.subtitle} /></div>}
           {cur.id === "home" && <Home me={me} go={go} />}
-          {cur.id === "chat" && <Chat me={me} intent={intent} consumed={() => setIntent(null)} />}
+          {cur.id === "chat" && <Chat me={me} intent={intent} consumed={() => setIntent(null)} go={go} />}
           {cur.id === "explore" && <Explorer me={me} go={go} intent={intent} />}
-          {cur.id === "upload" && <Upload me={me} />}
+          {cur.id === "upload" && <Upload me={me} intent={intent} go={go} />}
           {cur.id === "access" && <Access me={me} news={news} refresh={refreshNews} intent={intent} />}
           {cur.id === "admin" && <Admin me={me} intent={intent} />}
           {cur.id === "audit" && <Audit me={me} />}
@@ -217,6 +220,8 @@ export default function App() {
       </main>
       {search && <Palette me={me} pages={tabs} go={go} onClose={() => setSearch(false)} />}
       {doc && <SourceViewer docId={doc.id} filename={doc.filename} onClose={() => setDoc(null)} />}
+      {profileOpen && <MyProfile me={me} onSaved={u => { setMe(u); setNotice("Your profile has been saved."); }} onClose={() => setProfileOpen(false)}
+        onPassword={() => { setProfileOpen(false); setPasswordOpen(true); }} />}
       {passwordOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/45 p-4">
           <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-slate-50 p-5">

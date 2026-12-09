@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import db, profile
-from ..access import subtree
+from ..access import subtree, unit_path_sql
 from ..audit_text import Describer
 from ..deps import CurrentUser, get_current_user
 from ..policy import Role
@@ -44,8 +44,10 @@ def list_audit(
         if username:
             where.append("u.username = %s")
             params.append(username)
-        sql = ("SELECT a.id, a.at, u.username, u.full_name, a.action, a.detail, a.chunk_ids "
-               "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id")
+        sql = ("SELECT a.id, a.at, u.username, u.full_name, u.designation, "
+               f"COALESCE({unit_path_sql('u.branch_id')} || ' / ' || ud.name, {unit_path_sql('u.branch_id')}) AS place, "
+               "a.action, a.detail, a.chunk_ids "
+               "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN departments ud ON ud.id = u.dept_id")
         if where:
             sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY a.id DESC LIMIT %s OFFSET %s"

@@ -90,12 +90,24 @@ def _label(leaf_id: str, row: dict) -> ChunkLabel:
                       Level[row["level"].upper()], bool(row["shareable"]), bool(row["partner_shared"]))
 
 
+FOCUS_COLUMN = {"document": "document_id", "project": "project_id"}
+
+
 def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, cparams: list,
                      negate: bool, qvec: np.ndarray, question: str, terms: List[str],
-                     per_leaf: int) -> Dict[int, Candidate]:
+                     per_leaf: int, focus: Optional[Sequence[Tuple[str, str]]] = None) -> Dict[int, Candidate]:
     if not SCHEMA_RE.match(schema):
         raise ValueError("invalid leaf schema name")
     where = f"NOT ({clause})" if negate else f"({clause})"
+    if focus:        # "ask about these documents / projects": only ever NARROWS what the access rules already select
+        parts, extra = [], []
+        for kind, column in FOCUS_COLUMN.items():
+            ids = sorted({fid for k, fid in focus if k == kind})
+            if ids:
+                parts.append(f"COALESCE({column} = ANY(%s::uuid[]), false)")
+                extra.append(ids)
+        where = f"({where}) AND ({' OR '.join(parts)})"
+        cparams = cparams + extra
     out: Dict[int, Candidate] = {}
 
     # --- vector ranking: the filter picks the rows (and reads their labels) every time; vectors come from the cache
@@ -128,11 +140,12 @@ def _leaf_candidates(conn: Connection, leaf_id: str, schema: str, clause: str, c
 
 def search(conn: Connection, leaves: Dict[str, str], scopes: Sequence[LeafScope], question: str,
            qvec: np.ndarray, *, min_similarity: float, per_leaf: int = 30,
-           negate: bool = False) -> Tuple[List[Candidate], int]:
+           negate: bool = False, focus: Optional[Sequence[Tuple[str, str]]] = None) -> Tuple[List[Candidate], int]:
     """Return (relevant candidates ranked by RRF, number dropped by the second-line check).
 
     leaves: leaf_id -> schema name. negate=False: chunks the user MAY read.
-    negate=True: chunks the user may NOT read (shadow check; labels and scores only)."""
+    negate=True: chunks the user may NOT read (shadow check; labels and scores only).
+    focus: [(kind, id), ...] with kind "document" or "project": look only inside those documents and projects."""
     by_leaf: Dict[str, List[LeafScope]] = {}
     for s in scopes:
         by_leaf.setdefault(s.leaf_id, []).append(s)
@@ -149,7 +162,7 @@ def search(conn: Connection, leaves: Dict[str, str], scopes: Sequence[LeafScope]
         else:
             continue                                        # positive mode, nothing readable here
         found += _leaf_candidates(conn, leaf_id, schema, clause, cparams, neg, qvec,
-                                  question, terms, per_leaf).values()
+                                  question, terms, per_leaf, focus).values()
 
     relevant = [c for c in found if (c.vec is not None and c.vec >= min_similarity) or c.strict]
 

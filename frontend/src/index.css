@@ -79,11 +79,11 @@
 
 /* narrow windows: each table row becomes a card, each cell "column name: value" (App.tsx adds the names) */
 @media (max-width: 767px) {
-  main table, main table tbody { display: block; width: 100%; }
-  main table thead { display: none; }
-  main table tbody tr { display: block; margin-bottom: 0.625rem; border: 1px solid rgb(var(--sl-200)); border-radius: 4px; padding: 0.25rem 0; }
-  main table tbody td { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; border: 0; padding: 0.3rem 0.75rem; text-align: right; overflow-wrap: anywhere; white-space: normal; }
-  main table tbody td::before { content: attr(data-label); flex: 0 0 auto; text-align: left; font-size: 0.7rem; font-weight: 600; color: rgb(var(--sl-500)); }
-  main table tbody td:empty { display: none; }
-  main table tbody td[colspan] { display: block; text-align: left; }
+  main table:not(.doc-table), main table:not(.doc-table) tbody { display: block; width: 100%; }
+  main table:not(.doc-table) thead { display: none; }
+  main table:not(.doc-table) tbody tr { display: block; margin-bottom: 0.625rem; border: 1px solid rgb(var(--sl-200)); border-radius: 4px; padding: 0.25rem 0; }
+  main table:not(.doc-table) tbody td { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; border: 0; padding: 0.3rem 0.75rem; text-align: right; overflow-wrap: anywhere; white-space: normal; }
+  main table:not(.doc-table) tbody td::before { content: attr(data-label); flex: 0 0 auto; text-align: left; font-size: 0.7rem; font-weight: 600; color: rgb(var(--sl-500)); }
+  main table:not(.doc-table) tbody td:empty { display: none; }
+  main table:not(.doc-table) tbody td[colspan] { display: block; text-align: left; }
 }

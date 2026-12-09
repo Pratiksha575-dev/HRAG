@@ -17,7 +17,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from . import access, answering, audit, db, general, listing, orgfacts, profile, smalltalk, suggest, viewer
 from .access import load_grants as _load_grants, load_org as _load_org   # noqa: F401  (used by tools)
@@ -135,6 +135,7 @@ class Prepared:
     detail: bool = False                 # a longer explanation was asked for
     topic: str = ""                      # the earlier question, when this one only asks for more about it
     listed: List[dict] = field(default_factory=list)     # sources of a "list what is shared with me" reply
+    focus: Optional[Tuple[Tuple[str, str], ...]] = None  # (("document" | "project", id), ...): what the person chose to ask about
 
     def llm_options(self) -> Dict[str, int]:
         return {"max_tokens": get_settings().detail_tokens} if self.detail and self.sources else {}
@@ -291,19 +292,41 @@ def _organisation(user_row: dict, policy_user: User, question: str, session_id) 
     return p
 
 
-def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -> Prepared:
+def resolve_focus(user_row: dict, policy_user: User, focus: Optional[List[dict]]) -> Optional[Tuple[Tuple[str, str], ...]]:
+    """The documents and projects a person chose to ask about (any mix), each only if it is in a department they can read
+    from at all (anything else is "not found": a wrong or foreign id reveals nothing). Which passages are readable is still
+    decided by the normal access rules; the choice can only narrow the search, never widen it."""
+    if not focus:
+        return None
+    chosen = tuple(dict.fromkeys((f["kind"], str(f["id"])) for f in focus))
+    with db.connection() as conn:
+        places, leaves, names = access.load_org(conn)
+        reachable = {s.leaf_id for s in access.scopes_for(conn, policy_user, places, datetime.now(timezone.utc))}
+        for kind, fid in chosen:
+            if kind == "document":
+                rows = conn.execute("SELECT dept_id FROM documents WHERE id = %s", (fid,)).fetchall()
+            else:
+                rows = conn.execute("SELECT owner_dept_id AS dept_id FROM projects WHERE id = %s UNION "
+                                    "SELECT dept_id FROM project_departments WHERE project_id = %s", (fid, fid)).fetchall()
+            if not any(str(r["dept_id"]) in reachable for r in rows):
+                raise ChatError(404, "That document or project was not found.")
+    return chosen
+
+
+def _prepare(user_row: dict, policy_user: User, message: str, session_id=None,
+             focus: Optional[Tuple[Tuple[str, str], ...]] = None) -> Prepared:
     """Scopes -> retrieval -> (if nothing authorised is relevant) the existence-only shadow check."""
     s = get_settings()
     t0 = time.perf_counter()
     now = datetime.now(timezone.utc)
     uid = str(user_row["id"])
     question = message.strip()
-    wanted = listing.detect(question)
+    wanted = None if focus else listing.detect(question)           # a chosen document or project: questions are about it
     if wanted:
         listed = _list_shared(user_row, policy_user, question, wanted, session_id)
         if listed:
             return listed
-    told = _organisation(user_row, policy_user, question, session_id)
+    told = None if focus else _organisation(user_row, policy_user, question, session_id)
     if told:
         return told
 
@@ -324,7 +347,10 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
             return p
         places, leaves, names = access.load_org(conn)
         history = _recent_questions(conn, session_id, uid, s.history_turns)
-        p = Prepared(uid, question, session_id, history, names, org_name=labels["org_short_name"])
+        p = Prepared(uid, question, session_id, history, names, org_name=labels["org_short_name"], focus=focus)
+        # inside a chosen document or project every passage counts as a candidate (a figure caption or a table row scores
+        # low against a question worded differently); the answer rules and the guard then say "not found" when it is
+        floor = -1.0 if focus else s.min_similarity
 
         # 1. scopes (fresh for this request, incl. active grants)
         p.scopes = access.scopes_for(conn, policy_user, places, now)
@@ -346,15 +372,21 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
         else:
             if general.is_general(asked, labels) and not general.refers_back(asked):
                 previous = None                # a new general question must not be dragged back to the last topic
-            search_text = (previous + " " + asked) if previous else asked
+            # only a question that leans on the one before it ("and the risks?", "what about it?") is searched together with
+            # it and shown the earlier questions. A full question stands alone: with an earlier one in the prompt the 3B model
+            # answered "I could not find that" to a budget question that its sources answered
+            if previous and (bare or answering.is_follow_up(asked)):
+                search_text = previous + " " + asked
+            else:
+                search_text, p.history = asked, []
         try:
             qvec = get_embedder().embed_query(search_text)
         except EmbeddingError as e:
             raise ChatError(502, f"Embedding service failed: {e}")
 
-        cands, p.dropped = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity)
+        cands, p.dropped = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=floor, focus=focus)
         # risks are usually a list that follows its heading into another passage, so they get the longer look too
-        limit = s.top_k + 2 if p.detail or answering.aspect(asked) == "risks" else s.top_k
+        limit = s.top_k + 2 if p.detail or focus or answering.aspect(asked) == "risks" else s.top_k
         # "what is X?" is best answered from the opening of X's own paper, which search often ranks well down the list
         size = 40 if answering.asks_what_it_is(p.topic or asked) else max(3 * limit, 12)
         pool = cands[:size]                                    # every one of these has passed both access checks
@@ -373,7 +405,7 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None) -
         # decides "restricted" vs "no_match". With authorised sources it adds a notice when content the user may not
         # read matches the question clearly BETTER than anything they may read (e.g. the confidential figure of a
         # project whose public brief they can see): the answer is still given from what they may read.
-        hidden, _ = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=s.min_similarity, negate=True)
+        hidden, _ = search(conn, leaves, p.scopes, search_text, qvec, min_similarity=floor, negate=True, focus=focus)
         if p.sources:
             best_ok = max((c.vec for c in cands if c.vec is not None), default=0.0)
             beaten = [c for c in hidden if c.vec is not None and c.vec >= best_ok + HIDDEN_MARGIN]
@@ -456,7 +488,8 @@ def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
                   detail={"session_id": str(session_id), "message_id": str(msg_id), "status": status,
                           "dropped_by_second_check": p.dropped, "guard_reasons": guard_reasons,
                           "restricted_depts": len(p.restricted_ids), **({"about": p.about} if p.about else {}),
-                          "retrieval_ms": p.retrieval_ms, "generation_ms": generation_ms},
+                          "retrieval_ms": p.retrieval_ms, "generation_ms": generation_ms,
+                          **({"focus": [{"kind": k, "id": i} for k, i in p.focus]} if p.focus else {})},
                   scope=[{"leaf": x.leaf_id, "max_level": x.max_level.name.lower(),
                           "projects": sorted(x.project_ids) if x.project_ids is not None else None,
                           "shareable_only": x.shareable_only, "partner_only": x.partner_only, "source": x.source}
@@ -474,8 +507,8 @@ def _finish(p: Prepared, draft: Optional[str], generation_ms: int = 0) -> dict:
     return resp
 
 
-def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> dict:
-    p = _prepare(user_row, policy_user, message, session_id)
+def answer(user_row: dict, policy_user: User, message: str, session_id=None, focus=None) -> dict:
+    p = _prepare(user_row, policy_user, message, session_id, focus)
     draft, gen_ms = None, 0
     if p.sources or p.status == "general":
         t = time.perf_counter()
@@ -488,13 +521,13 @@ def answer(user_row: dict, policy_user: User, message: str, session_id=None) -> 
     return _finish(p, draft, gen_ms)
 
 
-def answer_stream(user_row: dict, policy_user: User, message: str, session_id=None) -> Iterator[dict]:
+def answer_stream(user_row: dict, policy_user: User, message: str, session_id=None, focus=None) -> Iterator[dict]:
     """Same pipeline as answer(), as events: stage -> sources (known before the model runs) -> token... -> final.
     Tokens are an UNVERIFIED DRAFT written only from authorised sources; the `final` event carries the answer
     after the output guard, and clients must replace the draft with it."""
     try:
         yield {"type": "stage", "stage": "searching"}
-        p = _prepare(user_row, policy_user, message, session_id)
+        p = _prepare(user_row, policy_user, message, session_id, focus)
         draft, gen_ms = None, 0
         if p.sources or p.status == "general":
             if p.sources:

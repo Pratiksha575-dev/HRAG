@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from .. import audit, db
-from ..deps import CurrentUser, get_signed_in_user
+from ..access import unit_path_sql
+from ..deps import CurrentUser, get_current_user, get_signed_in_user
 from ..security import create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_PUBLIC_COLS = "id, username, full_name, role, branch_id, dept_id, must_change_password, token_version"
+_PUBLIC_COLS = "id, username, full_name, designation, role, branch_id, dept_id, must_change_password, token_version"
 
 
 class LoginIn(BaseModel):
@@ -23,12 +26,14 @@ class PasswordChangeIn(BaseModel):
 
 
 def _public(row: dict) -> dict:
-    out = {k: row[k] for k in ("id", "username", "full_name", "role", "branch_id", "dept_id", "must_change_password")}
+    out = {k: row.get(k) for k in ("id", "username", "full_name", "designation", "role", "branch_id", "dept_id",
+                                   "must_change_password")}
     with db.connection() as conn:                       # names shown by the app come from the data, never from code
         names = conn.execute(
-            "SELECT b.name AS unit_name, b.kind AS unit_kind, d.name AS dept_name, "
-            "COALESCE(d.audit_wide, false) AS audit_wide FROM (SELECT 1) x "
-            "LEFT JOIN branches b ON b.id = %s LEFT JOIN departments d ON d.id = %s",
+            "SELECT ub.name AS unit_name, ub.kind AS unit_kind, d.name AS dept_name, "
+            "COALESCE(d.audit_wide, false) AS audit_wide, "
+            f"COALESCE({unit_path_sql('ub.id')} || ' / ' || d.name, {unit_path_sql('ub.id')}) AS place FROM (SELECT 1) x "
+            "LEFT JOIN branches ub ON ub.id = %s LEFT JOIN departments d ON d.id = %s",
             (row["branch_id"], row["dept_id"])).fetchone()
     return {**out, **names}
 
@@ -58,6 +63,28 @@ def login(body: LoginIn):
 @router.get("/me")
 def me(user: CurrentUser = Depends(get_signed_in_user)):
     return _public(user.row)
+
+
+class ProfileIn(BaseModel):
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    designation: Optional[str] = Field(default=None, max_length=120)
+
+
+@router.patch("/me")
+def edit_me(body: ProfileIn, user: CurrentUser = Depends(get_current_user)):
+    """Anyone may correct their own name and job title (Scientist B, Section Officer...). Neither decides access."""
+    sent = body.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Nothing to change")
+    values = {k: (v or "").strip() or None for k, v in sent.items()}
+    if "full_name" in values and values["full_name"] is None and user.row["full_name"]:
+        values.pop("full_name")                          # a name cannot be taken away, only corrected
+    with db.connection() as conn:
+        sets = ", ".join(f"{k} = %s" for k in values)
+        updated = conn.execute(f"UPDATE users SET {sets} WHERE id = %s RETURNING {_PUBLIC_COLS}",
+                               [*values.values(), user.row["id"]]).fetchone()
+        audit.log(conn, str(user.row["id"]), "user_update", {"target": str(user.row["id"]), "fields": sorted(values)})
+    return _public(updated)
 
 
 @router.post("/change-password")

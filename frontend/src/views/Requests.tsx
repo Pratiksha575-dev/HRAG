@@ -3,7 +3,7 @@ import * as api from "../api";
 import { Button, Card, Empty, ErrorBox, Field, Input, NewTag, Ok, Select, StatusBadge, errMsg, fmt, levelLabel } from "../components/ui";
 import { useProfile } from "../profile";
 
-interface Req { id: string; status: string; question: string | null; project: string | null; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_branch?: string; requester_dept?: string }
+interface Req { id: string; status: string; question: string | null; project: string | null; created_at: string; decided_at: string | null; decision_note: string | null; target: string; requester?: string; requester_title?: string | null; requester_branch?: string; requester_dept?: string }
 
 /** Access requests: the person's own ("mine"), or those waiting for their decision ("inbox"). `stamp` changes when
  *  there is something new to fetch; `since` is when the list was last looked at. */
@@ -26,7 +26,7 @@ export default function Requests({ box, stamp = 0, since, onChanged }: { box: "m
         {rows.length === 0 && <Empty icon="inbox" text="Nothing here yet." />}
         {(box === "inbox" ? [...rows].sort((a, b) => Number(b.status === "open") - Number(a.status === "open")) : rows).map(r => (
           <div key={r.id} className="space-y-1 border-t border-slate-100 py-3 text-sm first:border-0">
-            <div className="flex justify-between gap-2"><span className="min-w-0"><b>{r.target}</b>{r.requester && <> - from {r.requester} ({[r.requester_branch, r.requester_dept].filter(Boolean).join(" / ")})</>}
+            <div className="flex justify-between gap-2"><span className="min-w-0"><b>{r.target}</b>{r.requester && <> - from {r.requester} ({[r.requester_title, [r.requester_branch, r.requester_dept].filter(Boolean).join(" / ")].filter(Boolean).join(", ")})</>}
               {box === "mine" && <NewTag at={r.decided_at} since={since} />}</span>
               <StatusBadge status={r.status} /></div>
             {r.project && <div className="text-xs font-medium text-brand-700">For the project “{r.project}” only</div>}

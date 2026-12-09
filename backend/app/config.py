@@ -45,6 +45,10 @@ class Settings:
     warmup: bool           # load models into memory when the API starts
     general_knowledge: bool   # may plainly general questions be answered from the model alone, clearly marked
     detail_tokens: int     # cap on generated tokens when a detailed explanation is asked for
+    vision_model: str      # Ollama vision model that describes pictures inside documents; empty = pictures are skipped
+    vision_max_pictures: int   # most pictures read from one file (each takes a model call)
+    vision_timeout: int    # seconds allowed for one picture
+    vision_min_bytes: int  # smaller images (logos, icons) are not read
 
 
 @lru_cache
@@ -82,4 +86,8 @@ def get_settings() -> Settings:
         warmup=os.environ.get("HRAG_WARMUP", "true").lower() == "true",
         general_knowledge=os.environ.get("HRAG_GENERAL_KNOWLEDGE", "false").lower() == "true",
         detail_tokens=int(os.environ.get("HRAG_DETAIL_TOKENS", "700")),
+        vision_model=os.environ.get("HRAG_VISION_MODEL", "llava:7b").strip(),
+        vision_max_pictures=int(os.environ.get("HRAG_VISION_MAX_PICTURES", "6")),
+        vision_timeout=int(os.environ.get("HRAG_VISION_TIMEOUT", "180")),
+        vision_min_bytes=int(os.environ.get("HRAG_VISION_MIN_BYTES", "8000")),
     )

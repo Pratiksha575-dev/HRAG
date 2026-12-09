@@ -5,6 +5,7 @@ refuses answers containing figures, ids, e-mail addresses or URLs that do not oc
 authorised sources (or the user's own question), and strips citation markers that point nowhere."""
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import dataclass, field
 from typing import List
@@ -15,6 +16,7 @@ IDENT = re.compile(r"\b[A-Za-z]{1,3}\d{5,}\b")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 URL = re.compile(r"https?://[^\s)\]>\"']+")
 SOURCE_TAG = re.compile(r"</?source[^>]*>", re.I)
+SOURCES_LINE = re.compile(r"^[ \t]*SOURCES:?[ \t]*$", re.M)          # the prompt's own heading, echoed by the model
 ECHO_LINE = re.compile(r"^[ \t]*\[\d+\][ \t]*<source[^>]*>.*?</source>[ \t]*$", re.I | re.M)
 BLANKS = re.compile(r"\n{3,}")
 RUN_ON_BULLET = re.compile(r"(?<=[.!?:\"\]])[ \t]+[-•][ \t]+(?=[A-Z])")      # "…target. - The next point" on one line
@@ -79,7 +81,10 @@ CURT_NO = re.compile(r"^\s*no, (?=i (?:could not|couldn't) find)", re.I)
 def strip_markup(text: str) -> str:
     """Small models sometimes echo the prompt's <source> markup; it is never part of a real answer."""
     text = ECHO_LINE.sub("", text)
+    text = SOURCES_LINE.sub("", text)
     text = SOURCE_TAG.sub("", text)
+    text = html.unescape(text)                      # the sources are shown to the model escaped ("->" is "-&gt;"); it copies that
+    text = SOURCE_TAG.sub("", text)                 # an escaped tag the model wrote must not turn into a real one
     text = CITE_ONLY_LINE.sub("", text)
     text = RUN_ON_BULLET.sub("\n- ", text)
     text = EMPTY_POINT.sub("", text)

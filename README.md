@@ -177,6 +177,12 @@ On first start the app asks for the **server address** (`http://localhost:8000` 
 | **Administration** | Tabs: Structure, People, Accounts, Projects, Settings | Heads, directors, headquarters (Settings: headquarters) |
 | **Audit log** | What happened, in sentences | Heads, directors, headquarters |
 
+Excel workbooks (every visible sheet as a table, cell notes, charts with their values, text boxes) and PowerPoint decks
+(slide text, tables, charts, SmartArt diagrams, connections between shapes, speaker notes) are read as text, so VYOMA can
+summarise and answer about them. Pictures that hold a chart or diagram only as pixels are described by the local vision
+model (`HRAG_VISION_MODEL`, default `llava:7b`; empty switches it off) and marked *described automatically*. Hidden sheets,
+rows, columns and slides are left out.
+
 Also: **Ctrl+K** searches; **Ctrl +**, **Ctrl -**, **Ctrl 0** zoom; the key button at the bottom of the menu changes your
 password; the theme switch is below the menu.
 
@@ -189,7 +195,9 @@ password; the theme switch is below the menu.
 | Share files with another department | **Requests & grants > Grants**: pick the receiver, optional project, level and expiry |
 | Work together on a project | **Requests & grants > Co-working**: invite, or ask to join; the other head accepts |
 | See what others shared with me | **Documents**, or ask VYOMA to *list the documents shared with me* |
-| Add documents | **Documents > Upload**: choose files or a folder, department, project, level |
+| Add documents | **Documents > Upload**: choose files or a folder (PDF, Word, **Excel**, **PowerPoint**, text), department, project, level. Choose ONE file to label paragraphs by hand: this works for every type |
+| Change my name or job title | Click your name at the bottom of the menu: **Your profile** (name and designation, for example *Scientist C*; the designation does not change what you may read) |
+| Go from a project to its files | **Explorer**: open a department, then **Open its documents** on the department or on a project |
 | Add a person | Heads and directors: **Administration > Accounts > ask for a new account**. Headquarters approves it |
 | Let a staff member read confidential files | **Administration > People**: set clearance (set it back to remove) |
 
@@ -208,6 +216,14 @@ password; the theme switch is below the menu.
 | *what risks are noted?* right after asking about a project | An answer about that same project |
 | *how many projects are there?*, *list all labs*, *who owns X?*, *who is working on it?*, *who heads my department?* | An instant reply from the organisation's records, limited to what your screens show |
 | *how do I upload a document?*, *what are the privacy levels?* | Instant instructions that fit your role |
+
+**Ask about projects and files.** Above the question box, *Ask about projects or files...* opens a list of the
+projects and files you can see (the same ones as on *Documents*, which also has an *Ask* link beside every file and one
+above every project's files). Tick as many as you like, projects and files together. Every question is then answered from those alone: handy to go
+through one report, workbook or deck, or two related ones. Wording does not have to match the project's name, and a figure caption or table row is found
+even if the question is phrased differently. It only narrows the search: you still get nothing you may not read, and a
+file that holds restricted passages shows the usual *restricted* notice. Choosing is recorded in the audit log (the
+choice, never the text). The x on the chip, or *New chat*, goes back to everything.
 
 **Your conversations.** Hover over a conversation in *History* (on a small screen the buttons are always there) to rename
 or delete it. Under each of your questions are **Edit** (replaces that question and everything after it with the new
@@ -377,6 +393,13 @@ powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
 
 ## 13. Your own organisation and the sample ones
 
+A DRDO structure (organisation, seven clusters, 51 laboratories; departments, projects and people are fed later by CSV) is
+kept on the office machines only: `data/drdo/`, see `docs/DRDO_STRUCTURE.md`.
+It also holds a small TEST set for two laboratories (NMRL and DMRL: two departments each, ten test accounts, four
+projects and eight invented documents: two Excel workbooks (one with a chart), a PDF report with graphs and a PowerPoint
+deck with a chart, table and flow diagram per laboratory). `python data\drdouild_test_docs.py` rewrites them (developer
+tool: needs openpyxl, python-pptx and matplotlib; the application needs none). Remove the test folder content when real data arrives.
+
 **Your own.** Sign in as headquarters, **Administration > Settings > Import your organisation**: download the example
 folder, replace its rows with yours, choose the folder, **Check**, then **Replace and import**. This deletes the current
 organisation (your own account stays). Format: `data/README_IMPORT.md`. You can also rename everything under *Names and
@@ -435,6 +458,8 @@ Settings are lines in `.env` on the server; restart the backend after changing t
 | `HRAG_HISTORY_TURNS` | 3 | Earlier questions of a conversation taken into account |
 | `HRAG_PUBLIC_ORG_WIDE` | true | Institute-wide content visible to the whole organisation |
 | `HRAG_MAX_UPLOAD_MB` / `HRAG_CHUNK_CHARS` | 25 / 900 | Largest upload / passage size |
+| `HRAG_VISION_MODEL` | `llava:7b` | Ollama model that describes pictures inside Excel and PowerPoint files; empty = skip pictures |
+| `HRAG_VISION_MAX_PICTURES` / `HRAG_VISION_TIMEOUT` / `HRAG_VISION_MIN_BYTES` | 6 / 180 / 8000 | Pictures read per file / seconds per picture / smaller images (logos) are ignored |
 | `HRAG_CORS_ORIGINS` | `*` | Allowed browser origins |
 | `HRAG_PORT`, `HRAG_SSL_KEY`, `HRAG_SSL_CERT` | 8000, none | Environment variables read by `start_backend.bat` |
 
@@ -539,7 +564,8 @@ how to carry them there. `CLAUDE.md` records the project's decisions and history
   the small model can list the problem a project sets out to solve as one of its risks.
 - A script that asks the server to close the connection after each request (`Connection: close`) can lose the end of a
   very large reply on Windows. The desktop app and browsers keep the connection open and are not affected.
-- Scanned pages (pictures of text) are not read.
+- Scanned pages (pictures of text) are not read. A picture inside an Excel or PowerPoint file is described only when the vision model is installed, and its values may be misread (the description says so).
+- A document labelled by hand keeps its labels, but its pictures are not described in that upload.
 - Access is only as good as the labels people choose when they upload.
 - A Principal Investigator cannot yet decide access requests; the head and management do.
 - Not yet done: automated tests of the screens, running the server as a Windows service, code signing the `.exe`, and a

@@ -107,6 +107,10 @@ class OrganisationImportTests(unittest.TestCase):
         with db.connection() as conn:
             stored = json.dumps([dict(x) for x in conn.execute("SELECT detail FROM audit_log").fetchall()], default=str)
         self.assertNotIn(accounts["head.alloys"]["password"], stored)
+        with db.connection() as conn:                                               # the old record went with the old organisation
+            actions = [x["action"] for x in conn.execute("SELECT action FROM audit_log").fetchall()]
+        self.assertEqual(actions.count("import_organisation"), 1)
+        self.assertNotIn("user_create", actions)             # accounts made before the import left no trace
 
         plan = r["documents"]                                              # the app now uploads the files
         self.assertEqual([d["file"] for d in plan], DOCS)

@@ -161,6 +161,9 @@ export const errMsg = (e: unknown) => e instanceof Error ? e.message : String(e)
 /** Role title in the organisation's own words; a Director's title depends on the kind of unit they head. */
 export const roleTitle = (p: Profile, me: { role: Me["role"]; unit_kind?: Me["unit_kind"] }) =>
   me.role === "director" ? p[`role_director_${me.unit_kind ?? "laboratory"}`] : p[`role_${me.role}`];
+/** What to call a person under their name: the job title they gave (Scientist B...), else the role's title. */
+export const personTitle = (p: Profile, me: { role: Me["role"]; unit_kind?: Me["unit_kind"]; designation?: string | null }) =>
+  me.designation?.trim() || roleTitle(p, me);
 export const unitKindLabel = (p: Profile, kind: string) => p[`unit_${kind}`] ?? kind;
 
 /** The organisation's mark: its uploaded emblem, otherwise the initials of its short name. */

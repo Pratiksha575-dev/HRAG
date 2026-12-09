@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, Empty, Icon, Input, LevelBadge, fmt } from "../components/ui";
 import { useProfile } from "../profile";
+import type { ChatFocus } from "../nav";
 
 /* The documents, filed under their project so the list stays short however many there are: one folded row per
  * project, then one for the papers that belong to none. Each row holds the chosen department's own files and the files
@@ -15,9 +16,10 @@ const PAGE = 50;
 
 interface Group { key: string; name: string; reference: string | null; own: Doc[]; shared: SharedDoc[] }
 
-export default function Library({ dept, deptName, manager, docs, shared, projects, opened, onToggle, onView, onDownload, onDelete, onPartner, onViewOnly }: {
+export default function Library({ dept, deptName, manager, docs, shared, projects, opened, onToggle, onView, onAsk, onDownload, onDelete, onPartner, onViewOnly }: {
   dept: string; deptName: string; manager: boolean; docs: Doc[]; shared: SharedDoc[]; projects: Project[];
   opened: Set<string>; onToggle: (key: string) => void; onView: (d: { id: string; filename: string }) => void;
+  onAsk?: (f: ChatFocus) => void;
   onDownload: (d: Doc) => void; onDelete: (d: Doc) => void; onPartner: (d: Doc) => void; onViewOnly: (d: Doc) => void;
 }) {
   const p = useProfile();
@@ -55,7 +57,7 @@ export default function Library({ dept, deptName, manager, docs, shared, project
         {list.map(g => {
           const show = words.length > 0 || list.length === 1 || opened.has(g.key);
           return (
-            <section key={g.key} className="rounded-lg border border-slate-200">
+            <section key={g.key} id={`library-${g.key}`} className="scroll-mt-4 rounded-lg border border-slate-200">
               <button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left hover:bg-brand-50" aria-expanded={show} onClick={() => onToggle(g.key)}>
                 <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 ${show ? "rotate-90" : ""}`} />
                 <Icon name={g.key === NO_PROJECT ? "doc" : "target"} className="h-4 w-4 shrink-0 text-brand-700" />
@@ -66,6 +68,7 @@ export default function Library({ dept, deptName, manager, docs, shared, project
                 </span>
               </button>
               {show && <div className="space-y-3 border-t border-slate-200 p-3">
+                {onAsk && g.key !== NO_PROJECT && <button className="text-xs font-medium text-brand-700 underline" title="Ask the assistant about this project only" onClick={() => onAsk({ kind: "project", id: g.key, name: g.name })}>Ask the assistant about this project</button>}
                 {!!g.own.length && <Paged rows={g.own} render={rows => <>
                   <Heading text={`From ${deptName || `this ${p.unit_department.toLowerCase()}`}`} />
                   <table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th>File</th><th>Highest level</th><th>Default</th><th>Sharing</th><th>Added</th><th>Actions</th></tr></thead>
@@ -76,13 +79,13 @@ export default function Library({ dept, deptName, manager, docs, shared, project
                         <td className="text-xs">{!d.shareable ? p.flag_restricted : partners ? <button className="underline" onClick={() => onPartner(d)}>{d.partner_shared ? "Shared with partners (stop)" : "Share with partners"}</button> : "-"}
                           {manager && <div><button className="underline" title="Who may download the original file" onClick={() => onViewOnly(d)}>{d.view_only ? "View only (allow downloads)" : "Make view only"}</button></div>}</td>
                         <td className="text-xs">{fmt(d.created_at)}</td>
-                        <td className="whitespace-nowrap text-xs"><button className="mr-3 underline" onClick={() => onDownload(d)}>Download</button><button className="text-rose-700 underline" onClick={() => onDelete(d)}>Delete</button></td></tr>;
+                        <td className="whitespace-nowrap text-xs">{onAsk && <button className="mr-3 underline" title="Ask the assistant about this file only" onClick={() => onAsk({ kind: "document", id: d.id, name: d.filename })}>Ask</button>}<button className="mr-3 underline" onClick={() => onDownload(d)}>Download</button><button className="text-rose-700 underline" onClick={() => onDelete(d)}>Delete</button></td></tr>;
                     })}</tbody></table></>} />}
                 {!!g.shared.length && <Paged rows={g.shared} render={rows => <>
                   <Heading text="Shared with you by others" />
                   <table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th>File</th><th>From</th><th>Level you can read</th><th>Added</th></tr></thead>
                     <tbody>{rows.map(d => <tr key={d.id} className="border-t border-slate-100"><td className="py-1.5"><FileName name={d.filename} onClick={() => onView(d)} /></td>
-                      <td className="text-xs">{d.department}</td><td><LevelBadge level={d.level} /></td><td className="text-xs">{fmt(d.created_at)}</td></tr>)}</tbody></table></>} />}
+                      <td className="text-xs">{d.department}</td><td><LevelBadge level={d.level} /></td><td className="text-xs">{fmt(d.created_at)}{onAsk && <button className="ml-3 underline" title="Ask the assistant about this file only" onClick={() => onAsk({ kind: "document", id: d.id, name: d.filename })}>Ask</button>}</td></tr>)}</tbody></table></>} />}
               </div>}
             </section>);
         })}

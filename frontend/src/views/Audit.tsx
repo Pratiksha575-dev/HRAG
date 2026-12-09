@@ -3,7 +3,7 @@ import * as api from "../api";
 import { Avatar, Button, Card, Empty, ErrorBox, Icon, Input, Select, Skeleton, errMsg } from "../components/ui";
 import { useProfile } from "../profile";
 
-interface Entry { id: number; at: string; username: string | null; full_name: string | null; action: string; summary: string; facts: string[]; tone: "info" | "good" | "warn" }
+interface Entry { id: number; at: string; username: string | null; full_name: string | null; designation?: string | null; place?: string | null; action: string; summary: string; facts: string[]; tone: "info" | "good" | "warn" }
 const PAGE = 50;
 
 // kinds of activity, for the filter and the icon beside each entry
@@ -62,7 +62,7 @@ export default function Audit({ me }: { me: api.Me }) {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm text-slate-800">{r.summary}</div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1.5"><Avatar name={r.username ?? "?"} className="!h-4 !w-4 !text-[8px]" />{who}</span>
+                      <span className="inline-flex items-center gap-1.5"><Avatar name={r.username ?? "?"} className="!h-4 !w-4 !text-[8px]" /><span><b className="font-medium text-slate-700">{who}</b>{(r.designation || r.place) && <span title={r.place ?? undefined}>{" "}({[r.designation, r.place].filter(Boolean).join(", ")})</span>}</span></span>
                       {r.facts.map(f => <span key={f} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{f}</span>)}
                     </div>
                   </div>

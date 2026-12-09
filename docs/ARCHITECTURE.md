@@ -661,3 +661,22 @@ second check makes the leak tests fail.
 | **Grant** | A revocable rule by which an owner department shares content with a department, unit or person |
 | **Department restricted** | Content that never leaves the department and its management chain |
 | **Shadow check** | The existence-only check for content the user may not read |
+
+## Office files, labelling by hand and pictures (Dec 2026)
+`app/office.py` turns Excel and PowerPoint files into ordered plain text with the standard library only (zip + XML), so the
+same chunker, labels, access checks and guard apply as for any text. `app/vision.py` optionally describes embedded pictures
+through Ollama; descriptions are text marked as automatic. For hand labelling of any file type the client asks
+`POST /documents/extract` for the text the server will index, adds `[[LEVEL]]` markers, and sends it back as `labelled_text`;
+the server accepts it only if it equals its own reading once the markers are removed (so nothing but labels can change) and
+stores it in `document_files.source_text` (db/015) so a later `reindex` keeps both labels and picture descriptions.
+
+## Asking about one project or file (Dec 2026)
+
+`POST /chat` and `POST /chat/stream` accept `focus`: a list (up to 20, any mix) of `{kind: "document" | "project", id}`; a single object is also accepted. `chat_service.resolve_focus` accepts it
+only if a department of that document or project is one the caller can read from at all (otherwise 404, so a foreign id says
+nothing). `retrieval.search(..., focus=...)` appends `(document_id = ANY(...) OR project_id = ANY(...))` to the scope SQL, in the positive
+search and in the existence-only shadow search alike, so the choice can only NARROW what the access rules select; `decide()`
+still re-checks every candidate. Inside a chosen file or project the cosine floor is lifted (a caption or a table row ranks low
+against a differently worded question) and six sources are used; the answer rules and the output guard still say "not found"
+when the sources do not hold the answer. The organisation and "documents shared with me" shortcuts are skipped. The audit
+`query` entry records the focus ids (never text). `tests/test_focus_api.py` covers narrowing, no widening, unknown ids, audit.

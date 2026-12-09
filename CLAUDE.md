@@ -403,6 +403,40 @@ accounts, projects or restricted questions change, rehearse it again. The presen
 request): head.cai.ml and dg.niart, so everything left waiting must be decidable by one of them; the two can sit in two
 app windows at once (no single-instance lock; the token is kept in memory only).
 
+### Release round 3 (user's list, 2026-12-09) - DONE (not yet pushed)
+Excel/PowerPoint: app/office.py reads xlsx/xlsm/pptx/pptm with the standard library only (sheets as " | " tables, dates and
+percentages from the styles, cell notes, charts with their cached values, text boxes, SmartArt as "Parent > Child", connectors
+as "A -> B", speaker notes; hidden sheets/rows/columns/slides skipped); app/vision.py describes pictures with llava through
+Ollama (HRAG_VISION_MODEL, off when empty; descriptions are marked automatic). parsing.read_document returns text + pictures
+read; extract_text wraps it. Paragraph labelling for EVERY type: POST /documents/extract returns the text the server will
+index, POST /documents takes `labelled_text` (accepted only if, with [[markers]] removed, it equals the server's own reading:
+labels can be added, words cannot), db/015 document_files.source_text keeps it so `reindex` keeps labels and picture
+descriptions. Chat: an answer still streaming belongs to its own conversation (view token in Chat.tsx). Profile: users edit
+their own name/designation (PATCH /auth/me); /auth/me and the sidebar show the designation (else the role title) and the
+place "Cluster / Lab / Dept"; Audit names people and accounts with designation and place (audit_text _TABLES, audit_view).
+Navigation: Intent.dept/project open Documents on that department with the project unfolded (Explorer links), chat note links
+to Requests & grants. DRDO: data/drdo/build_drdo.py -> org.json (7 clusters, 51 labs, HQ divisions/accounts from NIART, no
+invented departments/projects/people; kept out of git via .git/info/exclude, docs/DRDO_STRUCTURE.md). Icon: scripts/
+make_icon.py (Pillow, dev only) and HRAG_make_exe.bat New-SmoothIcon (trims the pale frame of a screenshot, squares it,
+draws every size smoothly; put HRAG_icon.png next to the bat). Office update: HRAG_update_v2.bat (untracked: embeds DRDO).
+
+### Release round 4 (user's requests, 2026-12-09) - DONE (not yet pushed)
+Explorer names what is below a head in the organisation's own word ("laboratories below"). DRDO test set for NMRL and DMRL
+(data/drdo/build_drdo.py TEST_*: 4 departments, 10 accounts, 4 projects; build_test_docs.py makes 8 invented documents:
+2 xlsx with charts, a PDF with graphs, a pptx with chart/table/flow per lab; HRAG_drdo_test_files.zip carries them because
+the update bat cannot hold binaries). office.py reads charts that keep only cell references from the sheets (second pass
+over all sheets; axes named by role). Real llama3.1:8b (the office model) answered all of them correctly on the scratch DB;
+llama3.2 missed "Figure 1" without a chosen file. guard: html.unescape of the answer ("-&gt;"), echoed "SOURCES:" line
+dropped; answering.names_project ignores a bracketed "(test)" suffix.
+"Ask about projects and files" (user's idea; several at once, any mix, asked for later the same day): POST /chat and /chat/stream take `focus` = a list of {kind: document|project, id} (a single object is still accepted);
+chat_service.resolve_focus (404 unless a department of it is reachable), retrieval.search(focus=...) ANDs
+`document_id|project_id = %s` onto the scope SQL (positive and shadow search), relevance floor -1 inside the focus, 6 sources,
+org/listing shortcuts skipped; audit `query` detail carries the focus ids. Client: components/FocusPicker.tsx, chip above the
+question box, Intent.focus, "Ask" links in Library. tests/test_focus_api.py. Replace-import also clears the audit log.
+
+Tidier document viewer (user's request, 2026-12-09; they declined PDF/Word/Excel previews because a full copy cannot hide restricted passages):
+components/DocumentText.tsx redraws the passage text the server sends as headings, paragraphs, lists, real tables, slides with notes and flow chains, sheet tabs and charts as bars; graph tick labels are muted; text a passage repeats from the one before it (heading, caption, table header) is shown once. Reads only what the server sent, builds React elements, withheld passages stay blurred markers. No backend change. Tables carry class doc-table so the narrow-screen table-to-card rule skips them. Client not rebuilt as an installer.
+
 ### Phase 7: evaluation and packaging
 Leakage evaluation suite built from data/demo_files/manifest.json (planted secrets with owners and questions; the Phase 5 ground truth is optional extra): adversarial queries (cross-branch probes, role
 escalation, prompt injection, multi-turn scope widening); leak rate must be 0. Utility checks for authorized

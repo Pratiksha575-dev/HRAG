@@ -4,7 +4,8 @@ import { BOT_NAME, BotMark, friendlyName } from "../components/Brand";
 import Formatted from "../components/Formatted";
 import SourceViewer from "../components/SourceViewer";
 import { useProfile } from "../profile";
-import type { Intent } from "../nav";
+import FocusPicker from "../components/FocusPicker";
+import type { ChatFocus, Go, Intent } from "../nav";
 import { Avatar, Button, ErrorBox, Icon, LevelBadge, Ok, errMsg, fmt } from "../components/ui";
 
 interface Msg {
@@ -20,7 +21,7 @@ const STAGES: Record<string, string> = {
   verifying: "Checking the answer against your sources...",
 };
 
-export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Intent | null; consumed: () => void }) {
+export default function Chat({ me, intent, consumed, go }: { me: api.Me; intent: Intent | null; consumed: () => void; go?: Go }) {
   const [history, setHistory] = useState(false);          // the conversation list on narrow windows
   const handled = useRef(0);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -34,7 +35,14 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);   // a conversation in History
   const [removing, setRemoving] = useState<string | null>(null);                          // ...or one about to go
   const end = useRef<HTMLDivElement>(null);
+  // Which conversation is on screen. An answer that is still being written belongs to the one it was asked in: when
+  // the person looks at another conversation, its words must not be drawn there (they used to appear in every chat).
+  const view = useRef(0);
+  const sidNow = useRef<string | null>(null);
+  sidNow.current = sid;
   const [starters, setStarters] = useState<string[]>([]);
+  const [focus, setFocus] = useState<ChatFocus[]>([]);      // ask about these projects and files only (any mix)
+  const [picking, setPicking] = useState(false);
   useEffect(() => { api.get<{ suggestions: string[] }>("/chat/suggestions").then(r => setStarters(r.suggestions)).catch(() => {}); }, []);
 
   const loadSessions = () => api.get<Session[]>("/chat/sessions").then(setSessions).catch(e => setErr(errMsg(e)));
@@ -42,13 +50,15 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
   const open = async (id: string) => {
-    setErr(null); setNote(null); setSid(id); setHistory(false);
+    view.current++; setErr(null); setNote(null); setSid(id); setHistory(false); setFocus([]);
     try {
+      const mine = view.current;
       const rows = await api.get<{ id: string; role: "user" | "assistant"; content: string; status?: string; citations: api.Citation[]; restricted_depts?: string[] }[]>(`/chat/sessions/${id}`);
+      if (view.current !== mine) return;                      // another conversation was opened meanwhile
       setMsgs(rows.map(r => ({ role: r.role, text: r.content, status: r.status, citations: r.citations, messageId: r.id, restricted: r.restricted_depts })));
     } catch (e) { setErr(errMsg(e)); }
   };
-  const fresh = () => { setSid(null); setMsgs([]); setErr(null); setNote(null); setHistory(false); };
+  const fresh = () => { view.current++; setSid(null); setMsgs([]); setErr(null); setNote(null); setHistory(false); setFocus([]); };
 
   const patchLast = (f: (m: Msg) => Msg) => setMsgs(ms => ms.length ? [...ms.slice(0, -1), f(ms[ms.length - 1])] : ms);
 
@@ -56,23 +66,29 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
     const q = (override ?? text).trim(); if (!q || busy) return;
     setText(""); setErr(null); setNote(null); setBusy(true);
     setMsgs(m => [...m, { role: "user", text: q }, { role: "assistant", text: "", streaming: true, stage: "searching" }]);
+    const mine = view.current;
+    const here = () => view.current === mine;                  // is the conversation I was asked in still on screen?
+    const draw = (f: (m: Msg) => Msg) => { if (here()) patchLast(f); };
     let failed = false;
     try {
-      await api.streamChat({ message: q, session_id: sid }, ev => {
-        if (ev.type === "stage") patchLast(m => ({ ...m, stage: ev.stage }));
-        else if (ev.type === "sources") patchLast(m => ({ ...m, citations: ev.citations }));
-        else if (ev.type === "token") patchLast(m => ({ ...m, text: m.text + ev.text, stage: "writing" }));
+      await api.streamChat({ message: q, session_id: sid, ...(focus.length ? { focus: focus.map(f => ({ kind: f.kind, id: f.id })) } : {}) }, ev => {
+        if (ev.type === "stage") draw(m => ({ ...m, stage: ev.stage }));
+        else if (ev.type === "sources") draw(m => ({ ...m, citations: ev.citations }));
+        else if (ev.type === "token") draw(m => ({ ...m, text: m.text + ev.text, stage: "writing" }));
         else if (ev.type === "final") {
-          setSid(ev.session_id);
-          // the verified answer replaces the draft that was streamed
-          patchLast(() => ({ role: "assistant", text: ev.answer, status: ev.status, citations: ev.citations, messageId: ev.message_id, restricted: ev.restricted?.dept_names, totalMs: ev.timings_ms?.total, suggestions: ev.suggestions, clarify: ev.clarify }));
-        } else if (ev.type === "error") { failed = true; setErr(ev.message); }
+          if (here()) {
+            setSid(ev.session_id);
+            // the verified answer replaces the draft that was streamed
+            patchLast(() => ({ role: "assistant", text: ev.answer, status: ev.status, citations: ev.citations, messageId: ev.message_id, restricted: ev.restricted?.dept_names, totalMs: ev.timings_ms?.total, suggestions: ev.suggestions, clarify: ev.clarify }));
+          } else if (sidNow.current === ev.session_id) open(ev.session_id);   // came back to it: show the saved reply
+          else setNote("Your answer is ready in the conversation you asked it in (see History).");
+        } else if (ev.type === "error") { failed = true; if (here()) setErr(ev.message); }
       });
       loadSessions();
-    } catch (e) { failed = true; setErr(errMsg(e)); }
+    } catch (e) { failed = true; if (here()) setErr(errMsg(e)); }
     finally {
       setBusy(false);
-      if (failed) { setMsgs(ms => ms.filter(m => !m.streaming)); setText(t => t || q); }   // nothing typed is lost
+      if (failed && here()) { setMsgs(ms => ms.filter(m => !m.streaming)); setText(t => t || q); }   // nothing typed is lost
     }
   };
 
@@ -112,7 +128,9 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
   useEffect(() => {
     if (!intent || handled.current === intent.n) return;
     handled.current = intent.n;
-    if (intent.session) open(intent.session); else if (intent.ask) send(intent.ask);
+    if (intent.session) open(intent.session);
+    else if (intent.focus) { fresh(); setFocus([intent.focus]); }
+    else if (intent.ask) send(intent.ask);
     consumed();
   }, [intent]);
 
@@ -176,9 +194,10 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
               <div className="mt-3 font-brandmark text-3xl tracking-[0.2em] text-brand-700">{BOT_NAME}</div>
               <div className="text-xs text-slate-500">An open sky of knowledge</div>
               <h2 className="mt-5 font-display text-xl text-slate-900">How can I help, {friendlyName(me.full_name, me.username)}?</h2>
-              <p className="mt-1 text-sm text-slate-500">I answer from the documents your role may see, and I show my sources.</p>
+              <p className="mt-1 text-sm text-slate-500">{focus.length ? <>Ask anything about <b className="font-semibold text-slate-700">{focus.length === 1 ? focus[0].name : `the ${focus.length} you chose`}</b>. I answer from {focus.length === 1 ? "it" : "them"} alone, and only from the parts you may read.</>
+                : "I answer from the documents your role may see, and I show my sources."}</p>
               <div className="mt-6 grid w-full gap-2.5 sm:grid-cols-2">
-                {starters.map(s => (
+                {(focus.length ? [] : starters).map(s => (
                   <button key={s} onClick={() => send(s)} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-surface px-4 py-3 text-left text-[13px] text-slate-600 transition-colors hover:border-brand-400 hover:bg-brand-50">
                     <span className="mt-0.5 shrink-0 text-brand-600"><Icon name="chat" className="h-4 w-4" /></span>{s}
                   </button>))}
@@ -195,8 +214,17 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
         <div className="border-t border-slate-200 bg-slate-50 p-2 sm:p-4">
           <div className="mx-auto max-w-4xl space-y-2 2xl:max-w-5xl 3xl:max-w-6xl">
             <ErrorBox msg={err} /><Ok msg={note} />
+            {note && go && /Requests & grants/.test(note) && <button className="text-xs font-semibold text-brand-700 underline" onClick={() => go("access")}>Open Requests & grants</button>}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {!!focus.length && <span className="text-slate-500">Asking about:</span>}
+              {focus.map(f => <span key={`${f.kind}:${f.id}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-brand-400 bg-brand-50 px-2.5 py-1 text-slate-800">
+                <Icon name={f.kind === "project" ? "target" : "file"} className="h-3.5 w-3.5 shrink-0 text-brand-700" />
+                <span className="truncate" title={f.kind === "project" ? "Project" : "File"}>{f.name}</span>
+                <button type="button" aria-label={`Stop asking about ${f.name}`} title="Remove" onClick={() => setFocus(l => l.filter(x => !(x.kind === f.kind && x.id === f.id)))} className="shrink-0 rounded text-slate-500 hover:text-slate-900"><Icon name="x" className="h-3 w-3" /></button></span>)}
+              <button type="button" onClick={() => setPicking(true)} className="font-medium text-brand-700 underline">{focus.length ? "Change" : "Ask about projects or files..."}</button>
+            </div>
             <div className="flex items-end gap-2 rounded-xl border border-slate-300 bg-surface p-2 focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-400">
-              <textarea value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={2000} placeholder={`Ask ${BOT_NAME}...`} aria-label={`Ask ${BOT_NAME} a question`}
+              <textarea value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={2000} placeholder={focus.length === 1 ? `Ask about ${focus[0].name}...` : focus.length ? `Ask about the ${focus.length} you chose...` : `Ask ${BOT_NAME}...`} aria-label={`Ask ${BOT_NAME} a question`}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
                 className="max-h-32 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-sm !ring-0 focus:!ring-0" />
               <Button onClick={() => send()} disabled={busy || !text.trim()} aria-label="Send"><Icon name="send" /></Button>
@@ -205,6 +233,7 @@ export default function Chat({ me, intent, consumed }: { me: api.Me; intent: Int
           </div>
         </div>
       </div>
+      {picking && <FocusPicker current={focus} onApply={f => { setFocus(f); setPicking(false); }} onClose={() => setPicking(false)} />}
       {viewer && <SourceViewer docId={viewer.docId} chunkId={viewer.chunkId} filename={viewer.filename} onClose={() => setViewer(null)} />}
     </div>
   );

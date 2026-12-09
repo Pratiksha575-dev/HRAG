@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from .. import audit, db
 from ..deps import CurrentUser, require_roles
 from ..policy import Role
+from ..access import unit_path_sql
 from .org import MANAGERS, NewPassword, Username, insert_user, resolve_new_user_scope
 
 router = APIRouter(prefix="/account-requests", tags=["account-requests"])
@@ -19,7 +20,8 @@ router = APIRouter(prefix="/account-requests", tags=["account-requests"])
 LISTING = (
     "SELECT r.id, r.status, r.full_name, r.designation, r.username, r.role, r.branch_id, r.dept_id, r.note, "
     "r.created_at, r.decided_at, r.decision_note, nu.username AS created_username, "
-    "COALESCE(q.full_name, q.username) AS requester, b.name AS unit_name, d.name AS dept_name "
+    "COALESCE(q.full_name, q.username) AS requester, "
+    f"{unit_path_sql('r.branch_id')} AS unit_name, d.name AS dept_name "
     "FROM account_requests r JOIN users q ON q.id = r.requested_by "
     "LEFT JOIN users nu ON nu.id = r.user_id "
     "LEFT JOIN branches b ON b.id = r.branch_id LEFT JOIN departments d ON d.id = r.dept_id "

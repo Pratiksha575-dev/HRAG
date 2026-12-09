@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .. import audit, chat_service, db
 from ..deps import CurrentUser, get_current_user
@@ -15,9 +15,21 @@ from ..deps import CurrentUser, get_current_user
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
+class Focus(BaseModel):
+    """Ask about one document or one project only (the picker above the question box)."""
+    kind: Literal["document", "project"]
+    id: UUID
+
+
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     session_id: Optional[UUID] = None
+    focus: Optional[List[Focus]] = Field(default=None, max_length=20)      # any mix of documents and projects
+
+    @field_validator("focus", mode="before")
+    @classmethod
+    def _one_or_many(cls, v):
+        return [v] if isinstance(v, dict) else v
 
 
 @router.post("")
@@ -25,7 +37,8 @@ def chat(body: ChatIn, user: CurrentUser = Depends(get_current_user)):
     if not body.message.strip():
         raise HTTPException(422, "message must not be blank")
     try:
-        return chat_service.answer(user.row, user.policy_user, body.message, body.session_id)
+        focus = chat_service.resolve_focus(user.row, user.policy_user, [f.model_dump() for f in body.focus] if body.focus else None)
+        return chat_service.answer(user.row, user.policy_user, body.message, body.session_id, focus)
     except chat_service.ChatError as e:
         raise HTTPException(e.status, e.message)
 
@@ -38,11 +51,12 @@ def chat_stream(body: ChatIn, user: CurrentUser = Depends(get_current_user)):
         raise HTTPException(422, "message must not be blank")
     try:
         chat_service.check_session(user.row["id"], body.session_id)
+        focus = chat_service.resolve_focus(user.row, user.policy_user, [f.model_dump() for f in body.focus] if body.focus else None)
     except chat_service.ChatError as e:
         raise HTTPException(e.status, e.message)
 
     def events():
-        for ev in chat_service.answer_stream(user.row, user.policy_user, body.message, body.session_id):
+        for ev in chat_service.answer_stream(user.row, user.policy_user, body.message, body.session_id, focus):
             yield json.dumps(ev, default=str) + "\n"
 
     return StreamingResponse(events(), media_type="application/x-ndjson",

@@ -11,14 +11,18 @@ from psycopg import sql
 
 from . import audit, db
 from .access import can_access_dept, check_partner_sharing, is_project_confidential
-from .chunking import embedding_text, make_chunks
+from .chunking import MARK, embedding_text, make_chunks
 from .config import get_settings
 from .embeddings import EmbeddingError, get_embedder, to_bytes
-from .parsing import SUPPORTED, UnsupportedFile, extract_text
+from .parsing import SUPPORTED, UnsupportedFile, read_document
 from .policy import Level, Role
 
 SCHEMA_RE = re.compile(r"^leaf_[0-9a-f]{32}$")
 LEVEL_NAMES = {l.name.lower(): l for l in Level}
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.split())
 
 
 class IngestError(Exception):
@@ -71,7 +75,11 @@ def insert_passages(conn, schema: str, doc_id, project_id, drafts, vectors, part
 def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
                     default_level: Level = Level.INTERNAL, shareable: bool = True,
                     project_id=None, doc_type: Optional[str] = None,
-                    partner_shared: bool = False, view_only: bool = False) -> IngestResult:
+                    partner_shared: bool = False, view_only: bool = False,
+                    labelled_text: Optional[str] = None) -> IngestResult:
+    """`labelled_text`: the file's own text with [[LABEL]] markers added by hand (any file type). It is accepted only
+    if, with the markers taken out, it is the text the server reads from the file itself: nothing can be added or
+    changed that way, only labels."""
     s = get_settings()
     role = Role(actor["role"])
     if len(data) > s.max_upload_mb * 1024 * 1024:
@@ -111,11 +119,19 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
     if ext not in SUPPORTED:
         raise IngestError(415, f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(SUPPORTED))}")
     try:
-        text = extract_text(filename, data)
+        reading = read_document(filename, data, pictures=labelled_text is None)
     except UnsupportedFile as e:
         raise IngestError(415, str(e))
     except Exception as e:  # noqa: BLE001 - corrupt pdf/docx
         raise IngestError(422, f"Could not read the file: {type(e).__name__}")
+    text, source_text = reading.text, None
+    if labelled_text is not None:
+        if _plain(MARK.sub("", labelled_text)) != _plain(reading.text):
+            raise IngestError(400, "The labelled text no longer matches the file. Only labels may be added: open the "
+                                   "file again to label it.")
+        text = source_text = labelled_text
+    elif reading.pictures:
+        source_text = reading.text                 # the descriptions took minutes to make: keep them
     drafts = make_chunks(text, default_level, shareable, s.chunk_chars)
     if not drafts:
         raise IngestError(422, "The file contains no text")
@@ -138,7 +154,8 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
              actor["id"], len(drafts), len(data), hashlib.sha256(data).hexdigest(),
              max_level.name.lower(), partner_shared, view_only),
         ).fetchone()
-        conn.execute("INSERT INTO document_files(document_id, content) VALUES (%s, %s)", (doc["id"], data))
+        conn.execute("INSERT INTO document_files(document_id, content, source_text) VALUES (%s, %s, %s)",
+                     (doc["id"], data, source_text))
         insert_passages(conn, schema, doc["id"], project_id, drafts, vectors, partner_shared, default_level)
         counts: dict = {}
         for d in drafts:
@@ -147,6 +164,8 @@ def ingest_document(actor: dict, dept_id, filename: str, data: bytes, *,
             "document_id": str(doc["id"]), "dept_id": str(dept_id), "filename": filename,
             "chunks": len(drafts), "by_level": counts,
             "dept_only_chunks": sum(1 for d in drafts if not d.shareable),
+            **({"pictures_read": reading.pictures} if reading.pictures else {}),
+            **({"labelled_by_hand": True} if labelled_text is not None else {}),
         })
     return IngestResult(str(doc["id"]), len(drafts), max_level)
 

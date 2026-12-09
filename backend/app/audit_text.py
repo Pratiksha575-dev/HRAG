@@ -8,18 +8,30 @@ from typing import Any, List, Mapping, Optional, Set
 
 from psycopg import Connection
 
+from .access import unit_path_sql
+
 OUTCOMES = {"answered": "answered", "restricted": "restricted", "no_match": "nothing found",
             "guard_blocked": "withheld by the safety check", "general": "general knowledge", "smalltalk": "small talk",
             "listing": "listed shared documents"}
 FIELDS = {"full_name": "full name", "designation": "job title", "username": "sign-in name", "new_password": "password",
           "require_change": "must change password", "is_active": "active", "name": "name", "code": "short code",
           "audit_wide": "activity-log access", "parent_id": "position", "external_id": "reference"}
+# Wherever a person, a unit or a department is named, it comes with where it stands: "Cluster / Laboratory / Department"
 _TABLES = {
-    "user": "SELECT COALESCE(full_name, username) AS n FROM users WHERE id = %s",
-    "department": "SELECT b.name || ' / ' || d.name AS n FROM departments d JOIN branches b ON b.id = d.branch_id "
-                  "WHERE d.id = %s",
-    "unit": "SELECT name AS n FROM branches WHERE id = %s",
+    "user": ("SELECT COALESCE(u.full_name, u.username) || COALESCE(' (' || COALESCE("
+             f"{unit_path_sql('u.branch_id')} || ' / ' || ud.name, {unit_path_sql('u.branch_id')}) || ')', '') AS n "
+             "FROM users u LEFT JOIN departments ud ON ud.id = u.dept_id WHERE u.id = %s"),
+    "department": (f"SELECT {unit_path_sql('d.branch_id')} || ' / ' || d.name AS n FROM departments d WHERE d.id = %s"),
+    "unit": f"SELECT {unit_path_sql('ub.id')} AS n FROM branches ub WHERE ub.id = %s",
     "project": "SELECT name AS n FROM projects WHERE id = %s",
+    # people are also found by sign-in name (the account was just made, so its id is not in the record)
+    "username": ("SELECT COALESCE(u.full_name, u.username) || COALESCE(' (' || COALESCE("
+                 f"{unit_path_sql('u.branch_id')} || ' / ' || ud.name, {unit_path_sql('u.branch_id')}) || ')', '') AS n "
+                 "FROM users u LEFT JOIN departments ud ON ud.id = u.dept_id WHERE u.username = %s"),
+    # a requested account: the name, the job title asked for and where the person would work
+    "account_request": ("SELECT r.full_name || COALESCE(' (' || NULLIF(r.designation, '') || ')', '') || COALESCE(' in ' || "
+                        f"COALESCE({unit_path_sql('r.branch_id')} || ' / ' || rd.name, {unit_path_sql('r.branch_id')}), '') AS n "
+                        "FROM account_requests r LEFT JOIN departments rd ON rd.id = r.dept_id WHERE r.id = %s"),
 }
 
 
@@ -44,7 +56,8 @@ class Describer:
         if row:
             return row["n"]
         return {"user": "a removed account", "department": f"a removed {self.labels['unit_department'].lower()}",
-                "unit": "a removed unit", "project": "a removed project"}[kind]
+                "unit": "a removed unit", "project": "a removed project",
+                "username": "a removed account", "account_request": "a removed request"}[kind]
 
     def level(self, value: Optional[str]) -> str:
         return self.labels.get(f"level_{value}", value or "")
@@ -195,16 +208,17 @@ class Describer:
             if d.get("effect") == "clearance_raised":
                 facts.append("clearance raised")
         elif action == "account_request_create":
-            r = self._row("SELECT full_name FROM account_requests WHERE id = %s", d.get("request_id"))
-            text = f"Asked for a new account{' for ' + r['full_name'] if r else ''}"
+            r = self._row(_TABLES["account_request"], d.get("request_id"))
+            text = f"Asked for a new account{' for ' + r['n'] if r else ''}"
             facts.append(self.role(d.get("role")))
         elif action == "account_request_decide":
-            r = self._row("SELECT full_name FROM account_requests WHERE id = %s", d.get("request_id"))
+            r = self._row(_TABLES["account_request"], d.get("request_id"))
             approved = str(d.get("result", "")).startswith("approv")
             text, tone = (f"{'Approved' if approved else 'Rejected'} the account request"
-                          f"{' for ' + r['full_name'] if r else ''}"), "good" if approved else "warn"
+                          f"{' for ' + r['n'] if r else ''}"), "good" if approved else "warn"
         elif action == "user_create":
-            text, tone = f"Created the account “{d.get('username', '')}”", "good"
+            who = self._row(_TABLES["username"], d.get("username"))
+            text, tone = (f"Created the account “{d.get('username', '')}”" + (f" for {who['n']}" if who else "")), "good"
             facts.append(self.role(d.get("role")))
         elif action == "user_update":
             text = f"Edited the account of {self.name('user', d.get('target'))}"

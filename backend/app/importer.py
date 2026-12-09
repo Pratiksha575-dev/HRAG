@@ -344,6 +344,8 @@ def run(spec: dict, password, *, require_change: bool = False, replace: bool = F
     with db.connection() as conn:
         if replace:
             log(f"emptied: {maintenance.empty(conn, 'everything')}")
+            conn.execute("DELETE FROM audit_log")       # a new organisation starts with a clean record: only this import is logged next
+            log("audit log cleared")
             if keep_only:
                 conn.execute("UPDATE audit_log SET user_id = NULL WHERE user_id IN (SELECT id FROM users WHERE id <> %s)",
                              (keep_only,))

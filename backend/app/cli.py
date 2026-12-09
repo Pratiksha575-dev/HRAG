@@ -174,7 +174,7 @@ def main(argv=None) -> None:
         dbname = conninfo_to_dict(s.database_url).get("dbname")
         print(f"target database: {dbname}")
         if args.replace:
-            print(f"--replace DELETES every unit, department, project, document, chat and non-headquarters account in '{dbname}'.")
+            print(f"--replace DELETES every unit, department, project, document, chat, the audit log and non-headquarters account in '{dbname}'.")
             if input("Type REPLACE to continue: ").strip() != "REPLACE":
                 raise SystemExit("aborted")
         if not args.password:

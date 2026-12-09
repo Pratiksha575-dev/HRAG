@@ -15,6 +15,7 @@ from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
 from ..ingest import (LEVEL_NAMES, IngestError, delete_document, ingest_document, own_dept_level, set_partner_sharing,
                       set_view_only)
+from ..parsing import UnsupportedFile, extract_text
 from ..policy import Level, Role
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -41,6 +42,7 @@ async def upload(
     partner_shared: bool = Form(False),
     doc_type: Optional[str] = Form(None),
     view_only: bool = Form(False),
+    labelled_text: Optional[str] = Form(None),
     user: CurrentUser = Depends(get_current_user),
 ):
     level = LEVEL_NAMES.get(default_level.strip().lower())
@@ -51,11 +53,36 @@ async def upload(
     try:
         res = ingest_document(user.row, dept_id, file.filename or "upload", data,
                               default_level=level, shareable=shareable,
-                              project_id=project_id, doc_type=doc_type, partner_shared=partner_shared, view_only=view_only)
+                              project_id=project_id, doc_type=doc_type, partner_shared=partner_shared, view_only=view_only,
+                              labelled_text=labelled_text)
     except IngestError as e:
         raise HTTPException(e.status, e.message)
     return {"id": res.document_id, "chunk_count": res.chunk_count,
             "max_level": res.max_level.name.lower(), "status": "indexed"}
+
+
+MAX_LABELLING_CHARS = 1_000_000
+
+
+@router.post("/extract")
+async def extract(file: UploadFile = File(...), user: CurrentUser = Depends(get_current_user)):
+    """The text the server reads from a file, so a person can mark paragraphs of ANY file type (PDF, Word, Excel,
+    PowerPoint...) before uploading it. Nothing is stored. Pictures are not described here: that takes a model."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"File exceeds the {get_settings().max_upload_mb} MB limit")
+    try:
+        text = extract_text(file.filename or "upload", data)
+    except UnsupportedFile as e:
+        raise HTTPException(415, str(e))
+    except Exception as e:  # noqa: BLE001 - corrupt file
+        raise HTTPException(422, f"Could not read the file: {type(e).__name__}")
+    if not text.strip():
+        raise HTTPException(422, "The file contains no text")
+    if len(text) > MAX_LABELLING_CHARS:
+        raise HTTPException(413, "This file is too long to label by hand here: label it as a whole, or split it")
+    return {"text": text}
 
 
 @router.get("")

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as api from "../api";
 import { BOT_NAME } from "../components/Brand";
 import { Bars, Columns } from "../components/Charts";
-import { Empty, ErrorBox, Icon, Skeleton, errMsg, fmt, levelLabel, roleTitle } from "../components/ui";
+import { Empty, ErrorBox, Icon, Skeleton, errMsg, fmt, levelLabel, personTitle } from "../components/ui";
 import type { Go, Tab } from "../nav";
 import { useProfile, type Profile } from "../profile";
 
@@ -63,7 +63,7 @@ export default function Home({ me, go }: { me: api.Me; go: Go }) {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
           <div className="min-w-0 lg:max-w-[45%]">
             <h1 className="truncate font-display text-xl sm:text-2xl" title={me.full_name || me.username}>Welcome, {me.full_name || me.username}</h1>
-            <p className="truncate text-xs text-slate-300">{[roleTitle(p, me), me.unit_name, me.dept_name].filter(Boolean).join("  |  ")}</p>
+            <p className="truncate text-xs text-slate-300">{[personTitle(p, me), me.unit_name, me.dept_name].filter(Boolean).join("  |  ")}</p>
           </div>
           <form onSubmit={e => { e.preventDefault(); if (question.trim()) go("chat", { ask: question.trim() }); }} className="flex min-w-0 flex-1 gap-2">
             <input value={question} onChange={e => setQuestion(e.target.value)} placeholder={`Ask ${BOT_NAME} a question`} aria-label="Ask a question" maxLength={2000}
