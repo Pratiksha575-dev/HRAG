@@ -66,8 +66,15 @@ C5. Sign in. With Part A: your usual names and passwords. Without: admin and the
 PART D - NEW PC: TEST DATA (only if you did NOT do Part A)
 --------------------------------------------------------------------------------
 D1. Sign in as admin.
-D2. Administration > Settings > Import your organisation. Choose the files in the
-    folder data\drdo, check, then import.
+D2. Go to Administration > Settings > Import your organisation.
+      - Under "Your folder" choose the data\drdo folder, then press Check.
+      - Leave the names empty. Under "First passwords" keep "a different one for
+        each person".
+      - Type  REPLACE ORGANISATION  , type your own (admin) password, and press
+        "Replace and import". This replaces what is in HRAG, which on a new PC
+        is nothing but your admin account.
+      - The account sheet it offers is not needed for the test: D3 sets new
+        passwords on the test accounts.
 D3. Close the app. With the backend window still open, double-click HRAG_demo.bat.
     It asks for the admin password and a password for the test accounts, uploads
     the test documents and creates example requests and grants.
