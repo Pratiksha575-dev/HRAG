@@ -1,6 +1,9 @@
 HRAG - OFFICE UPDATE, 11 DECEMBER 2026
 ======================================
 
+A PC WITH NO HRAG AT ALL (a fresh install): do not use this folder. Download the whole project and
+follow INSTALL_GUIDE.txt in it.
+
 IN THIS FOLDER
   HRAG_update_v4.bat    the whole update; it also builds the new app (.exe) and puts HRAG_model.bat
                         and HRAG_demo.bat into the HRAG folder

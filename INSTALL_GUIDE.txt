@@ -1,0 +1,30 @@
+HRAG - FRESH INSTALL ON A PC WITHOUT INTERNET (for example the PC with the graphics card)
+=========================================================================================
+
+A. ON THE OLD HRAG PC (only if its accounts, documents and chats must move)
+     In PowerShell, in the HRAG folder:
+       powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
+     Take the .dump file it makes (backups folder) on the drive.
+     If you start fresh, skip this.
+
+B. ON THE PC WITH INTERNET
+     1. On GitHub choose the branch offline-installer, then Code > Download ZIP. Extract it, for example to C:\HRAG.
+     2. Double-click DOWNLOAD.bat in that folder. It downloads Python, PostgreSQL, Node.js, Ollama, the Python and
+        app packages and the AI models: about 20 GB (34 GB with gpt-oss). Nothing is installed on this PC.
+        If it stops, run it again. At the end every line of the summary must say OK.
+     3. Copy the WHOLE folder to a drive formatted NTFS or exFAT. 32 GB is enough without gpt-oss, else 64 GB.
+
+C. ON THE OFFLINE PC
+     1. Copy the folder to the disk, for example to C:\HRAG (not into Program Files). Keep 30 GB free.
+     2. From step A: put the .dump file into a folder called backups inside it.
+     3. Double-click INSTALL.bat. It installs what is missing, copies the models, makes the database (or puts the
+        backup back), builds the app and offers to start it. If it stops, correct what it says and run it again.
+     4. Starting later: start_backend.bat (keep its window open), then the app: install
+        frontend\release\HRAG Client Setup 0.3.0.exe once, or use start_frontend.bat.
+     5. Other PCs on the network: run scripts\allow_lan.ps1 as administrator on this PC; it prints the address.
+
+D. IF YOU STARTED FRESH (no backup)
+     Sign in as admin, then Administration > import the organisation from the data\drdo folder.
+     For the test accounts and documents run HRAG_demo.bat (with the server running).
+
+BUILD_CLIENT.bat builds the .exe again. HRAG_compare_models.bat compares the models.
