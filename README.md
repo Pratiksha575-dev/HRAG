@@ -482,6 +482,9 @@ and `HRAG_ai_setup.bat download gpt-oss:20b` fetches only what you name.
 
 ### Changing the AI model
 
+`HRAG_compare_models.bat` asks every installed model the same questions (`compare_questions.txt`) through a temporary
+server and writes the answers side by side into `compare_results\`.
+
 Double-click `HRAG_model.bat` on the server, type the number of the model, and restart the backend. Nothing else changes:
 documents do not need re-loading, because search uses its own model (`nomic-embed-text`).
 

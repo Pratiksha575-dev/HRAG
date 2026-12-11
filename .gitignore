@@ -21,3 +21,7 @@ HRAG_demo_report.txt
 # Ollama installer and models packed for the offline PC (HRAG_ai_setup.bat)
 HRAG_ai/
 HRAG_demo_error.txt
+
+# model comparison output
+compare_results/
+compare_questions.txt

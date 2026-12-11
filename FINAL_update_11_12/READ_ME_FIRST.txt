@@ -5,6 +5,7 @@ IN THIS FOLDER
   HRAG_update_v4.bat    the whole update; it also builds the new app (.exe) and puts HRAG_model.bat
                         and HRAG_demo.bat into the HRAG folder
   HRAG_ai_setup.bat     Ollama and the AI models
+  HRAG_compare_models.bat  asks every model the same questions, answers side by side
   GUIDE_2026-12-11.txt  what is new, and the update steps (read this one)
   GUIDE_2026-12-10.txt  models, DRDO descriptions and the demo
 
@@ -28,3 +29,12 @@ UPDATE (office PC)
        powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
   3. Double-click HRAG_update_v4.bat. If it does not find HRAG, drag the HRAG folder onto it.
   4. Start start_backend.bat and install frontend\release\HRAG Client Setup 0.3.0.exe on each PC.
+
+COMPARE THE MODELS (office PC, after the update and the models)
+  1. Start Ollama. Run HRAG_demo.bat once first (from the HRAG folder): the ready-made questions are about
+     its test documents. For your own documents, edit compare_questions.txt (made on the first run).
+  2. Double-click HRAG_compare_models.bat. Choose the models, then sign in (headquarters, and one ordinary
+     staff sign-in for the restricted question).
+  3. It opens a page with every answer side by side and the time of each. It is saved in the compare_results
+     folder of HRAG. Choose the model with no wrong figures, then the faster one, with HRAG_model.bat.
+  It does not change .env, and removes the test conversations afterwards.
