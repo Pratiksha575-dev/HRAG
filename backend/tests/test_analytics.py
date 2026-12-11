@@ -75,6 +75,14 @@ class ReadTests(unittest.TestCase):
         self.assertNotIn("Site", r["categories"])
         self.assertEqual(r["correlation"]["names"], ["Units", "Amount"])
 
+    def test_title_lines_above_the_heading_row_are_skipped(self):
+        data = b"SYNTHETIC TEST DATA: invented\n\nSample,Hardness,Mass\nS1,70,2\nS2,71,3\n"
+        t = table.read("a.csv", data)
+        self.assertEqual([c.name for c in t.columns], ["Sample", "Hardness", "Mass"])
+        self.assertEqual(len(t.rows), 2)
+        one = table.read("b.csv", b"Name\nAnn\nBo\n")                       # a single column keeps its heading
+        self.assertEqual(([c.name for c in one.columns], len(one.rows)), (["Name"], 2))
+
 
 MESSY = ("Name,City,Score\n  Asha ,pune,10\nRavi,NA,abc\nRavi,NA,abc\n,NA,\nMeena,Delhi,\n"
          + "".join(f"P{i},Pune,{10 + i % 3}\n" for i in range(12)) + "Zed,Pune,900\n=1+1,Pune,11\n").encode()

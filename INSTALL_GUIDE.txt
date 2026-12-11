@@ -1,30 +1,109 @@
-HRAG - FRESH INSTALL ON A PC WITHOUT INTERNET (for example the PC with the graphics card)
-=========================================================================================
+HRAG - SETUP ON A NEW PC WITHOUT INTERNET, STEP BY STEP
+Date: 11 December 2026   (branch offline-installer, app version 0.3.0)
+========================================================
 
-A. ON THE OLD HRAG PC (only if its accounts, documents and chats must move)
-     In PowerShell, in the HRAG folder:
-       powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
-     Take the .dump file it makes (backups folder) on the drive.
-     If you start fresh, skip this.
+You need:
+  - the OLD HRAG PC          (only if its accounts, documents and chats must move)
+  - a PC WITH INTERNET       (only downloads; nothing is installed on it)
+  - the NEW PC               (no internet; you need administrator rights)
+  - a drive formatted NTFS or exFAT: 32 GB, or 64 GB if you also take gpt-oss
 
-B. ON THE PC WITH INTERNET
-     1. On GitHub choose the branch offline-installer, then Code > Download ZIP. Extract it, for example to C:\HRAG.
-     2. Double-click DOWNLOAD.bat in that folder. It downloads Python, PostgreSQL, Node.js, Ollama, the Python and
-        app packages and the AI models: about 20 GB (34 GB with gpt-oss). Nothing is installed on this PC.
-        If it stops, run it again. At the end every line of the summary must say OK.
-     3. Copy the WHOLE folder to a drive formatted NTFS or exFAT. 32 GB is enough without gpt-oss, else 64 GB.
 
-C. ON THE OFFLINE PC
-     1. Copy the folder to the disk, for example to C:\HRAG (not into Program Files). Keep 30 GB free.
-     2. From step A: put the .dump file into a folder called backups inside it.
-     3. Double-click INSTALL.bat. It installs what is missing, copies the models, makes the database (or puts the
-        backup back), builds the app and offers to start it. If it stops, correct what it says and run it again.
-     4. Starting later: start_backend.bat (keep its window open), then the app: install
-        frontend\release\HRAG Client Setup 0.3.0.exe once, or use start_frontend.bat.
-     5. Other PCs on the network: run scripts\allow_lan.ps1 as administrator on this PC; it prints the address.
+--------------------------------------------------------------------------------
+PART A - OLD HRAG PC (skip if you want to start fresh)
+--------------------------------------------------------------------------------
+A1. Close the HRAG backend window and every HRAG app.
+A2. Open PowerShell in the HRAG folder and run:
+        powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
+A3. A file ending in .dump appears in the "backups" folder. Copy it to your drive.
+    It holds all the documents, accounts and chats: keep it safe.
 
-D. IF YOU STARTED FRESH (no backup)
-     Sign in as admin, then Administration > import the organisation from the data\drdo folder.
-     For the test accounts and documents run HRAG_demo.bat (with the server running).
 
-BUILD_CLIENT.bat builds the .exe again. HRAG_compare_models.bat compares the models.
+--------------------------------------------------------------------------------
+PART B - PC WITH INTERNET
+--------------------------------------------------------------------------------
+B1. Download this file:
+      https://github.com/Pratiksha575-dev/HRAG/archive/refs/heads/offline-installer.zip
+B2. Right-click the zip > Properties > tick "Unblock" > OK.
+B3. Right-click > Extract All > destination C:\HRAG
+    You now have C:\HRAG\HRAG-offline-installer
+B4. Keep 25 GB free (40 GB with gpt-oss). Double-click DOWNLOAD.bat in that folder.
+    If Windows shows "Windows protected your PC": More info > Run anyway.
+B5. It asks "Also download gpt-oss:20b, 14 GB more?"  Type y or n, then Enter.
+B6. Wait. It takes long on a slow connection. If it stops, double-click DOWNLOAD.bat
+    again: finished files are skipped.
+B7. At the end read the Summary table. Every line must say OK.
+    If a line says FAILED, run DOWNLOAD.bat again.
+B8. Copy the WHOLE folder HRAG-offline-installer to the drive.
+
+
+--------------------------------------------------------------------------------
+PART C - NEW PC: INSTALL (once)
+--------------------------------------------------------------------------------
+C1. Copy the folder from the drive to C:\HRAG\HRAG-offline-installer
+    (not into Program Files). Keep 30 GB free (50 GB with gpt-oss).
+C2. Only if you did Part A: inside the folder make a folder named  backups  and
+    put the .dump file in it.
+C3. Double-click INSTALL.bat. It installs only what is missing. Answer as follows:
+
+      Windows asks for permission          Yes
+      PostgreSQL installer opens           keep the default folder and port 5432;
+        (if not already installed)         choose a password and WRITE IT DOWN;
+                                           untick "Stack Builder" at the end
+      "PostgreSQL password"                type that password (nothing shows), Enter
+      "Put back the backup ...? (Y/n)"     Y        (only with Part A)
+      "Choose a password for ... 'admin'"  at least 8 characters  (only without Part A)
+      "Start HRAG now? (Y/n)"              Y
+
+    If it stops with a red STOP line, correct what it says and run INSTALL.bat again.
+C4. The HRAG app opens and asks for the server address. Type:
+        http://localhost:8000
+C5. Sign in. With Part A: your usual names and passwords. Without: admin and the
+    password you chose.
+
+
+--------------------------------------------------------------------------------
+PART D - NEW PC: TEST DATA (only if you did NOT do Part A)
+--------------------------------------------------------------------------------
+D1. Sign in as admin.
+D2. Administration > Settings > Import your organisation. Choose the files in the
+    folder data\drdo, check, then import.
+D3. Close the app. With the backend window still open, double-click HRAG_demo.bat.
+    It asks for the admin password and a password for the test accounts, uploads
+    the test documents and creates example requests and grants.
+All of this is invented test data. Real documents are uploaded by each department
+head in the app (Documents > Upload).
+
+
+--------------------------------------------------------------------------------
+PART E - EVERY DAY
+--------------------------------------------------------------------------------
+E1. Double-click start_backend.bat and keep its window open.
+E2. Open the HRAG app. To install it once, run
+      frontend\release\HRAG Client Setup 0.3.0.exe
+    (or double-click start_frontend.bat).
+
+
+--------------------------------------------------------------------------------
+PART F - OTHER PCs ON THE SAME NETWORK (optional)
+--------------------------------------------------------------------------------
+F1. On the new PC open PowerShell with "Run as administrator" in the HRAG folder:
+        powershell -ExecutionPolicy Bypass -File scripts\allow_lan.ps1
+    Note the address it prints.
+F2. Copy "HRAG Client Setup 0.3.0.exe" to the other PC, install it, and type that
+    address when it asks.
+
+
+--------------------------------------------------------------------------------
+PART G - CHOOSE THE AI MODEL (optional)
+--------------------------------------------------------------------------------
+G1. With the graphics card and qwen3.5:9b downloaded, INSTALL.bat already chose it.
+G2. To compare: double-click HRAG_compare_models.bat (do Part D first, or edit
+    compare_questions.txt for your own questions).
+G3. To switch: double-click HRAG_model.bat, then restart start_backend.bat.
+
+
+If something goes wrong
+  - "cannot connect to PostgreSQL": wrong password, or the PostgreSQL service is stopped.
+  - The .exe was not built: double-click BUILD_CLIENT.bat.
+  - The app cannot reach the server: is the start_backend.bat window open?

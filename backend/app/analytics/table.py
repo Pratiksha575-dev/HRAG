@@ -135,8 +135,17 @@ def _csv_rows(data: bytes, limit: int) -> tuple:
     return rows, False
 
 
+def _without_titles(rows: List[List[str]]) -> List[List[str]]:
+    """A title or note above a table is one filled cell in the first column, with a fuller row soon after it."""
+    start = 0
+    while (start < len(rows) - 1 and rows[start][:1] and rows[start][0].strip() and not any(c.strip() for c in rows[start][1:])
+           and any(sum(1 for c in r if c.strip()) >= 2 for r in rows[start + 1:start + 6])):
+        start += 1
+    return rows[start:]
+
+
 def read(filename: str, data: bytes, sheet: Optional[str] = None, limit: int = ROW_LIMIT) -> Table:
-    """The first row is the heading row."""
+    """The first row is the heading row; title lines above it are skipped."""
     ending = filename.lower().rsplit(".", 1)[-1]
     sheets: List[str] = []
     name = ""
@@ -153,6 +162,7 @@ def read(filename: str, data: bytes, sheet: Optional[str] = None, limit: int = R
         raise Unreadable("Choose a CSV or XLSX file (save an old .xls file as .xlsx)")
     if not rows:
         raise Unreadable("The file is empty")
+    rows = _without_titles(rows)
     header, body = rows[0], rows[1:]
     width = max(len(r) for r in rows)
     while width and not any(len(r) >= width and r[width - 1].strip() for r in rows):
