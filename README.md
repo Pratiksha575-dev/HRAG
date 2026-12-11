@@ -203,7 +203,7 @@ password; the theme switch is below the menu.
 | Go from a project to its files | **Explorer**: open a department, then **Open its documents** on the department or on a project |
 | Add a person | Heads and directors: **Administration > Accounts > ask for a new account**. Headquarters approves it |
 | Let a staff member read confidential files | **Administration > People**: set clearance (set it back to remove) |
-| Add or edit information about a cluster, laboratory or department | **Administration > Structure > Add details** (or **Details**): description, and for units the short form and town. Headquarters: any; a director: their own unit and below; a head of department: their department. It shows in **Explorer**, and VYOMA can answer from it |
+| Add or edit information about a cluster, laboratory or department | **Administration > Structure > Add details** (or **Details**): description, and for units the short form and location. Headquarters: any; a director: their own unit and below; a head of department: their department. It shows in **Explorer**, and VYOMA can answer from it |
 
 ## 6. Asking VYOMA
 
@@ -257,7 +257,7 @@ wording is the model's own, so check important points.
 
 **Laboratories and clusters.** When units have descriptions (the DRDO structure does), everyone who is signed in can
 ask what a laboratory or cluster does, which cluster it belongs to, where it is and which one works on a subject. Only
-the name, short form, description, cluster and town are told: never heads, departments, people, counts or files.
+the name, short form, description, cluster and location are told: never heads, departments, people, counts or files.
 
 Organisation questions are recognised only in common wordings like those above; anything else is searched for in the
 documents. Questions work best when they name the project or subject. Without a graphics card an answer takes roughly 15 to 45

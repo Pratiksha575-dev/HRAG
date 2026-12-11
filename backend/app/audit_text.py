@@ -16,7 +16,7 @@ OUTCOMES = {"answered": "answered", "restricted": "restricted", "no_match": "not
 FIELDS = {"full_name": "full name", "designation": "job title", "username": "sign-in name", "new_password": "password",
           "require_change": "must change password", "is_active": "active", "name": "name", "code": "short code",
           "audit_wide": "activity-log access", "parent_id": "position", "external_id": "reference",
-          "about": "description", "town": "town"}
+          "about": "description", "town": "location"}
 # Wherever a person, a unit or a department is named, it comes with where it stands: "Cluster / Laboratory / Department"
 _TABLES = {
     "user": ("SELECT COALESCE(u.full_name, u.username) || COALESCE(' (' || COALESCE("

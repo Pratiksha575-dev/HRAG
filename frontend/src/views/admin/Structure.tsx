@@ -152,7 +152,7 @@ function Details({ unit, dept, onClose, run }: { unit?: api.Branch; dept?: api.D
       {unit && <div className="flex flex-wrap gap-2">
         <label className="block"><span className="mb-1 block text-xs text-slate-600">Short form</span>
           <Input className="!w-40 !py-1" maxLength={32} value={code} onChange={e => setCode(e.target.value)} /></label>
-        <label className="block"><span className="mb-1 block text-xs text-slate-600">Town (only used when someone asks {BOT_NAME} where it is)</span>
+        <label className="block"><span className="mb-1 block text-xs text-slate-600">Location (only used when someone asks {BOT_NAME} where it is)</span>
           <Input className="!w-64 !py-1" maxLength={80} value={town} onChange={e => setTown(e.target.value)} /></label>
       </div>}
       <p className="text-[11px] text-slate-500">{unit
