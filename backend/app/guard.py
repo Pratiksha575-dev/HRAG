@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass, field
 from typing import List
 
+from . import claims
+
 CITE = re.compile(r"\[(\d+)\]")
 NUMBER = re.compile(r"(?<![\w.])[$€£]?\d[\d,]*(?:\.\d+)?%?")
 IDENT = re.compile(r"\b[A-Za-z]{1,3}\d{5,}\b")
@@ -61,7 +63,7 @@ _COMMON = frozenset("the and that this with for from was were are has have had i
                     "result results resulted resulting lead leads leading led cause causes caused causing due because "
                     "therefore thereby thanks means meant".split())
 _POINTING = frozenset("it its this that the a an".split())          # they do not make a repeated point new
-_NO_NEWS = frozenset("it its this that the an is are was were of percent".split())   # nor these ("a" can name a row)
+_NO_NEWS = frozenset("it its this that the an is are was were of for percent specific exact time period".split())   # nor these ("a" can name a row)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 # the words of "No information on X is available in the documents" that are not X
 _DENIAL_WORDS = frozenset(
@@ -250,13 +252,15 @@ _ANY_SUBJECT = {"time", "day", "days", "stage", "mater", "value", "resul", "stud
                 "speci", "sampl", "coati", "perfo"}
 
 
-def _unfounded(sentence: str, sources: List[str]) -> str:
+def _unfounded(sentence: str, sources: List[str], settled: bool = False) -> str:
     """Why a sentence of a summary says more than the files do, or ""."""
     if _wrong_way(sentence):
         return "figures compared the wrong way round"
     found = _OWN_CONCLUSION.search(sentence)
     if found and not any(found.group(0).lower() in s.lower() for s in sources):
         return "a conclusion of its own"
+    if settled:                                      # a table has already shown which way each figure went
+        return ""
     for way, up in ((_UP, True), (_DOWN, False)):
         if not way.search(sentence):
             continue
@@ -287,10 +291,12 @@ def check_summary(answer: str, source_text: str, n_sources: int) -> GuardResult:
     cleaned = CITE.sub(bad_cite, strip_markup(answer)).strip()
     allowed, low = _numbers(source_text), source_text.lower()
     said = SENTENCE_END.split(source_text.replace("\n", " "))
+    found = claims.read([source_text])
     out = []
     for line in cleaned.split("\n"):
         good = []
         for sentence in SENTENCE_END.split(line):
+            sentence, settled = claims.directions(sentence, found)
             # stricter than for a short answer: any figure of two digits or more has to be in the passages
             wrong = [t for t in _numbers(sentence) if (len(re.sub(r"\D", "", t)) >= 2 or "." in t) and t not in allowed]
             wrong += [m.group(0) for rx in (IDENT, EMAIL, URL) for m in rx.finditer(sentence)
@@ -299,8 +305,10 @@ def check_summary(answer: str, source_text: str, n_sources: int) -> GuardResult:
                 reasons.append("not in the sources: " + ", ".join(sorted(wrong)))
             elif _EMPTY_PART.search(sentence) and not re.search(r"\d", sentence):
                 continue
-            elif _unfounded(sentence, said):
-                reasons.append(_unfounded(sentence, said))
+            elif claims.wrong_extreme(sentence, found):
+                reasons.append("not the highest or lowest in the files")
+            elif _unfounded(sentence, said, settled):
+                reasons.append(_unfounded(sentence, said, settled))
             else:
                 good.append(sentence)
         if good or not line.strip():
@@ -355,16 +363,19 @@ def _supported(text: str, source_text: str):
     sentences = [x for line in source_text.split("\n") for x in SENTENCE_END.split(line) if x.strip()]
     stated = [_words(x) for x in sentences]
     low = source_text.lower()
+    found = claims.read([source_text])
     out, dropped, first, told = [], [], True, []
     for line in text.split("\n"):
         good = []
         for sentence in SENTENCE_END.split(line):
             if not sentence.strip():
                 continue
-            why = None
+            sentence = claims.directions(sentence, found)[0]
+            why = "not the highest or lowest in the files" if claims.wrong_extreme(sentence, found) else None
             # a capitalised word inside a sentence that no source (nor the question) contains: an invented name
             inside = CITE.sub(" ", sentence).strip(" -*•\t").split(" ", 1)
-            if any(m.group(0).lower() not in low for m in _NAME.finditer(inside[1] if len(inside) > 1 else "")):
+            if not why and any(m.group(0).lower() not in low
+                               for m in _NAME.finditer(inside[1] if len(inside) > 1 else "")):
                 why = "name not in the sources"
             if not why and _CAUSE.search(sentence):
                 mine = _words(sentence)
@@ -409,7 +420,31 @@ def _supported(text: str, source_text: str):
             out.append(lead.group(0) + joined if lead and not re.match(r"\s*[-*•]\s+", joined) else joined)
         elif not line.strip():
             out.append(line)
-    return BLANKS.sub("\n\n", "\n".join(out)).strip(), dropped
+    text, tail = _without_silences(BLANKS.sub("\n\n", "\n".join(out)).strip())
+    return text, dropped + tail
+
+
+def _without_silences(text: str):
+    """An answer followed by two or more lines saying what the documents do not say ("the exact dates are not
+    specified", "the duration is not mentioned"): those lines go. One such remark stays, as it may answer part of the
+    question."""
+    def silent(x: str) -> bool:
+        bare = CITE.sub(" ", x).strip(" -*•\t")
+        if re.search(r"\d", bare) or _CONTRAST.search(bare):
+            return False
+        return bool(_DENIAL.search(bare) or _NOT_THERE.search(bare) or _EMPTY_PART.search(bare))
+    lines = [SENTENCE_END.split(line) for line in text.split("\n")]
+    flat = [x for parts in lines for x in parts if x.strip()]
+    if not flat or silent(flat[0]) or sum(map(silent, flat)) < 2:
+        return text, []
+    out = []
+    for parts in lines:
+        good = [x for x in parts if not silent(x)]
+        if "".join(good).strip():
+            out.append(" ".join(good))
+        elif not "".join(parts).strip():
+            out.append("")
+    return BLANKS.sub("\n\n", "\n".join(out)).strip(), ["remarks about what the files do not say"] * sum(map(silent, flat))
 
 
 def _significant(tok: str) -> bool:

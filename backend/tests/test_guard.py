@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.guard import check_answer  # noqa: E402
+from app.answering import mentions_risks  # noqa: E402
+from app.guard import check_answer, check_summary  # noqa: E402
 from app.policy import LeafScope, Level  # noqa: E402
 from app.retrieval import _scope_sql, query_terms  # noqa: E402
 
@@ -105,6 +106,54 @@ class StripMarkupTests(unittest.TestCase):
         from app.guard import strip_markup
         self.assertEqual(strip_markup("Prepare -&gt; Expose &amp; measure"), "Prepare -> Expose & measure")
         self.assertNotIn("<source", strip_markup("a &lt;source id='2'&gt;b&lt;/source&gt; c"))
+
+
+SEALS = """| Material | Hardness at start | Hardness after 90 days | Compression set % |
+|---|---|---|---|
+| Nitrile | 70 | 78 | 24 |
+| Viton | 75 | 77 | 11 |
+| EPDM | 65 | 69 | 16 |"""
+FINAL = """Specimen | Final adhesion (MPa) | Final loss (%)
+Coating A-100 | 11.8 | 14
+Coating B-200 | 15.2 | 8
+Coating C-300 | 8.1 | 26"""
+
+
+class TableClaimTests(unittest.TestCase):
+    def test_a_wrong_direction_is_put_right_from_the_table(self):
+        draft = ("After 90 days, the hardness of Nitrile increased to 78, Viton remained at 77, "
+                 "and EPDM decreased to 69.")
+        for check in (check_summary, check_answer):
+            got = check(draft, SEALS + "\n90 days", 1).answer
+            self.assertIn("Nitrile increased to 78", got)
+            self.assertIn("Viton rose to 77", got)
+            self.assertIn("EPDM rose to 69", got)
+
+    def test_a_wrong_lowest_is_left_out_and_a_right_one_stays(self):
+        draft = ("Coating A-100 had the lowest adhesion, with a loss of 14%. "
+                 "Coating C-300 had the highest loss, 26%.")
+        for check in (check_summary, check_answer):
+            got = check(draft, FINAL, 1).answer
+            self.assertNotIn("lowest adhesion", got)
+            self.assertIn("Coating C-300 had the highest loss", got)
+
+    def test_two_or_more_lines_about_what_is_not_said_go(self):
+        source = "Safety week is held in the second week of March."
+        draft = ("Safety week is held in the second week of March.\n\n"
+                 "- The exact dates of safety week are not specified in the notice.\n"
+                 "- The duration of safety week is not mentioned in the notice.")
+        self.assertEqual(check_answer(draft, source, 1).answer, source)
+
+    def test_a_point_that_only_says_the_answer_again_goes(self):
+        source = "Safety week is held in the second week of March."
+        draft = source + "\n\n- The second week of March is the specific time period for safety week."
+        self.assertEqual(check_answer(draft, source, 1).answer, source)
+
+    def test_risks_are_looked_for_in_the_project_passages(self):
+        trial = {"text": "Highest loss: 26 percent. Next step: repeat.", "project_name": "Coating"}
+        other = {"text": "A single supplier is a risk.", "project_name": "Seals"}
+        self.assertFalse(mentions_risks([trial], [trial, other]))
+        self.assertTrue(mentions_risks([trial], [{"text": "Delays are expected.", "project_name": "Coating"}]))
 
 
 if __name__ == "__main__":

@@ -735,3 +735,11 @@ needs a signed-in user and keeps nothing: no database writes, no files, no model
 `HRAG_MAX_UPLOAD_MB`, 100,000 rows and 200 columns. The report is a client page printed to PDF (`views/analyse/Report.tsx`).
 A stored document (`document_id`) is read through `viewer.download_document`, so only someone who may download it
 may analyse it; checked on every request and audited as `document_analyse`. Not covered: pattern (regex) cleaning rules, dashboard filters.
+
+## Checks on what the model writes about tables and risks
+
+- `app/claims.py`: "rose to / fell to / remained at X" is compared with the earlier column of the same measure in the
+  source tables and put right; a "had the highest/lowest <column>" that the table contradicts is left out.
+- A question about risks whose readable project passages hold no risk wording (`answering.mentions_risks`) is not put
+  to the model: the reply says none could be found. This is a word list, so a risk written in other words can be missed.
+- Two or more lines saying what the files do not state, after an answer, are removed.

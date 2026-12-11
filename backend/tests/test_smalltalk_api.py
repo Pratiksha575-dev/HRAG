@@ -413,13 +413,24 @@ class ChatMannersApiTests(unittest.TestCase):
         first, _ = self.ask("sm_emp", "vanilla pollination trial greenhouse rows fruit set")
         llm = Spy()
         with mock.patch("app.chat_service.get_llm", return_value=llm):
-            for message in ("What risks are noted?", "and the budget?"):
+            for message in ("What results are noted?", "and the budget?"):
                 r = self.c.post("/chat", json={"message": message, "session_id": first["session_id"]},
                                 headers=self.h("sm_emp")).json()
                 self.assertEqual(r["status"], "answered", message)
                 prompt = llm.last_messages[-1]["content"]
                 self.assertIn(f"QUESTION: {message.rstrip('?')} in the Vanilla Pollination project?", prompt)
                 self.assertNotIn("Saffron", prompt)
+
+    def test_risks_are_not_made_up_when_the_files_note_none(self):
+        first, _ = self.ask("sm_emp", "vanilla pollination trial greenhouse rows fruit set")
+        llm = Spy()
+        llm.last_messages = None
+        with mock.patch("app.chat_service.get_llm", return_value=llm):
+            r = self.c.post("/chat", json={"message": "What risks are noted?", "session_id": first["session_id"]},
+                            headers=self.h("sm_emp")).json()
+        self.assertEqual(r["status"], "no_match")
+        self.assertIn("couldn't find any risks noted", r["answer"])
+        self.assertIsNone(llm.last_messages)                               # the model was not asked
 
     def test_explain_in_detail_does_not_press_for_an_answer_that_was_not_there(self):
         question = "vanilla pollination trial greenhouse rows warranty"

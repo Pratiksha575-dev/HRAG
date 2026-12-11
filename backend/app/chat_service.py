@@ -65,6 +65,7 @@ EMPTY_CHOICE = ("{subject} no documents yet, so there is nothing for me to expla
                 "beside \"Asking about\".")
 NOT_ABOUT = ("I'm sorry, I couldn't find that information about {subject} in the documents available to you. You are "
              "welcome to rephrase the question, or to ask me something else about it.")
+NO_RISKS = "I couldn't find any risks noted for this in the documents available to you."
 GUARD_PREFIX = ("I'm sorry, I couldn't confirm an answer to this from your documents, so I would rather not guess. "
                 "These are the most relevant passages available to you:")
 FAILED_STATUS = {"no_match", "guard_blocked", "restricted"}
@@ -558,6 +559,10 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None,
                 p.topic = answering.about_project(asked, followed.pop())
         p.sources = answering.focus(p.topic or asked, readable, limit)
         p.sources += _other_departments(conn, p.topic or asked, p.sources, readable, cands, leaves, project_names)
+        # asked for risks where nothing readable about that project speaks of any: a small model then offers a result
+        # or the problem being worked on as a "risk", so it is not asked
+        no_risks = p.sources and answering.aspect(asked) == "risks" and not answering.mentions_risks(
+            p.sources, readable)
 
         # existence-only shadow check (labels and scores only, never text). With NO relevant authorised source it
         # decides "restricted" vs "no_match". With authorised sources it adds a notice when content the user may not
@@ -570,6 +575,8 @@ def _prepare(user_row: dict, policy_user: User, message: str, session_id=None,
             if beaten:
                 p.restricted_ids = sorted({c.leaf_id for c in beaten})
                 p.depts = sorted(names[i] for i in p.restricted_ids)
+            if no_risks:
+                p.sources, p.status, p.text = [], "no_match", NO_RISKS
         else:
             if hidden:
                 p.status = "restricted"
@@ -753,7 +760,7 @@ def _write(llm, messages: List[dict], options: Dict[str, int], out: List[str]) -
     """Streams the draft as token events and leaves the whole of it in `out`. A refusal is never shown while it is
     being written (the person gets one polite sentence at the end), and the model is stopped once it repeats itself."""
     parts: List[str] = []
-    refused, shown, cut = None, 0, False
+    refused, shown, cut, looped = None, 0, False, False
     stream = llm.chat_stream(messages, **options)
     try:
         for piece in stream:
@@ -765,6 +772,7 @@ def _write(llm, messages: List[dict], options: Dict[str, int], out: List[str]) -
             if refused is None and len(text.lstrip()) >= HOLD:
                 refused = bool(_REFUSAL.match(text.lstrip().lower()))
             if _goes_round(text) or (refused and text.lower().count("could not find") >= 2):
+                looped = True                       # stopped in the middle of a repeat, so mid-sentence too
                 break
             if refused is False:
                 yield {"type": "token", "text": text[shown:]}
@@ -778,7 +786,7 @@ def _write(llm, messages: List[dict], options: Dict[str, int], out: List[str]) -
         refused = bool(_REFUSAL.match(text.lstrip().lower()))
     if not refused and len(text) > shown:
         yield {"type": "token", "text": text[shown:]}
-    out.append((_whole_sentences(text) if cut else text).strip())
+    out.append((_whole_sentences(text) if cut or (looped and not refused) else text).strip())
     return cut
 
 

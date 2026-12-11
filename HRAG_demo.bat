@@ -178,7 +178,7 @@ Seals of three materials were kept in sea water at 40 degrees for 90 days.
 |---|---|---|---|
 | Nitrile | 70 | 78 | 24 |
 | Viton | 75 | 77 | 11 |
-| EPDM | 65 | 69 | 16 |
+| Silicone | 65 | 69 | 16 |
 
 Viton changed least and is the material proposed for the next trial.
 

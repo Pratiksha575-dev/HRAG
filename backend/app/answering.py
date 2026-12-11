@@ -68,6 +68,19 @@ _ONLY = {
 }
 
 
+# wider than the words the question uses: a source may speak of a risk without calling it one
+_RISKY = re.compile(r"\b(?:risk\w*|issues?|problems?|challeng\w+|limitations?|concern\w*|weak\w*|delay\w*|uncertain\w*|"
+                    r"shortage\w*|depend\w+|fail\w*|hazard\w*|danger\w*|threat\w*|caution\w*|single supplier|not yet|"
+                    r"open points?|needed before|may not|might not|only if|unless)\b", re.I)
+
+
+def mentions_risks(sources: Sequence[dict], readable: Sequence[dict]) -> bool:
+    """Do the chosen passages, or any other readable passage of the same projects, speak of a risk?"""
+    projects = {x.get("project_name") for x in sources if x.get("project_name")}
+    others = [x for x in readable if x.get("project_name") in projects]
+    return any(_RISKY.search(x["text"]) for x in [*sources, *others])
+
+
 def aspect(question: str) -> Optional[str]:
     return next((name for name, asked, _ in _ASPECTS if re.search(asked, question, re.I)), None)
 
