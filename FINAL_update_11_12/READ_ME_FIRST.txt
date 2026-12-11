@@ -38,3 +38,32 @@ COMPARE THE MODELS (office PC, after the update and the models)
   3. It opens a page with every answer side by side and the time of each. It is saved in the compare_results
      folder of HRAG. Choose the model with no wrong figures, then the faster one, with HRAG_model.bat.
   It does not change .env, and removes the test conversations afterwards.
+
+IF THE GRAPHICS CARD IS IN ANOTHER PC (no HRAG there)
+HRAG, its database and the app stay on the SERVER PC. The GRAPHICS PC only runs Ollama and the models.
+Both must be on the same network.
+
+  GRAPHICS PC (nothing of HRAG needed: only HRAG_ai_setup.bat and the HRAG_ai folder)
+    1. It needs ALL the models VYOMA uses, search and pictures too. On the internet PC:
+         HRAG_ai_setup.bat download nomic-embed-text llama3.2 llava:7b qwen3.5:9b qwen3.5:4b
+       (about 19 GB with Ollama; gpt-oss:20b can follow later).  Then run the bat there and answer i.
+    2. Let it answer other PCs. PowerShell:
+         [Environment]::SetEnvironmentVariable("OLLAMA_HOST", "0.0.0.0", "User")
+       Quit Ollama (icon by the clock) and start it again.
+    3. Open the port for the server PC only. PowerShell run as administrator, with the SERVER PC's address:
+         New-NetFirewallRule -DisplayName "Ollama for HRAG" -Direction Inbound -Protocol TCP -LocalPort 11434 -RemoteAddress 192.168.1.10 -Action Allow
+    4. Type ipconfig and note this PC's IPv4 address (ask IT to keep it fixed).
+
+  SERVER PC (HRAG)
+    1. Run the update as above. Models need not be installed here.
+    2. Check the link, with the GRAPHICS PC's address (it should list the models):
+         curl.exe http://192.168.1.20:11434/api/tags
+    3. In .env add:   HRAG_OLLAMA_URL=http://192.168.1.20:11434
+       and             HRAG_NUM_CTX=8192
+                       HRAG_DETAIL_TOKENS=1200
+    4. Restart start_backend.bat. HRAG_compare_models.bat finds the models on the graphics PC by itself.
+    5. To choose a model, edit the line HRAG_CHAT_MODEL=... in .env (HRAG_model.bat only sees models
+       installed on its own PC).
+
+  Ollama has no password and the text of questions and passages crosses the network unencrypted. Keep the
+  firewall rule limited to the server PC. If the graphics PC is off, VYOMA cannot answer or take uploads.
