@@ -58,7 +58,7 @@ def default_rules(table: Table) -> List[dict]:
                 "errors": "blank", "min": None, "max": None, "range": "keep", "outliers": "keep"}
         if column.role == "Measure" and 0 < gaps <= 0.4:
             rule["missing"] = "median"
-        elif column.role == "Category" and gaps > 0:
+        elif column.role == "Category" and column.type == "Text" and gaps > 0:      # "Unknown" is no number
             rule["missing"], rule["fill"] = "value", "Unknown"
         out.append(rule)
     return out

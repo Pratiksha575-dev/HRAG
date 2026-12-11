@@ -90,6 +90,7 @@
 
 /* The Analyse report: only the report page is printed, without its buttons or the chart controls. */
 @media print {
+  html, body.reporting { background: #fff !important; }
   body.reporting #root, .report-sheet .no-print, .report-sheet figure > div:first-child { display: none; }
   .report-sheet { position: static; overflow: visible; padding: 0; }
   .report-sheet figure, .report-sheet tr { break-inside: avoid; }

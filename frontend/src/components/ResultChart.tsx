@@ -86,7 +86,7 @@ export default function ResultChart({ chart }: { chart: ChartSpec }) {
   const nameW = Math.min(190, Math.max(...labels.map(l => l.length * 6.2), 30) + 14);
   const downTo = top + rowH * labels.length;
   const along = (v: number) => nameW + ((v - min) / (max - min)) * (right - 40 - nameW);
-  const height = pie ? Math.max(top + 230, 280) : sideways ? downTo + 40 : bottom + (slant ? 78 : 46);
+  const height = pie ? Math.max(top + 230, 280) : sideways ? downTo + 40 : bottom + (slant ? 38 + Math.min(24, Math.max(...labels.map(l => l.length))) * 2.9 : 46);
   const ticks: number[] = [];
   for (let v = min; v <= max + step / 2; v += step) ticks.push(Math.round(v * 1000) / 1000);
   const few = labels.length * series.length <= 14;

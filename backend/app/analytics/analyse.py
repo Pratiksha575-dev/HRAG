@@ -102,8 +102,8 @@ def analyse(table: Table, measure: Optional[str] = None, group: Optional[str] = 
     gaps = sum(c["missing"] for c in summary)
     repeats = rows - len({tuple(r) for r in table.rows})
     insights = [f"{rows:,} rows and {len(table.columns)} columns.",
-                f"{gaps:,} empty cells ({_fmt(100 * gaps / (rows * len(table.columns)))}% of all); "
-                f"{repeats:,} rows repeat an earlier row."]
+                f"{gaps:,} empty cell{'' if gaps == 1 else 's'} ({_fmt(100 * gaps / (rows * len(table.columns)))}% of all); "
+                f"{repeats:,} row{' repeats' if repeats == 1 else 's repeat'} an earlier row."]
     charts: List[dict] = []
 
     for i in measures[:SHOWN]:
@@ -125,7 +125,7 @@ def analyse(table: Table, measure: Optional[str] = None, group: Optional[str] = 
             continue
         totals: dict = {}
         for k, v in zip(keys, values):
-            if v is not None:
+            if v is not None and k != "(blank)":
                 totals.setdefault(k, []).append(v)
         if len(totals) > 1:
             averages = {k: mean(v) for k, v in totals.items()}
