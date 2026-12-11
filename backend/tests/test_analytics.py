@@ -11,7 +11,7 @@ except ImportError:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import cli, db  # noqa: E402
-from app.analytics import analyse, clean, compare, export, table  # noqa: E402
+from app.analytics import analyse, clean, compare, export, search, table  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 SITES = ("North", "South", "East")
@@ -127,6 +127,33 @@ class CompareTests(unittest.TestCase):
             compare.compare(a, b, ["Note"])
 
 
+class SearchTests(unittest.TestCase):
+    def setUp(self):
+        self.t = table.read("orders.csv", CSV)
+
+    def find(self, *conditions, **more):
+        return search.search(self.t, [dict(zip(("column", "op", "value", "value2"), c)) for c in conditions], **more)
+
+    def test_numbers_dates_text_and_any(self):
+        self.assertEqual(len(self.find(("Amount", ">", "99998"))), 1)
+        self.assertEqual(len(self.find(("Units", "is blank"))), 1)
+        north = self.find(("Site", "equals", "north"))
+        self.assertEqual(len(north), 41)
+        january = self.find(("Date", "between", "01/01/2025", "31/01/2025"))
+        self.assertTrue(january and all(r[1].endswith("/01/2025") for r in january))
+        both = self.find(("Site", "equals", "North"), ("Amount", ">", "99998"))
+        either = self.find(("Site", "equals", "North"), ("Amount", ">", "99998"), any_one=True)
+        self.assertEqual((len(both), len(either)), (1, 41))
+        self.assertEqual(len(self.find(text="99999")), 1)
+
+    def test_bad_conditions(self):
+        for condition in (("Nothing", "equals", "1"), ("Site", ">", "1"), ("Amount", ">", "abc"), ("Site", "contains")):
+            with self.assertRaises(table.Unreadable):
+                self.find(condition)
+        with self.assertRaises(table.Unreadable):
+            self.find(*[("Units", "not blank")] * 4)
+
+
 class EndpointTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -169,3 +196,12 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(r.content[:2], b"PK")
         for path in ("/analytics/clean", "/analytics/compare/download"):
             self.assertEqual(self.c.post(path, files=two).status_code, 401)
+
+    def test_search_and_quality(self):
+        self.assertIn("overall", self.post(self.h).json()["quality"])
+        files, form = {"file": ("orders.csv", CSV)}, {"conditions": '[{"column": "Site", "op": "equals", "value": "East"}]'}
+        r = self.c.post("/analytics/search", headers=self.h, files=files, data=form)
+        self.assertEqual((r.json()["total"], r.json()["of"]), (40, 121), r.text)
+        r = self.c.post("/analytics/search/download", headers=self.h, files=files, data=form)
+        self.assertEqual(r.content[:2], b"PK")
+        self.assertEqual(self.c.post("/analytics/search", files=files).status_code, 401)

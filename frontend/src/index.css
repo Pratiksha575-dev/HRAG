@@ -87,3 +87,12 @@
   main table:not(.doc-table) tbody td:empty { display: none; }
   main table:not(.doc-table) tbody td[colspan] { display: block; text-align: left; }
 }
+
+/* The Analyse report: only the report page is printed, without its buttons or the chart controls. */
+@media print {
+  body.reporting #root, .report-sheet .no-print, .report-sheet figure > div:first-child { display: none; }
+  .report-sheet { position: static; overflow: visible; padding: 0; }
+  .report-sheet figure, .report-sheet tr { break-inside: avoid; }
+  .report-sheet h2 { break-after: avoid; }
+  .report-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

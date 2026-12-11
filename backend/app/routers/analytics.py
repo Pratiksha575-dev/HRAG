@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
-from ..analytics import analyse, clean, compare, export, table
+from ..analytics import analyse, clean, compare, export, search, table
 from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
 
@@ -53,7 +53,8 @@ def _attachment(source: str, what: str, form: str, data: bytes) -> Response:
 def analyse_file(file: UploadFile = File(...), sheet: Optional[str] = Form(None), columns: Optional[str] = Form(None),
                  measure: Optional[str] = Form(None), group: Optional[str] = Form(None),
                  user: CurrentUser = Depends(get_current_user)):
-    return analyse.analyse(_read(file, sheet, columns), measure, group)
+    found = _read(file, sheet, columns)
+    return {**analyse.analyse(found, measure, group), "quality": clean.quality(found, found.rows)}
 
 
 SHOWN = 500                 # differences and log lines sent to the screen; a download holds them all
@@ -113,3 +114,31 @@ def compare_download(file: UploadFile = File(...), other: UploadFile = File(...)
     header, rows = compare.as_rows(result)
     data = export.to_csv(header, rows) if form == "csv" else export.to_xlsx([("Differences", header, rows)])
     return _attachment(first.filename, "differences", form, data)
+
+
+def _searched(file, sheet, columns, conditions, match, text):
+    found = _read(file, sheet, columns)
+    try:
+        return found, search.search(found, _json(conditions, "conditions", list), match == "any", text or "")
+    except table.Unreadable as e:
+        raise HTTPException(422, str(e))
+
+
+@router.post("/search")
+def search_file(file: UploadFile = File(...), sheet: Optional[str] = Form(None), columns: Optional[str] = Form(None),
+                conditions: Optional[str] = Form(None), match: str = Form("all", pattern="^(all|any)$"),
+                text: Optional[str] = Form(None), user: CurrentUser = Depends(get_current_user)):
+    found, rows = _searched(file, sheet, columns, conditions, match, text)
+    return {"columns": [c.name for c in found.columns], "total": len(rows), "of": len(found.rows),
+            "rows": [[c[:80] for c in r] for r in rows[:SHOWN]], "truncated": found.truncated}
+
+
+@router.post("/search/download")
+def search_download(file: UploadFile = File(...), sheet: Optional[str] = Form(None),
+                    columns: Optional[str] = Form(None), conditions: Optional[str] = Form(None),
+                    match: str = Form("all", pattern="^(all|any)$"), text: Optional[str] = Form(None),
+                    form: str = Form("xlsx", pattern="^(csv|xlsx)$"), user: CurrentUser = Depends(get_current_user)):
+    found, rows = _searched(file, sheet, columns, conditions, match, text)
+    header = [c.name for c in found.columns]
+    data = export.to_csv(header, rows) if form == "csv" else export.to_xlsx([("Results", header, rows)])
+    return _attachment(found.filename, "search", form, data)

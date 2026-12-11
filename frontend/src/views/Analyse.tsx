@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import * as api from "../api";
 import ResultChart from "../components/ResultChart";
-import { Card, ErrorBox, Field, Select, Tabs, errMsg } from "../components/ui";
+import { Button, Card, ErrorBox, Field, Select, Tabs, errMsg } from "../components/ui";
 import CleanPanel from "./analyse/CleanPanel";
 import ComparePanel from "./analyse/ComparePanel";
+import Report from "./analyse/Report";
+import SearchPanel from "./analyse/SearchPanel";
 
 /* A file from this PC, analysed by the server and not stored. The file stays in this screen's memory and is sent again
  * when a choice changes. Every figure is computed by code on the server. */
@@ -19,6 +21,7 @@ export interface Analysis {
   filename: string; sheets: string[]; sheet: string; rows: number; truncated: boolean; columns: Column[]; preview: string[][];
   insights: string[]; stands_out: string | null; charts: api.ChartSpec[]; measures: string[]; categories: string[];
   correlation: { names: string[]; values: (number | null)[][] } | null;
+  quality: { completeness: number; validity: number; uniqueness: number; consistency: number; overall: number };
 }
 interface Choices { sheet: string; columns: Record<string, { type?: string; role?: string }>; measure: string; group: string }
 const NONE: Choices = { sheet: "", columns: {}, measure: "", group: "" };
@@ -32,7 +35,8 @@ export default function Analyse() {
   const [data, setData] = useState<Analysis | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"overview" | "clean" | "compare">("overview");
+  const [tab, setTab] = useState<"overview" | "clean" | "compare" | "search">("overview");
+  const [report, setReport] = useState(false);
   const latest = useRef(0);
 
   const run = async (f: File, next: Choices) => {
@@ -73,7 +77,10 @@ export default function Analyse() {
       </Card>
 
       {data && <Tabs label="What to do with the file" value={tab} onChange={setTab} tabs={[
-        { id: "overview", label: "Overview", icon: "chart" }, { id: "clean", label: "Check and clean", icon: "check" }, { id: "compare", label: "Compare", icon: "doc" }]} />}
+        { id: "overview", label: "Overview", icon: "chart" }, { id: "clean", label: "Check and clean", icon: "check" }, { id: "compare", label: "Compare", icon: "doc" }, { id: "search", label: "Search", icon: "search" }]} />}
+      {data && tab === "overview" && <div className="flex justify-end"><Button variant="ghost" onClick={() => setReport(true)}>Printable report</Button></div>}
+      {data && report && <Report data={data} onClose={() => setReport(false)} />}
+      {data && file && tab === "search" && <SearchPanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
       {data && file && tab === "clean" && <CleanPanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
       {data && file && tab === "compare" && <ComparePanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} />}
       {data && tab === "overview" && (<>
