@@ -146,7 +146,7 @@ installed on that PC.
 --------------------------------------------------------------------------------
 PART 7 - CHECKLIST AT THE OFFICE (NIART sign-ins, password as you chose)
 --------------------------------------------------------------------------------
-Sign-ins: dg.niart (headquarters), dir.cai, head.cai.ml, head.cai.dl,
+Sign-ins: admin (headquarters), dir.cai, head.cai.ml, head.cai.dl,
           pi.cai.vision, sci.cai.ml, sci.esrl.battery, head.hr
 
 [ ] http://localhost:8000/health shows {"status":"ok"}
@@ -164,7 +164,7 @@ Sign-ins: dg.niart (headquarters), dir.cai, head.cai.ml, head.cai.dl,
 [ ] head.cai.dl: "list the documents shared with me"
 [ ] Requests & grants > Co-working: invite a department; its head accepts; end it
 [ ] Upload a small file under a project, then delete it
-[ ] Administration as head.cai.ml: ask for an account; dg.niart approves
+[ ] Administration as head.cai.ml: ask for an account; admin approves
 [ ] Explorer, Search (Ctrl+K), Audit log, dark theme, Ctrl -, Ctrl +, Ctrl 0
 [ ] From a second PC with the portable .exe: sign in and ask a question
 

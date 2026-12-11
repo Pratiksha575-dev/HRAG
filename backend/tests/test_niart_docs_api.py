@@ -21,7 +21,7 @@ CLUSTER_OF = {"cai": "computing", "esrl": "energy", "cric": "health"}
 
 def people_to_load(spec):
     """The three laboratories with documents, their management, and a few outsiders (all 587 would only be slower)."""
-    keep = {"dg.niart", "head.hr", "staff.audit", "head.crl.network", "sci.crl.network", "dir.rasl",
+    keep = {"admin", "head.hr", "staff.audit", "head.crl.network", "sci.crl.network", "dir.rasl",
             "head.rasl.robotics", "sci.rasl.robotics", "head.nmrl.ferrous"}
     for lab, cluster in CLUSTER_OF.items():
         keep |= {f"dir.{lab}", f"dg.{cluster}"}
@@ -54,7 +54,7 @@ class NiartDocumentTests(unittest.TestCase):
         return self.tok[who]
 
     def doc(self, project, ending):
-        docs = self.c.get("/documents", headers=self.h("dg.niart")).json()
+        docs = self.c.get("/documents", headers=self.h("admin")).json()
         return next(d for d in docs if d["filename"] == f"{project}_{ending}.pdf")
 
     def test_all_44_documents_are_loaded_into_three_laboratories(self):
@@ -62,7 +62,7 @@ class NiartDocumentTests(unittest.TestCase):
                          (44, [], 18, 4))
         count = {lab: sum(1 for m in MANIFEST if m["lab"] == lab) for lab in CLUSTER_OF}
         self.assertEqual(count, {"cai": 16, "esrl": 14, "cric": 14})
-        self.assertEqual({d["max_level"] for d in self.c.get("/documents", headers=self.h("dg.niart")).json()},
+        self.assertEqual({d["max_level"] for d in self.c.get("/documents", headers=self.h("admin")).json()},
                          {"public", "cluster", "lab", "internal", "confidential"})
 
     def test_no_planted_fact_reaches_anyone_who_may_not_read_it(self):
@@ -71,7 +71,7 @@ class NiartDocumentTests(unittest.TestCase):
             secret = m["secret"]
             if not secret:
                 continue
-            allowed = {"dg.niart", f"head.{m['department']}", f"pi.{m['department']}", f"dir.{m['lab']}",
+            allowed = {"admin", f"head.{m['department']}", f"pi.{m['department']}", f"dir.{m['lab']}",
                        f"dg.{CLUSTER_OF[m['lab']]}"}
             whole = m["default_level"] == "confidential" or not m["shareable"]
             for who in self.people:
@@ -105,7 +105,7 @@ class NiartDocumentTests(unittest.TestCase):
         self.assertEqual(get("sci.cric.trials").status_code, 404)
         pricing = self.doc("CAI-CV-01", "pilot_agreement_and_pricing")                 # view only
         self.assertEqual(self.c.get(f"/documents/{pricing['id']}/download", headers=self.h("dir.cai")).status_code, 200)
-        self.assertEqual(self.c.get(f"/documents/{pricing['id']}/download", headers=self.h("dg.niart")).status_code, 200)
+        self.assertEqual(self.c.get(f"/documents/{pricing['id']}/download", headers=self.h("admin")).status_code, 200)
         self.assertEqual(self.c.get(f"/documents/{pricing['id']}/download", headers=self.h("pi.cai.vision")).status_code, 403)
 
 

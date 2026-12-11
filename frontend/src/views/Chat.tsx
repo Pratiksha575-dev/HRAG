@@ -3,6 +3,7 @@ import * as api from "../api";
 import { BOT_NAME, BotMark, friendlyName } from "../components/Brand";
 import Formatted from "../components/Formatted";
 import SourceViewer from "../components/SourceViewer";
+import ResultChart from "../components/ResultChart";
 import { useProfile } from "../profile";
 import FocusPicker from "../components/FocusPicker";
 import type { ChatFocus, Go, Intent } from "../nav";
@@ -11,12 +12,14 @@ import { Avatar, Button, ErrorBox, Icon, LevelBadge, Ok, errMsg, fmt } from "../
 interface Msg {
   role: "user" | "assistant"; text: string; status?: string; citations?: api.Citation[]; messageId?: string;
   restricted?: string[]; streaming?: boolean; stage?: string; totalMs?: number; suggestions?: string[]; clarify?: boolean;
+  charts?: api.ChartSpec[]; note?: string; part?: string;
 }
 interface Session { id: string; created_at: string; title: string | null }
 interface ViewerTarget { docId: string; chunkId?: number; filename?: string }
 
 const STAGES: Record<string, string> = {
   searching: "Searching the documents you can access...",
+  reading: "Reading the whole document...",
   writing: "Writing the answer...",
   verifying: "Checking the answer against your sources...",
 };
@@ -53,9 +56,9 @@ export default function Chat({ me, intent, consumed, go }: { me: api.Me; intent:
     view.current++; setErr(null); setNote(null); setSid(id); setHistory(false); setFocus([]);
     try {
       const mine = view.current;
-      const rows = await api.get<{ id: string; role: "user" | "assistant"; content: string; status?: string; citations: api.Citation[]; restricted_depts?: string[] }[]>(`/chat/sessions/${id}`);
+      const rows = await api.get<{ id: string; role: "user" | "assistant"; content: string; status?: string; citations: api.Citation[]; restricted_depts?: string[]; charts?: api.ChartSpec[]; note?: string }[]>(`/chat/sessions/${id}`);
       if (view.current !== mine) return;                      // another conversation was opened meanwhile
-      setMsgs(rows.map(r => ({ role: r.role, text: r.content, status: r.status, citations: r.citations, messageId: r.id, restricted: r.restricted_depts })));
+      setMsgs(rows.map(r => ({ role: r.role, text: r.content, status: r.status, citations: r.citations, messageId: r.id, restricted: r.restricted_depts, charts: r.charts, note: r.note })));
     } catch (e) { setErr(errMsg(e)); }
   };
   const fresh = () => { view.current++; setSid(null); setMsgs([]); setErr(null); setNote(null); setHistory(false); setFocus([]); };
@@ -72,14 +75,14 @@ export default function Chat({ me, intent, consumed, go }: { me: api.Me; intent:
     let failed = false;
     try {
       await api.streamChat({ message: q, session_id: sid, ...(focus.length ? { focus: focus.map(f => ({ kind: f.kind, id: f.id })) } : {}) }, ev => {
-        if (ev.type === "stage") draw(m => ({ ...m, stage: ev.stage }));
+        if (ev.type === "stage") draw(m => ({ ...m, stage: ev.stage, part: ev.total ? `part ${ev.done} of ${ev.total}` : undefined }));
         else if (ev.type === "sources") draw(m => ({ ...m, citations: ev.citations }));
         else if (ev.type === "token") draw(m => ({ ...m, text: m.text + ev.text, stage: "writing" }));
         else if (ev.type === "final") {
           if (here()) {
             setSid(ev.session_id);
             // the verified answer replaces the draft that was streamed
-            patchLast(() => ({ role: "assistant", text: ev.answer, status: ev.status, citations: ev.citations, messageId: ev.message_id, restricted: ev.restricted?.dept_names, totalMs: ev.timings_ms?.total, suggestions: ev.suggestions, clarify: ev.clarify }));
+            patchLast(() => ({ role: "assistant", text: ev.answer, status: ev.status, citations: ev.citations, messageId: ev.message_id, restricted: ev.restricted?.dept_names, totalMs: ev.timings_ms?.total, suggestions: ev.suggestions, clarify: ev.clarify, charts: ev.charts, note: ev.note }));
           } else if (sidNow.current === ev.session_id) open(ev.session_id);   // came back to it: show the saved reply
           else setNote("Your answer is ready in the conversation you asked it in (see History).");
         } else if (ev.type === "error") { failed = true; if (here()) setErr(ev.message); }
@@ -293,13 +296,15 @@ function Bubble({ m, me, onRequest, onOpen, onAsk, onEdit, onDelete }: { m: Msg;
             {m.streaming && !m.text ? (
               <div className="flex items-center gap-2 text-slate-500">
                 <span className="flex gap-1">{[0, 1, 2].map(i => <span key={i} style={{ animationDelay: `${i * 0.2}s` }} className="h-2 w-2 animate-blink rounded-full bg-brand-400" />)}</span>
-                <span className="text-[13px]">{STAGES[m.stage ?? "searching"]}</span>
+                <span className="text-[13px]">{STAGES[m.stage ?? "searching"]}{m.part ? ` (${m.part})` : ""}</span>
               </div>
             ) : m.streaming ? <p className="whitespace-pre-wrap">{m.text}<span className="ml-0.5 inline-block h-4 w-[2px] animate-blink bg-brand-500 align-middle" /></p>
               : <Formatted text={m.text} citations={m.citations} onOpen={onOpen} />}
+            {!m.streaming && !!m.note && <p className="mt-2 border-t border-slate-200 pt-2 text-[11px] text-slate-500">{m.note}</p>}
             {m.status === "general" && <p className="mt-2 border-t border-slate-200 pt-2 text-[11px] font-semibold text-amber-700">General knowledge, not from {p.org_short_name} documents. Check it before relying on it.</p>}
             {m.streaming && m.text && m.stage === "verifying" && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500"><Icon name="shield" className="h-3 w-3" /> {STAGES.verifying}</p>}
           </div>)}
+        {!!m.charts?.length && <div className="mt-2.5 w-[min(42rem,100%)] space-y-2.5">{m.charts.map((ch, i) => <ResultChart key={i} chart={ch} />)}</div>}
         {!restricted && !!m.restricted?.length && m.messageId && (
           <div className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3">
             <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-rose-700"><Icon name="lock" className="h-3.5 w-3.5" /> More information is restricted</div>

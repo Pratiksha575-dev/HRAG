@@ -94,7 +94,7 @@ function EmptyData({ onDone }: { onDone: () => void }) {
     } catch (e) { setErr(errMsg(e)); }
   };
   return <Card title="Empty the data">
-    <p className="mb-3 text-sm text-slate-500">Use this to replace the sample data with your own. It cannot be undone.</p>
+    <p className="mb-3 text-sm text-slate-500">Use this to replace the sample data with your own. The activity log also starts afresh, keeping one line that says who emptied the data. It cannot be undone.</p>
     <div className="grid items-end gap-3 md:grid-cols-4">
       <Field label="What to remove"><Select className="w-full" value={mode} onChange={e => { setMode(e.target.value as typeof mode); setConfirm(""); }}>
         <option value="documents">All documents and chats (keep organisation and people)</option>

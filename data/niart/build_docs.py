@@ -53,7 +53,7 @@ def renaming(source_project: dict, org: dict) -> dict:
                 out[old] = people[new]
             for spelling in SPELLINGS.get(dname, []):
                 out[spelling] = departments[dept].replace(" Department", "")
-    out[demo.HQ_PEOPLE[0][0]] = people["dg.niart"]
+    out[demo.HQ_PEOPLE[0][0]] = people["admin"]
     for old, (_, ref) in sample.PLACE.items():
         out[old] = ref
     for old, new in list(out.items()):                    # "Dr. X" and plain "X" both become the new name

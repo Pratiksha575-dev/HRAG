@@ -19,7 +19,7 @@ instead of showing RESTRICTED.
 
 | Sign-in name | Who |
 |---|---|
-| `dg.niart` | Headquarters (sees everything) |
+| `admin` | Headquarters (sees everything) |
 | `dg.computing`, `dg.energy` | Cluster Director General |
 | `dir.cai`, `dir.esrl` | Laboratory Director |
 | `head.cai.dl` | Head, Deep Learning (called DL below) |
@@ -59,10 +59,10 @@ Mark each one Pass or Fail. Steps marked (changes data) leave something behind i
 | M24 | `head.esrl.fuelcell` | Requests & grants > Grants: revoke the MotorSense grant to DL, then M14 as `head.cai.dl`, then grant it again (changes data) | The file disappears from the list, then returns |
 | M25 | `head.cai.ml` | Documents: upload a small text file under a project (changes data) | It appears in that project's folder; delete it afterwards |
 | M26 | `head.cai.ml` | Administration: ask for a new account (changes data) | Request waits for headquarters |
-| M27 | `dg.niart` | Approve it, give a temporary password; sign in as the new person (changes data) | Must choose a new password first |
-| M28 | `dg.niart` | Explorer: choose a cluster, a laboratory, then a department. Then Search (Ctrl+K) | A row of clusters, a list of laboratories, department tiles and a side panel; search jumps to screens and units |
+| M27 | `admin` | Approve it, give a temporary password; sign in as the new person (changes data) | Must choose a new password first |
+| M28 | `admin` | Explorer: choose a cluster, a laboratory, then a department. Then Search (Ctrl+K) | A row of clusters, a list of laboratories, department tiles and a side panel; search jumps to screens and units |
 | M29 | `sci.cai.ml` | Look for Administration and Audit log | Not offered |
-| M30 | `dg.niart` | Audit log | Plain sentences describing what you just did |
+| M30 | `admin` | Audit log | Plain sentences describing what you just did |
 | M31 | any | Dark theme, narrow window, Ctrl + / Ctrl - / Ctrl 0 | Layout stays usable; zoom works |
 
 Do **not** press "Replace and import" or "empty data" under Administration > Settings: they erase your organisation.

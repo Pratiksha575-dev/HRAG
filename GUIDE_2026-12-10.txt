@@ -1,0 +1,87 @@
+HRAG - UPDATE THE OFFICE PC (10 December 2026)
+==============================================
+
+WHAT TO COPY
+------------
+On a USB drive (formatted NTFS or exFAT, because the models are larger than FAT32 allows):
+
+  HRAG_update_v3.bat        every change so far: new code, and it builds the new app (.exe)
+  HRAG_build_kit.zip        tools to build the .exe without internet (used only if needed)
+  HRAG_ai_setup.bat         Ollama and the AI models
+  HRAG_ai\                  the folder that HRAG_ai_setup.bat makes on a PC with internet (STEP 1)
+  GUIDE_2026-12-10.txt      this file
+
+Your .env, passwords and database are not in these files.
+
+
+STEP 1 - ON A PC WITH INTERNET (once)
+-------------------------------------
+Double-click HRAG_ai_setup.bat and answer y. It downloads Ollama 0.40.21 and the models
+(about 35 GB; free space of about 70 GB is needed on that PC) into the folder HRAG_ai next to it.
+Then copy HRAG_ai_setup.bat and the folder HRAG_ai to the USB drive.
+(Skip this if the office PC does not need new models: HRAG_update_v3.bat works without them.)
+
+
+STEP 2 - OFFICE PC: OLLAMA AND MODELS
+-------------------------------------
+Double-click HRAG_ai_setup.bat (keep HRAG_ai beside it) and answer i (install).
+It installs Ollama if it is missing or older, checks every model file and adds the models.
+
+
+STEP 3 - OFFICE PC: THE UPDATE
+------------------------------
+1. Close the backend window (start_backend.bat) and every open HRAG app.
+2. Back up first, in PowerShell from the HRAG folder:
+
+     powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
+
+3. Double-click HRAG_update_v3.bat. It finds the HRAG folder (or drag the folder onto it), saves every
+   file it replaces in backups\before_update_<date>\, writes the new code and builds the new app.
+4. Start start_backend.bat again. This loads the new code and adds the new database tables by itself.
+5. Sign in as headquarters: Administration > Settings > Import your organisation > choose the folder
+   data\drdo > Check > Import. This adds the descriptions of the laboratories and clusters and brings the
+   list up to date. Nothing of yours is removed (units DRDO has closed go only if they are empty).
+6. Install the new app on every PC: frontend\release\HRAG Client Setup 0.3.0.exe (or HRAG.exe on the Desktop).
+
+
+STEP 4 - CHOOSE THE AI MODEL
+----------------------------
+Double-click HRAG_model.bat, type the number of the model, restart start_backend.bat.
+On the PC with the 16 GB graphics card try qwen3.5:9b first, then gpt-oss:20b (neither has been tried on a
+graphics card yet), and add these two lines to .env:
+
+     HRAG_NUM_CTX=8192
+     HRAG_DETAIL_TOKENS=1200
+
+To go back, run HRAG_model.bat again and pick the earlier model.
+
+
+STEP 5 - TRY EVERYTHING (the demo)
+----------------------------------
+1. Start Ollama and start_backend.bat.
+2. Double-click HRAG_demo.bat. It asks for: the server address (press Enter), your headquarters sign-in
+   name and password, and a password for the ten TEST accounts (you choose it).
+3. It uploads the test documents, asks VYOMA every kind of question, and creates requests, grants,
+   co-working invitations and account requests: some finished, some left for you. 15 to 40 minutes without a
+   graphics card. "HRAG_demo.bat quick" leaves out the slow summaries.
+4. Read HRAG_demo_steps.txt (what to click) and HRAG_demo_report.txt (every question and answer).
+
+The demo adds TEST data to the database it is pointed at. To return to how it was, restore the backup of
+STEP 3 (README.md, section 12).
+
+
+WHAT IS NEW SINCE THE LAST UPDATE
+---------------------------------
+- Totals, differences, averages, profit and charts are worked out by the server from your tables.
+- Summaries and explanations read the whole file; their headings follow the document.
+- A large sheet of readings (Excel) gets insights from all its rows: groups, trends, odd readings, charts.
+  Ask: "Give me insights from the seal exposure readings".
+- Charts: the "Chart type" list on a chart redraws it (column, horizontal bar, line, area, pie, doughnut).
+- VYOMA answers about laboratories and clusters.
+- The AI model can be changed with one file; Ollama and models install from a folder.
+- Emptying the data starts the activity log afresh.
+- Explorer: DRDO descriptions, no towns.
+- Administration > Structure > Add details: write or change the description of any cluster, laboratory or
+  department (a head of department: their own). It shows in Explorer and VYOMA can answer from it.
+- The headquarters sign-in is "admin". If this PC still has "dg.niart", deactivate it in Administration > People
+  after making sure another headquarters account works.

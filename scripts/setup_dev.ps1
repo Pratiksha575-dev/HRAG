@@ -156,7 +156,7 @@ if (-not $SkipFrontend) {
 }
 
 Step "Done"
-$signIn = if ($Sample -eq "niart") { "dg.niart (headquarters), head.cai.ml (department head), sci.cai.ml (scientist). More: docs\NIART_LOGINS.md" } else { "hq" }
+$signIn = if ($Sample -eq "niart") { "admin (headquarters), head.cai.ml (department head), sci.cai.ml (scientist). More: docs\NIART_LOGINS.md" } else { "hq" }
 Write-Host @"
 1. Start the server:  start_backend.bat    (keep that window open)
 2. Start the app:     start_frontend.bat   server address: http://localhost:8000

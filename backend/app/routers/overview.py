@@ -72,8 +72,10 @@ def explore(user: CurrentUser = Depends(get_current_user)):
                 {"id": r["id"], "name": r["name"], "reference": r["external_id"], "owner": r["owner"],
                  "partners": r["partners"]})
     return [{"id": u["id"], "name": u["name"], "kind": u["kind"], "code": u["code"], "parent_id": u["parent_id"],
+             "town": u.get("town"), "about": u.get("about"),
              "heads": heads.get(str(u["id"]), []),
-             "departments": [{"id": d["id"], "name": d["name"], "heads": heads.get(str(d["id"]), []),
+             "departments": [{"id": d["id"], "name": d["name"], "about": d.get("about"),
+                              "heads": heads.get(str(d["id"]), []),
                               "people": staff.get(str(d["id"]), 0), "projects": projects.get(str(d["id"]), []),
                               "documents": docs.get(str(d["id"]), 0) if str(d["id"]) in managed else None}
                              for d in u["departments"]]} for u in units]

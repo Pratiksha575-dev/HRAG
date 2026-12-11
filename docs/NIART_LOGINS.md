@@ -19,7 +19,7 @@ Loading takes about 1.5 minutes with Ollama running. It includes 44 documents in
 
 | Sign-in name | Who |
 |---|---|
-| `dg.niart` | Director General, headquarters |
+| `admin` | Director General, headquarters |
 | `dg.<cluster>` | Director General of a research cluster |
 | `dir.<lab>` | Laboratory Director |
 | `head.<lab>.<dept>` | Department Head |
@@ -31,7 +31,7 @@ Loading takes about 1.5 minutes with Ollama running. It includes 44 documents in
 
 | Sign-in name | Name | Role |
 |---|---|---|
-| `dg.niart` | Dr. A. Sharma | Director General |
+| `admin` | Dr. A. Sharma | Director General |
 | `head.hr` | Aarav Agarwal | Division Head, Human Resources Division |
 | `head.finance` | Divya Mukherjee | Division Head, Finance & Accounts Division |
 | `head.planning` | Meera Agarwal | Division Head, Research Planning Division |

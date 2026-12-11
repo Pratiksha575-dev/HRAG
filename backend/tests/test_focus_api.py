@@ -123,6 +123,30 @@ class FocusTests(unittest.TestCase):
         self.assertEqual(r["status"], "answered")
         self.assertIn(SECRET, r["answer"])
 
+    def test_an_empty_project_is_said_to_be_empty(self):
+        empty = self.post(self.tok["f_hodA"], "/projects",
+                          {"name": "Heron Mast Study", "owner_dept_id": self.dA["id"]}).json()
+        for question in ("explain me about this project in detail", "What was measured in the test?"):
+            r = self.ask("f_hodA", question, {"kind": "project", "id": empty["id"]}).json()
+            self.assertEqual(r["status"], "no_match", question)
+            self.assertIn("**Heron Mast Study** has no documents yet", r["answer"])
+            self.assertIn("owned by Focus Branch / Focus Alpha", r["answer"])
+
+    def test_a_project_with_only_hidden_files_is_not_called_empty(self):
+        closed = self.post(self.tok["f_hodA"], "/projects",
+                           {"name": "Egret Keel Study", "owner_dept_id": self.dA["id"]}).json()
+        self.upload("f_hodA", self.dA, "The Egret keel fee is 88123 rupees.", "egret.txt",
+                    default_level="confidential", project_id=closed["id"])
+        r = self.ask("f_empA", "What is the keel fee?", {"kind": "project", "id": closed["id"]}).json()
+        self.assertEqual(r["status"], "restricted")
+        self.assertNotIn("88123", json.dumps(r))
+
+    def test_file_counts_hold_only_what_the_person_may_read(self):
+        counts = lambda user: self.c.get("/documents/project-counts", headers=self.h(self.tok[user])).json()
+        self.assertEqual(counts("f_hodA")[self.proj["id"]], 2)
+        self.assertEqual(counts("f_empA")[self.proj["id"]], 1)          # not the confidential file
+        self.assertNotIn(self.proj["id"], counts("f_hodB"))
+
     def test_unknown_ids_are_not_found(self):
         for kind in ("document", "project"):
             r = self.ask("f_hodA", "anything", {"kind": kind, "id": "00000000-0000-0000-0000-000000000000"})

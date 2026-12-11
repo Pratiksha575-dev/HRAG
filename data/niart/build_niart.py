@@ -2,7 +2,7 @@
 Technology. Run from anywhere:  python data/niart/build_niart.py
 
 Every person and name here is invented. Sign-in names follow a pattern so any role is easy to find in a demonstration:
-    dg.niart                   Director General (headquarters)
+    admin                      Director General (headquarters)
     dg.<cluster>               Director General of a research cluster            dg.materials
     dir.<lab>                  Laboratory Director                               dir.nmrl
     head.<lab>.<dept>          Department Head                                   head.nmrl.ferrous
@@ -144,7 +144,7 @@ def build() -> dict:
             p["unit"] = unit
         people.append(p)
 
-    person("dg.niart", "Dr. A. Sharma", "Director General", "hq")
+    person("admin", "Dr. A. Sharma", "Director General", "hq")
     for key, dname, audit_wide in DIVISIONS:
         departments.append({"key": key, "unit": "hq", "name": dname, "audit_wide": audit_wide})
         person(f"head.{key}", name(""), "Division Head", "hod", department=key)

@@ -129,6 +129,12 @@ def list_shared(user: CurrentUser = Depends(get_current_user)):
     return viewer.shared_documents(user.row, user.policy_user)
 
 
+@router.get("/project-counts")
+def project_counts(user: CurrentUser = Depends(get_current_user)):
+    """How many files of each project the caller can read, for marking projects with none."""
+    return viewer.project_file_counts(user.row, user.policy_user)
+
+
 @router.get("/{doc_id}/view")
 def view(doc_id: UUID, chunk: Optional[int] = None, user: CurrentUser = Depends(get_current_user)):
     """Open a document (or a cited source) with the caller's CURRENT permissions; unreadable passages are

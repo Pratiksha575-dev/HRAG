@@ -3,8 +3,9 @@
   documents   every document, its search data, all chats and access requests. Organisation, users, projects and
               grants stay.
   everything  additionally projects, teams, grants, departments (and their stores), units, every user except
-              headquarters accounts, and the organisation profile. The activity log is kept (names of removed
-              users are detached)."""
+              headquarters accounts, and the organisation profile.
+Either way the activity log starts afresh, since its entries speak of things that are gone; the caller then writes
+the one entry that says who emptied the data, and when."""
 from __future__ import annotations
 
 from typing import Dict
@@ -41,7 +42,6 @@ def empty_everything(conn) -> Dict[str, int]:
     counts["projects"] = conn.execute("DELETE FROM projects").rowcount
     for schema in _leaf_schemas(conn):
         conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema)))
-    conn.execute("UPDATE audit_log SET user_id = NULL WHERE user_id IN (SELECT id FROM users WHERE role <> 'hq')")
     counts["users"] = conn.execute("DELETE FROM users WHERE role <> 'hq'").rowcount
     counts["departments"] = conn.execute("DELETE FROM departments").rowcount
     counts["units"] = conn.execute("DELETE FROM branches").rowcount
@@ -53,4 +53,5 @@ def empty(conn, mode: str) -> Dict[str, int]:
     if mode not in MODES:
         raise ValueError("mode must be 'documents' or 'everything'")
     clear_vector_cache()
+    conn.execute("DELETE FROM audit_log")           # first, so no entry still points at an account about to go
     return empty_documents(conn) if mode == "documents" else empty_everything(conn)

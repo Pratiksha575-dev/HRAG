@@ -22,8 +22,8 @@ router = APIRouter(prefix="/org", tags=["org"])
 
 USER_COLS = ("id, username, full_name, role, branch_id, dept_id, is_active, clearance, designation, "
              "must_change_password, created_at")
-UNIT_COLS = "id, name, kind, code, parent_id"
-DEPT_COLS = "id, branch_id, name, rag_schema, audit_wide"
+UNIT_COLS = "id, name, kind, code, parent_id, town, about"
+DEPT_COLS = "id, branch_id, name, rag_schema, audit_wide, about"
 Kind = Literal["headquarters", "cluster", "laboratory"]
 MANAGERS = (Role.HQ, Role.DIRECTOR, Role.HOD)
 
@@ -40,6 +40,8 @@ class BranchPatch(BaseModel):
     code: Optional[str] = Field(default=None, max_length=32)
     kind: Optional[Kind] = None
     parent_id: Optional[UUID] = None
+    about: Optional[str] = Field(default=None, max_length=1500)   # "" clears it
+    town: Optional[str] = Field(default=None, max_length=80)
 
 
 class DeptIn(BaseModel):
@@ -52,6 +54,7 @@ class DeptPatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=120)
     branch_id: Optional[UUID] = None
     audit_wide: Optional[bool] = None
+    about: Optional[str] = Field(default=None, max_length=1500)   # "" clears it
 
 
 def Username(**kw):
@@ -81,6 +84,13 @@ class UserPatch(BaseModel):
     new_password: Optional[str] = NewPassword(default=None)
     require_change: bool = False            # with new_password: it is temporary
     dept_id: Optional[UUID] = None          # move an employee or HOD to another department
+
+
+def _blank_to_none(values: dict, *keys: str) -> None:
+    """Free text as typed in Administration: tidied, and nothing left means no value."""
+    for key in keys:
+        if isinstance(values.get(key), str):
+            values[key] = values[key].replace("\r\n", "\n").strip() or None
 
 
 def _same(a, b) -> bool:
@@ -160,8 +170,9 @@ def create_branch(body: BranchIn, user: CurrentUser = Depends(require_roles(Role
 @router.patch("/branches/{unit_id}")
 def edit_branch(unit_id: UUID, body: BranchPatch,
                 user: CurrentUser = Depends(require_roles(Role.HQ, Role.DIRECTOR))):
-    """Rename a unit; moving it or changing its kind is for headquarters."""
+    """Rename or describe a unit; moving it or changing its kind is for headquarters."""
     values = body.model_dump(exclude_unset=True)
+    _blank_to_none(values, "about", "town", "code")
     if not values:
         raise HTTPException(422, "Nothing to change")
     try:
@@ -180,9 +191,11 @@ def edit_branch(unit_id: UUID, body: BranchPatch,
                     raise HTTPException(404, "Parent unit not found")
             if "name" in values and values["name"] is None:
                 values.pop("name")
+            fields = sorted(values)
+            if {"about", "town"} & set(values):
+                values["about_edited"] = True          # importing a file again keeps what was typed here
             row = _set(conn, "branches", unit_id, values, UNIT_COLS)
-            audit.log(conn, str(user.row["id"]), "branch_update",
-                      {"unit_id": str(unit_id), "fields": sorted(values)})
+            audit.log(conn, str(user.row["id"]), "branch_update", {"unit_id": str(unit_id), "fields": fields})
     except errors.UniqueViolation:
         raise HTTPException(409, "A unit with that name already exists")
     return row
@@ -231,6 +244,7 @@ def create_department(body: DeptIn, user: CurrentUser = Depends(require_roles(Ro
 @router.patch("/departments/{dept_id}")
 def edit_department(dept_id: UUID, body: DeptPatch, user: CurrentUser = Depends(require_roles(*MANAGERS))):
     values = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    _blank_to_none(values, "about")
     if not values:
         raise HTTPException(422, "Nothing to change")
     try:

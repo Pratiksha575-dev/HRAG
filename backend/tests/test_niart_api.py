@@ -264,6 +264,8 @@ class NiartApiTests(unittest.TestCase):
         self.assertGreaterEqual(out["removed"]["documents"], 5)
         self.assertEqual(self.must(200, "get", "hq", "/documents"), [])
         self.assertTrue(self.must(200, "get", "hq", "/org/tree"))                    # organisation kept
+        log = self.must(200, "get", "hq", "/audit")                                 # the log starts afresh
+        self.assertEqual([e["action"] for e in log], ["empty_data"])
         self.must(200, "post", "hq", "/admin/empty-data",
                   {"mode": "everything", "confirm": "EMPTY EVERYTHING", "password": PW})
         self.assertEqual(self.must(200, "get", "hq", "/org/tree"), [])

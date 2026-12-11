@@ -13,6 +13,13 @@ from typing import Dict, Iterator, List, Optional
 from .config import get_settings
 
 
+GPT_OSS_ROOM = 800      # extra tokens for gpt-oss's reasoning, so the answer is not cut off before it starts
+
+
+class Cut(str):
+    """An empty last piece of a stream: the model stopped because it reached the length limit, not because it was done."""
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -27,16 +34,24 @@ def _keep_alive(v: str):
 
 class OllamaChat:
     def __init__(self, url: str, model: str, num_ctx: int = 4096, timeout: int = 300,
-                 keep_alive: str = "60m", max_tokens: int = 350):
+                 keep_alive: str = "60m", max_tokens: int = 350, think: bool = False):
         self.url, self.model, self.num_ctx, self.timeout = url, model, num_ctx, timeout
         self.keep_alive, self.max_tokens = keep_alive, max_tokens
+        # "thinking" models (qwen3.5, gemma4, ...) otherwise spend minutes reasoning before the first word
+        self.think = think
 
     def _body(self, messages: List[Dict[str, str]], stream: bool, max_tokens=None) -> bytes:
+        think, limit = self.think, max_tokens if max_tokens is not None else self.max_tokens
+        if self.model.startswith("gpt-oss"):
+            # it always reasons and takes a level, not true/false; the reasoning counts against the token cap
+            think = "high" if self.think else "low"
+            if limit > 1:                                    # not the one-token warm-up
+                limit += GPT_OSS_ROOM
         return json.dumps({
             "model": self.model, "messages": messages, "stream": stream,
-            "keep_alive": _keep_alive(self.keep_alive),
+            "keep_alive": _keep_alive(self.keep_alive), "think": think,
             "options": {"temperature": 0, "num_ctx": self.num_ctx,        # facts from documents: no improvising
-                        "num_predict": max_tokens if max_tokens is not None else self.max_tokens},
+                        "num_predict": limit},
         }).encode("utf-8")
 
     def _open(self, body: bytes):
@@ -75,6 +90,8 @@ class OllamaChat:
                         got = True
                         yield piece
                     if d.get("done"):
+                        if d.get("done_reason") == "length":
+                            yield Cut()
                         break
         except (TimeoutError, OSError) as e:
             raise LLMError(f"Ollama stream interrupted: {e}")
@@ -116,4 +133,4 @@ def get_llm():
     s = get_settings()
     if s.llm == "fake":
         return FakeLLM()
-    return OllamaChat(s.ollama_url, s.chat_model, s.num_ctx, s.llm_timeout, s.keep_alive, s.max_tokens)
+    return OllamaChat(s.ollama_url, s.chat_model, s.num_ctx, s.llm_timeout, s.keep_alive, s.max_tokens, s.think)

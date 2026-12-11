@@ -2,414 +2,597 @@
  "profile": {
   "org_name": "Defence Research & Development Organisation",
   "org_short_name": "DRDO",
-  "org_tagline": ""
+  "org_tagline": "",
+  "unit_cluster": "Technology Cluster"
  },
  "units": [
   {
    "key": "hq",
    "name": "DRDO Headquarters",
    "kind": "headquarters",
-   "code": "HQ"
+   "code": "HQ",
+   "town": "New Delhi",
+   "update": true
   },
   {
    "key": "aero",
    "name": "Aeronautical Systems Cluster",
    "kind": "cluster",
-   "parent": "hq"
+   "parent": "hq",
+   "code": "Aero",
+   "town": "",
+   "about": "Unmanned air vehicles, aero gas turbine engines, airborne surveillance, parachutes and lighter-than-air systems, with certification of military airworthiness. Four laboratories and one certification centre.",
+   "update": true
   },
   {
    "key": "ade",
    "name": "Aeronautical Development Establishment",
    "kind": "laboratory",
    "parent": "aero",
-   "code": "ADE"
+   "code": "ADE",
+   "town": "Bengaluru",
+   "about": "Unmanned aerial vehicles, pilotless target aircraft, flight control systems and flight simulators; runs the Aeronautical Test Range at Challakere. Set up in 1959.",
+   "update": true
   },
   {
    "key": "adrde",
    "name": "Aerial Delivery Research & Development Establishment",
    "kind": "laboratory",
    "parent": "aero",
-   "code": "ADRDE"
-  },
-  {
-   "key": "atr",
-   "name": "Aeronautical Test Range",
-   "kind": "laboratory",
-   "parent": "aero",
-   "code": "ATR"
+   "code": "ADRDE",
+   "town": "Agra",
+   "about": "Parachutes, heavy-drop and supply-drop systems, aircraft arrester barriers and lighter-than-air systems.",
+   "update": true
   },
   {
    "key": "cabs",
    "name": "Centre for Airborne Systems",
    "kind": "laboratory",
    "parent": "aero",
-   "code": "CABS"
-  },
-  {
-   "key": "casdic",
-   "name": "Combat Aircraft Systems Development & Integration Centre",
-   "kind": "laboratory",
-   "parent": "aero",
-   "code": "CASDIC"
+   "code": "CABS",
+   "town": "Bengaluru",
+   "about": "Airborne surveillance systems, including airborne early warning and control, with their radars, antennas and mission computers.",
+   "update": true
   },
   {
    "key": "cemilac",
    "name": "Centre for Military Airworthiness & Certification",
    "kind": "laboratory",
    "parent": "aero",
-   "code": "CEMILAC"
+   "code": "CEMILAC",
+   "town": "Bengaluru",
+   "about": "Certifies the airworthiness of military aircraft, helicopters, unmanned aircraft, aero-engines and airborne stores. Set up in 1995.",
+   "update": true
   },
   {
    "key": "gtre",
    "name": "Gas Turbine Research Establishment",
    "kind": "laboratory",
    "parent": "aero",
-   "code": "GTRE"
+   "code": "GTRE",
+   "town": "Bengaluru",
+   "about": "Design and development of aero gas turbine engines for military use, including the Kaveri engine. Set up in 1959.",
+   "update": true
   },
   {
    "key": "ace",
    "name": "Armament & Combat Engineering Systems Cluster",
    "kind": "cluster",
-   "parent": "hq"
+   "parent": "hq",
+   "code": "ACE",
+   "town": "Pune",
+   "about": "Armaments, ammunition, propellants, explosives and pyrotechnics, with combat vehicles, the main battle tank, bridging systems and missile launchers. Several of its technologies are produced by industry through transfer of technology.",
+   "update": true
   },
   {
    "key": "arde",
    "name": "Armament Research & Development Establishment",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "ARDE"
+   "code": "ARDE",
+   "town": "Pune",
+   "about": "Conventional armaments: guns, small arms, rockets, ammunition, fuzes, warheads and precision munitions. Set up in 1958.",
+   "update": true
   },
   {
    "key": "cvrde",
    "name": "Combat Vehicles Research & Development Establishment",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "CVRDE"
+   "code": "CVRDE",
+   "town": "Chennai",
+   "about": "Armoured fighting vehicles, manned and unmanned: hull, turret, engine, transmission, fire control and vehicle electronics. Set up in 1976.",
+   "update": true
   },
   {
    "key": "hemrl",
    "name": "High Energy Materials Research Laboratory",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "HEMRL"
+   "code": "HEMRL",
+   "town": "Pune",
+   "about": "Propellants for rockets and guns, high explosives, pyrotechnics and explosive reactive armour.",
+   "update": true
   },
   {
    "key": "pxe",
    "name": "Proof & Experimental Establishment",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "PXE"
+   "code": "PXE",
+   "town": "Balasore",
+   "about": "Proof and trials of guns, mortars, rockets, ammunition and armour. Set up in 1895.",
+   "update": true
   },
   {
    "key": "rde",
    "name": "Research & Development Establishment (Engineers)",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "R&DE(E)"
-  },
-  {
-   "key": "tbrl",
-   "name": "Terminal Ballistics Research Laboratory",
-   "kind": "laboratory",
-   "parent": "ace",
-   "code": "TBRL"
+   "code": "R&DE(Engrs)",
+   "town": "Pune",
+   "about": "Military bridging, mine-warfare and ground support systems, launchers and protective shelters.",
+   "update": true
   },
   {
    "key": "vrde",
    "name": "Vehicles Research & Development Establishment",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "VRDE"
+   "code": "VRDE",
+   "town": "Ahilyanagar",
+   "about": "Light tracked and wheeled vehicle platforms, launcher vehicles and evaluation of military vehicles.",
+   "update": true
   },
   {
    "key": "cfees",
    "name": "Centre for Fire, Explosive & Environment Safety",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "CFEES"
+   "code": "CFEES",
+   "town": "Delhi",
+   "about": "Fire science, explosive and environmental safety; sets safety rules for defence establishments.",
+   "update": true
   },
   {
    "key": "chess",
    "name": "Centre for High Energy Systems & Sciences",
    "kind": "laboratory",
    "parent": "ace",
-   "code": "CHESS"
-  },
-  {
-   "key": "dtrl",
-   "name": "Defence Terrain Research Laboratory",
-   "kind": "laboratory",
-   "parent": "ace",
-   "code": "DTRL"
+   "code": "CHESS",
+   "town": "Hyderabad",
+   "about": "High-energy directed-energy systems, mainly lasers.",
+   "update": true
   },
   {
    "key": "ecs",
    "name": "Electronics & Communication Systems Cluster",
    "kind": "cluster",
-   "parent": "hq"
-  },
-  {
-   "key": "dare",
-   "name": "Defence Avionics Research Establishment",
-   "kind": "laboratory",
-   "parent": "ecs",
-   "code": "DARE"
+   "parent": "hq",
+   "code": "ECS",
+   "town": "Bengaluru",
+   "about": "Electronic, electro-optical and laser sensors, radar, electronic warfare, directed energy and communications, used on missiles, unmanned aircraft, airborne early warning, tanks, coastal surveillance and the Light Combat Aircraft.",
+   "update": true
   },
   {
    "key": "deal",
    "name": "Defence Electronics Applications Laboratory",
    "kind": "laboratory",
    "parent": "ecs",
-   "code": "DEAL"
+   "code": "DEAL",
+   "town": "Dehradun",
+   "about": "Satellite communication and surveillance, software-defined radios, data links and microwave communication.",
+   "update": true
   },
   {
    "key": "dlrl",
    "name": "Defence Electronics Research Laboratory",
    "kind": "laboratory",
    "parent": "ecs",
-   "code": "DLRL"
-  },
-  {
-   "key": "irde",
-   "name": "Instruments Research & Development Establishment",
-   "kind": "laboratory",
-   "parent": "ecs",
-   "code": "IRDE"
-  },
-  {
-   "key": "lastec",
-   "name": "Laser Science & Technology Centre",
-   "kind": "laboratory",
-   "parent": "ecs",
-   "code": "LASTEC"
+   "code": "DLRL",
+   "town": "Hyderabad",
+   "about": "Electronic warfare: intercepting, analysing and jamming radar and communication signals. Set up in 1961.",
+   "update": true
   },
   {
    "key": "lrde",
    "name": "Electronics & Radar Development Establishment",
    "kind": "laboratory",
    "parent": "ecs",
-   "code": "LRDE"
+   "code": "LRDE",
+   "town": "Bengaluru",
+   "about": "Radars for land, sea and air, including phased-array and surveillance radars, with their antennas and signal processing. Set up in 1962.",
+   "update": true
+  },
+  {
+   "key": "irde",
+   "name": "Instruments Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "IRDE",
+   "town": "Dehradun",
+   "about": "Optical and electro-optical systems: night vision, thermal imaging, laser instruments and fire control optics. Set up in 1960.",
+   "update": true
+  },
+  {
+   "key": "mtrdc",
+   "name": "Microwave Tube Research & Development Centre",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "MTRDC",
+   "town": "Bengaluru",
+   "about": "Microwave tubes and microwave power modules for radar, electronic warfare and communication.",
+   "update": true
+  },
+  {
+   "key": "casdic",
+   "name": "Combat Aircraft Systems Development & Integration Centre",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "CASDIC",
+   "town": "Bengaluru",
+   "about": "Electronic warfare and avionics for military aircraft, such as radar warning receivers (formerly DARE).",
+   "update": true
+  },
+  {
+   "key": "dyslct",
+   "name": "DRDO Young Scientist Laboratory - Cognitive Technologies",
+   "kind": "laboratory",
+   "parent": "ecs",
+   "code": "DYSL-CT",
+   "town": "Chennai",
+   "about": "Cognitive radio and cognitive radar systems.",
+   "update": true
   },
   {
    "key": "mcc",
-   "name": "Micro Electronic Devices, Computational Systems & Cyber Systems Cluster",
+   "name": "Micro Electronic Devices, Computational Systems & Cyber Security Cluster",
    "kind": "cluster",
-   "parent": "hq"
-  },
-  {
-   "key": "anurag",
-   "name": "Advanced Numerical Research & Analysis Group",
-   "kind": "laboratory",
-   "parent": "mcc",
-   "code": "ANURAG"
+   "parent": "hq",
+   "code": "MCC",
+   "town": "New Delhi",
+   "about": "Solid-state electronics, artificial intelligence, robotics, command and control, cryptology, high-performance computing and cyber security.",
+   "update": true,
+   "former_names": [
+    "Micro Electronic Devices, Computational Systems & Cyber Systems Cluster"
+   ]
   },
   {
    "key": "cair",
    "name": "Centre for Artificial Intelligence & Robotics",
    "kind": "laboratory",
    "parent": "mcc",
-   "code": "CAIR"
+   "code": "CAIR",
+   "town": "Bengaluru",
+   "about": "Artificial intelligence, robotics, command and control systems, networks and information security.",
+   "update": true
   },
   {
-   "key": "mtrdc",
-   "name": "Microwave Tube Research & Development Centre",
+   "key": "issa",
+   "name": "Institute for Systems Studies & Analyses",
    "kind": "laboratory",
    "parent": "mcc",
-   "code": "MTRDC"
+   "code": "ISSA",
+   "town": "Delhi",
+   "about": "Modelling, simulation and systems analysis for defence, including wargames for the three services.",
+   "update": true
   },
   {
    "key": "sag",
    "name": "Scientific Analysis Group",
    "kind": "laboratory",
    "parent": "mcc",
-   "code": "SAG"
-  },
-  {
-   "key": "sitar",
-   "name": "Society for Integrated Circuit Technology & Applied Research",
-   "kind": "laboratory",
-   "parent": "mcc",
-   "code": "SITAR"
+   "code": "SAG",
+   "town": "Delhi",
+   "about": "Cryptology and information security.",
+   "update": true
   },
   {
    "key": "sspl",
    "name": "Solid State Physics Laboratory",
    "kind": "laboratory",
    "parent": "mcc",
-   "code": "SSPL"
+   "code": "SSPL",
+   "town": "Delhi",
+   "about": "Semiconductor materials and devices, photonics, sensors and quantum materials.",
+   "update": true
   },
   {
-   "key": "jcb",
-   "name": "Joint Cipher Bureau",
+   "key": "dyslai",
+   "name": "DRDO Young Scientist Laboratory - Artificial Intelligence",
    "kind": "laboratory",
    "parent": "mcc",
-   "code": "JCB"
+   "code": "DYSL-AI",
+   "town": "Bengaluru",
+   "about": "Research in artificial intelligence for defence.",
+   "update": true
+  },
+  {
+   "key": "dyslqt",
+   "name": "DRDO Young Scientist Laboratory - Quantum Technologies",
+   "kind": "laboratory",
+   "parent": "mcc",
+   "code": "DYSL-QT",
+   "town": "Pune",
+   "about": "Research in quantum technologies for defence.",
+   "update": true
   },
   {
    "key": "mss",
    "name": "Missiles & Strategic Systems Cluster",
    "kind": "cluster",
-   "parent": "hq"
+   "parent": "hq",
+   "code": "MSS",
+   "town": "Hyderabad",
+   "about": "Missiles and strategic systems: airframe design and aerodynamics; solid, liquid, ramjet and scramjet propulsion; navigation, guidance and homing; warheads, launch and command systems; and the ranges that test them.",
+   "update": true
   },
   {
    "key": "asl",
    "name": "Advanced Systems Laboratory",
    "kind": "laboratory",
    "parent": "mss",
-   "code": "ASL"
+   "code": "ASL",
+   "town": "Hyderabad",
+   "about": "Missile system design, solid propulsion and composite structures.",
+   "update": true
   },
   {
    "key": "drdl",
    "name": "Defence Research & Development Laboratory",
    "kind": "laboratory",
    "parent": "mss",
-   "code": "DRDL"
+   "code": "DRDL",
+   "town": "Hyderabad",
+   "about": "Development of missiles: surface-to-air, air-to-air, anti-tank and hypersonic, with their propulsion. Set up in 1961.",
+   "update": true
   },
   {
    "key": "rci",
    "name": "Research Centre Imarat",
    "kind": "laboratory",
    "parent": "mss",
-   "code": "RCI"
+   "code": "RCI",
+   "town": "Hyderabad",
+   "about": "Navigation systems, avionics computers and sensors for missiles and aircraft.",
+   "update": true
   },
   {
    "key": "itr",
    "name": "Integrated Test Range",
    "kind": "laboratory",
    "parent": "mss",
-   "code": "ITR"
+   "code": "ITR",
+   "town": "Balasore",
+   "about": "Launch and tracking range at Chandipur for testing missiles, rockets and air-borne weapons.",
+   "update": true
   },
   {
-   "key": "pgad",
-   "name": "Programme Air Defence",
+   "key": "tbrl",
+   "name": "Terminal Ballistics Research Laboratory",
    "kind": "laboratory",
    "parent": "mss",
-   "code": "PGAD"
+   "code": "TBRL",
+   "town": "Chandigarh",
+   "about": "Warheads and their effects, blast and fragmentation testing, and protective systems.",
+   "update": true
+  },
+  {
+   "key": "dyslat",
+   "name": "DRDO Young Scientist Laboratory - Asymmetric Technologies",
+   "kind": "laboratory",
+   "parent": "mss",
+   "code": "DYSL-AT",
+   "town": "Hyderabad",
+   "about": "Research in asymmetric technologies for defence.",
+   "update": true
   },
   {
    "key": "nsm",
    "name": "Naval Systems & Materials Cluster",
    "kind": "cluster",
-   "parent": "hq"
+   "parent": "hq",
+   "code": "NS&M",
+   "town": "Visakhapatnam",
+   "about": "Underwater sensors and weapons, air-independent propulsion, protection of marine platforms, stealth and advanced materials.",
+   "update": true
   },
   {
    "key": "npol",
    "name": "Naval Physical & Oceanographic Laboratory",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "NPOL"
+   "code": "NPOL",
+   "town": "Kochi",
+   "about": "Sonar and underwater sensing for ships, submarines and aircraft, and ocean studies.",
+   "update": true
   },
   {
    "key": "nstl",
    "name": "Naval Science & Technological Laboratory",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "NSTL"
+   "code": "NSTL",
+   "town": "Visakhapatnam",
+   "about": "Underwater weapons such as torpedoes, and the hydrodynamics of ships and submarines.",
+   "update": true
   },
   {
    "key": "nmrl",
    "name": "Naval Materials Research Laboratory",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "NMRL"
+   "code": "NMRL",
+   "town": "Ambarnath",
+   "about": "Materials for the marine environment, anti-corrosion and anti-fouling coatings, and fuel cells for air-independent propulsion. It began in 1953 as the Naval Chemical & Metallurgical Laboratory.",
+   "update": true
   },
   {
    "key": "dmrl",
    "name": "Defence Metallurgical Research Laboratory",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "DMRL"
+   "code": "DMRL",
+   "town": "Hyderabad",
+   "about": "Metals, alloys, ceramics and composites, including titanium and special steels. Its work led to the company Midhani and the powder-metallurgy centre ARCI, both in Hyderabad. Set up in 1963.",
+   "update": true
   },
   {
    "key": "dmsrde",
    "name": "Defence Materials & Stores Research & Development Establishment",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "DMSRDE"
+   "code": "DMSRDE",
+   "town": "Kanpur",
+   "about": "Polymers, composites, camouflage textiles, protective clothing, fuels and lubricants.",
+   "update": true
   },
   {
    "key": "dlj",
    "name": "Defence Laboratory, Jodhpur",
    "kind": "laboratory",
    "parent": "nsm",
-   "code": "DLJ"
+   "code": "DLJ",
+   "town": "Jodhpur",
+   "about": "Camouflage and stealth, radiation management and desert studies.",
+   "update": true
+  },
+  {
+   "key": "dyslsm",
+   "name": "DRDO Young Scientist Laboratory - Smart Materials",
+   "kind": "laboratory",
+   "parent": "nsm",
+   "code": "DYSL-SM",
+   "town": "Hyderabad",
+   "about": "Research in smart materials for defence.",
+   "update": true
   },
   {
    "key": "ls",
-   "name": "Life Sciences Cluster",
+   "name": "Soldier Support Systems Cluster",
    "kind": "cluster",
-   "parent": "hq"
-  },
-  {
-   "key": "dfrl",
-   "name": "Defence Food Research Laboratory",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DFRL"
-  },
-  {
-   "key": "diber",
-   "name": "Defence Institute of Bio-Energy Research",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DIBER"
-  },
-  {
-   "key": "dihar",
-   "name": "Defence Institute of High Altitude Research",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DIHAR"
-  },
-  {
-   "key": "dipas",
-   "name": "Defence Institute of Physiology & Allied Sciences",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DIPAS"
-  },
-  {
-   "key": "dipr",
-   "name": "Defence Institute of Psychological Research",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DIPR"
-  },
-  {
-   "key": "drde",
-   "name": "Defence Research & Development Establishment",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DRDE"
-  },
-  {
-   "key": "inmas",
-   "name": "Institute of Nuclear Medicine & Allied Sciences",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "INMAS"
-  },
-  {
-   "key": "drl",
-   "name": "Defence Research Laboratory",
-   "kind": "laboratory",
-   "parent": "ls",
-   "code": "DRL"
+   "parent": "hq",
+   "code": "SSS",
+   "town": "New Delhi",
+   "about": "The soldier's health and performance: selection of personnel, nutrition and rations, acclimatisation to harsh terrain, life support, protective clothing, biomedical devices, and defence against chemical, biological and nuclear hazards.",
+   "update": true,
+   "former_names": [
+    "Life Sciences Cluster"
+   ]
   },
   {
    "key": "debel",
    "name": "Defence Bioengineering & Electromedical Laboratory",
    "kind": "laboratory",
    "parent": "ls",
-   "code": "DEBEL"
+   "code": "DEBEL",
+   "town": "Bengaluru",
+   "about": "Life support systems, protective clothing for aircrew and crews, and biomedical devices.",
+   "update": true
   },
   {
-   "key": "sase",
-   "name": "Snow & Avalanche Study Establishment",
+   "key": "dipas",
+   "name": "Defence Institute of Physiology & Allied Sciences",
    "kind": "laboratory",
    "parent": "ls",
-   "code": "SASE"
+   "code": "DIPAS",
+   "town": "Delhi",
+   "about": "How soldiers cope with high altitude, heat and cold; nutrition and ergonomics.",
+   "update": true
+  },
+  {
+   "key": "dipr",
+   "name": "Defence Institute of Psychological Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIPR",
+   "town": "Delhi",
+   "about": "Military psychology: officer selection, pilot aptitude tests, stress and well-being.",
+   "update": true
+  },
+  {
+   "key": "drde",
+   "name": "Defence Research & Development Establishment",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DRDE",
+   "town": "Gwalior",
+   "about": "Defence against chemical and biological threats: detection, protection, decontamination and antidotes.",
+   "update": true
+  },
+  {
+   "key": "inmas",
+   "name": "Institute of Nuclear Medicine & Allied Sciences",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "INMAS",
+   "town": "Delhi",
+   "about": "Radiation and nuclear medicine research, medical imaging and care in radiological emergencies.",
+   "update": true
+  },
+  {
+   "key": "dgre",
+   "name": "Defence Geoinformatics Research Establishment",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DGRE",
+   "town": "Chandigarh",
+   "about": "Terrain, avalanches and landslides: forecasting and safe movement in the mountains (formed in 2020 from SASE and DTRL).",
+   "update": true,
+   "former_names": [
+    "Snow & Avalanche Study Establishment"
+   ]
+  },
+  {
+   "key": "dfrl",
+   "name": "Defence Food Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DFRL",
+   "town": "Mysuru",
+   "about": "Foods and rations for service conditions. Set up in 1961.",
+   "update": true
+  },
+  {
+   "key": "diber",
+   "name": "Defence Institute of Bio-Energy Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIBER",
+   "town": "Haldwani",
+   "about": "Bio-energy and agricultural research for hill areas.",
+   "update": true
+  },
+  {
+   "key": "dihar",
+   "name": "Defence Institute of High Altitude Research",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DIHAR",
+   "town": "Leh",
+   "about": "Agriculture and animal science for troops at high altitude.",
+   "update": true
+  },
+  {
+   "key": "drl",
+   "name": "Defence Research Laboratory",
+   "kind": "laboratory",
+   "parent": "ls",
+   "code": "DRL",
+   "town": "Tezpur",
+   "about": "Health and environment problems of troops in the north-east.",
+   "update": true
   }
+ ],
+ "retired": [
+  "Aeronautical Test Range",
+  "Defence Avionics Research Establishment",
+  "Laser Science & Technology Centre",
+  "Advanced Numerical Research & Analysis Group",
+  "Defence Terrain Research Laboratory",
+  "Society for Integrated Circuit Technology & Applied Research",
+  "Joint Cipher Bureau",
+  "Programme Air Defence"
  ],
  "departments": [
   {

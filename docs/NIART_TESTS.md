@@ -20,7 +20,7 @@ cd backend; ..\.venv\Scripts\python.exe -m app.cli import-org ..\data\niart --re
 | Energy Storage Research Laboratory | `dg.energy` | `dir.esrl` | `esrl.battery` (Battery Technology, 4), `esrl.fuelcell` (Fuel Cell, 5), `esrl.materials` (Energy Materials, 5) | 14 |
 | Clinical Research & Innovation Centre | `dg.health` | `dir.cric` | `cric.evaluation` (Medical Technology Evaluation, 4), `cric.translational` (Translational Medicine, 5), `cric.trials` (Clinical Trials, 5) | 14 |
 
-Headquarters: `dg.niart` (Director General). A division with no research access: `head.hr`.
+Headquarters: `admin` (Director General). A division with no research access: `head.hr`.
 
 ## Restricted facts: ask as two different people
 

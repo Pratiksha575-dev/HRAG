@@ -200,3 +200,39 @@ def fetch_chunks(conn: Connection, cands: Sequence[Candidate], leaves: Dict[str,
             .format(sql.Identifier(schema)), (ids,)):
             out[(leaf_id, r["id"])] = r
     return out
+
+
+def document_passages(conn: Connection, leaves: Dict[str, str], scopes: Sequence[LeafScope],
+                      documents: Sequence[Tuple[str, str]]) -> Tuple[List[dict], set]:
+    """EVERY passage the user may read of these documents, in reading order: [(leaf_id, document_id), ...].
+    Same two checks as search(): the SQL pre-filter, then decide() on each row. Also returns the ids of documents that
+    hold passages the user may NOT read (a figure added up from such a file covers only part of it)."""
+    out: List[dict] = []
+    partial: set = set()
+    for leaf_id, document_id in dict.fromkeys(documents):
+        leaf_scopes = [s for s in scopes if s.leaf_id == leaf_id]
+        schema = leaves.get(leaf_id)
+        if not leaf_scopes or schema is None or not SCHEMA_RE.match(schema):
+            continue
+        clause, cparams = _scope_sql(leaf_scopes)
+        rows = conn.execute(
+            # the scope clause names columns without a table, so it filters the chunks on their own, before the joins
+            sql.SQL("SELECT c.id, c.content, c.project_id, c.level, c.shareable, c.partner_shared, d.filename, "
+                    "p.name AS project_name FROM (SELECT * FROM {}.chunks WHERE document_id = %s AND (" + clause +
+                    ")) c JOIN public.documents d ON d.id = c.document_id "
+                    "LEFT JOIN public.projects p ON p.id = c.project_id ORDER BY c.ordinal")
+            .format(sql.Identifier(schema)), [document_id] + cparams).fetchall()
+        total = conn.execute(sql.SQL("SELECT count(*) AS n FROM {}.chunks WHERE document_id = %s")
+                             .format(sql.Identifier(schema)), (document_id,)).fetchone()["n"]
+        kept = 0
+        for r in rows:
+            label = _label(leaf_id, r)
+            if not decide(scopes, label):
+                continue
+            kept += 1
+            out.append({"leaf_id": leaf_id, "chunk_id": r["id"], "level": label.level.name.lower(),
+                        "project_id": label.project_id, "project_name": r["project_name"], "text": r["content"],
+                        "filename": r["filename"], "document_id": str(document_id)})
+        if kept < total:
+            partial.add(str(document_id))
+    return out, partial

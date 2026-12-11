@@ -15,7 +15,8 @@ OUTCOMES = {"answered": "answered", "restricted": "restricted", "no_match": "not
             "listing": "listed shared documents"}
 FIELDS = {"full_name": "full name", "designation": "job title", "username": "sign-in name", "new_password": "password",
           "require_change": "must change password", "is_active": "active", "name": "name", "code": "short code",
-          "audit_wide": "activity-log access", "parent_id": "position", "external_id": "reference"}
+          "audit_wide": "activity-log access", "parent_id": "position", "external_id": "reference",
+          "about": "description", "town": "town"}
 # Wherever a person, a unit or a department is named, it comes with where it stands: "Cluster / Laboratory / Department"
 _TABLES = {
     "user": ("SELECT COALESCE(u.full_name, u.username) || COALESCE(' (' || COALESCE("
@@ -253,6 +254,7 @@ class Describer:
             facts.append(changed())
         elif action == "empty_data":
             text, tone = ("Emptied all documents and chats" if d.get("mode") == "documents" else "Emptied all data"), "warn"
+            facts.append("the activity log was started afresh")
         elif action == "import_organisation":
             text, tone = ("Replaced the organisation by importing a new one" if d.get("replaced")
                           else "Imported organisation data"), "warn"

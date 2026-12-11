@@ -255,7 +255,7 @@ PasswordInput (eye), views/Password.tsx, views/Accounts.tsx. 228 tests.
 NIART Phase 2: DONE. app/importer.py + `cli import-org <folder> [--check|--replace|--require-change]` (format
 data/README_IMPORT.md; org.json + people.csv + documents.csv; validate everything first; idempotent). data/niart/
 build_niart.py writes data/niart/org.json (36 units, 115 departments, 587 invented people, NO projects/documents yet;
-usernames dg.niart, dg.<cluster>, dir.<lab>, head|pi|sci|ra|tech.<lab>.<dept>; docs/NIART_LOGINS.md). Loading takes ~1
+usernames admin, dg.<cluster>, dir.<lab>, head|pi|sci|ra|tech.<lab>.<dept>; docs/NIART_LOGINS.md). Loading takes ~1
 min. retrieval.py now caches VECTORS ONLY per leaf, keyed by chunk id + xmin; the SQL scope pre-filter still selects rows
 and labels on every query and decide() still runs (this supersedes the old "no cache" note). Measured 113 stores/6,780
 chunks, 768-dim: ~1.0 s -> ~0.3 s per question. The user runs imports on the real DB; the assistant never does.
@@ -400,7 +400,7 @@ Next day (user's request): on Requests & grants departments are named "Cluster /
 (listing.py splits it). HRAG_demo.bat (self-contained Python, stdlib only) signs in as NIART users and creates finished
 and waiting requests, grants and co-working for a demo; rehearsed with real llama3.2 on a scratch database. If NIART
 accounts, projects or restricted questions change, rehearse it again. The presenter uses only TWO sign-ins (user's
-request): head.cai.ml and dg.niart, so everything left waiting must be decidable by one of them; the two can sit in two
+request): head.cai.ml and admin, so everything left waiting must be decidable by one of them; the two can sit in two
 app windows at once (no single-instance lock; the token is kept in memory only).
 
 ### Release round 3 (user's list, 2026-12-09) - DONE (not yet pushed)
@@ -458,3 +458,59 @@ Read the repo, run the tests, review any partial work, and tell the user your pl
   ~19-29 s (retrieval 0.2 s). The old defaults (llama3.1:8b, 6 sources) were estimated at 60 s+ from the prompt benchmark
   (not re-measured end to end). The 3B model occasionally writes a figure the guard cannot verify (1 of 6 runs was
   `guard_blocked`), which is the guard working as designed; the 8B model is more faithful but ~2x slower.
+
+### Smarter chat and DRDO details (user's request, 2026-12-10) - DONE (not committed)
+Figures are never left to the model: app/tables.py computes totals, differences, averages, max/min, change over stages,
+shares, profit (says so when there is no revenue) from table/chart lines of the readable files and returns chart specs
+(client components/ResultChart.tsx, SVG, colours validated for both themes). "Summarise / explain / compare" reads the
+whole readable files (app/summaries.py, map-reduce with db/016 summary_cache; guard.check_summary). When the model refuses
+but every key word of the question is in the sources, app/quotes.py quotes the lines. Streaming hides a refusal draft and
+stops repetition; HRAG_THINK (false) keeps "thinking" models quick. Real llama3.2: figures and charts instant and correct
+on the DRDO test files; summaries 25-180 s, wording fair; free-text comparison still weak. Better models NOT tried
+(download needs the user's yes). NIART HQ sign-in renamed dg.niart -> admin everywhere (on the real DB `admin` already
+exists: deactivate dg.niart there). DRDO: 49 labs with real short forms (Aero, ACE, ECS, MCC, MSS, NS&M, SSS), town and a
+short note each (db/017, data/drdo/build_drdo.py, sources in docs/DRDO_STRUCTURE.md); re-import data\drdo to update an
+existing load. Not packaged for the office PC yet. 403 tests (rehearsed demo and the update file checked on a scratch database and a copy of 8bee230).
+
+Model comparison (2026-12-10, user approved the downloads; five questions on the DRDO test files, database copy, this
+CPU laptop): llama3.2 10-73 s per answer, padded and once invented a purpose; qwen3.5:4b 22-138 s, clearer, but gave one
+specimen's losses as another's; qwen3.5:9b 29-208 s, no wrong figure found. The office server has a 16 GB graphics card:
+try qwen3.5:9b and gpt-oss:20b there (neither gpt-oss nor any GPU run is tested). Switching is HRAG_model.bat
+(scripts/model.py: list/use/pack/add; the office PC is offline, so models travel by pack/add and its Ollama must be as new
+as the laptop's, 0.40.21). gpt-oss takes a thinking level and extra tokens (llm.py). A reply cut at the length limit now
+ends on a whole sentence and says so.
+
+### Demo, AI setup and one update file (user's request, 2026-12-10, later)
+Explorer shows no town and says "laboratories", not "laboratories below". Emptying data (app or CLI) starts the activity
+log afresh, leaving the one entry that says who did it. orgfacts answers about any laboratory or cluster (what it does,
+its cluster, town, who works on a subject) from the units' descriptions for EVERY signed-in user (names and published
+notes only, only when descriptions exist: it widens what staff are told in chat, not on screens). DRDO calls them
+Technology Clusters; some founding years added (sources in docs/DRDO_STRUCTURE.md). HRAG_ai_setup.bat downloads Ollama
+0.40.21 and the models on an internet PC and installs them on the offline PC. HRAG_demo.bat is now the DRDO demo (NIART
+is no longer used): it sets a password on the 10 test accounts, uploads, asks, leaves requests/grants/co-working/accounts
+finished and half done, writes HRAG_demo_report.txt; rehearse it on a scratch database after changing the test set. The
+assistant's own attempt to update the REAL database was blocked by the permission mode: the user runs it.
+HRAG_update_v3.bat holds every change since 0.3.0 (its generator is a scratch script; v1 and v2 are superseded).
+
+Chosen project with no files (user's report, 2026-12-11, options B and C): the chat says the project is empty
+(chat_service._empty_choice; never for one that holds only unreadable files) and the "Ask about" picker marks it from
+GET /documents/project-counts (readable files only). Real hrag DB at that date: Heat treatment and Polymer seal ageing
+projects had no files (demo not run there).
+
+Editable details (user's request, 2026-12-11): Administration > Structure > Add details / Details writes a description for any
+unit or department (units also short form and town); HOD only their own department. db/018; a unit edited in the app
+keeps its text on re-import. HRAG_demo.bat now asks again after a wrong password and saves any error to
+HRAG_demo_error.txt; the user's own error text was never seen (full run on a copy of their database was checked).
+The Excel-modules plan (docs/ANALYSIS_PLAN.md) is on hold at the user's request.
+
+### Summaries and large sheets (user's questions, 2026-12-11)
+No fixed summary parts (the user did not want "Money" in every summary): headings follow the document, the model writes
+paragraphs of its own (asked for "- " lines, llama3.2 copied the file). guard.check_summary drops its own conclusions
+("this suggests ...") and increased/decreased claims no passage or figure shows (llama3.2 wrote that hardness
+"decreased" when it rose); a removed sentence can take correct figures with it. app/datasets.py: a table of 20+ rows is
+read whole and its insights, averages, rankings, odd readings and charts are computed (no model); beside other files in a
+project summary the sheet is kept from the model and its findings are appended (llama3.2 skipped or misread it).
+Test sheet (invented, 144 x 10): data/drdo/build_experiment.py -> NM-T2_exposure_readings.xlsx; demo step 3b.
+Same day: "which degraded/changed the most" is computed from first-to-last-stage movement (llama3.2 said Viton when it was
+Nitrile); "what does this show" gives the overview; a question naming another file (note, report) is left to that file;
+ResultChart has a Chart type list (column, horizontal bar, line, area, pie, doughnut; pie only for parts of one whole).

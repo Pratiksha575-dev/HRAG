@@ -19,9 +19,12 @@ export default function FocusPicker({ current, onApply, onClose }: { current: Ch
   const [picked, setPicked] = useState<ChatFocus[]>(current);
   const [projects, setProjects] = useState<P[] | null>(null);
   const [docs, setDocs] = useState<D[] | null>(null);
+  // project id -> files this person can read; null until known (and if the server is older), then nothing is marked
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
 
   useEffect(() => {
     api.get<P[]>("/projects").then(setProjects).catch(() => setProjects([]));
+    api.get<Record<string, number>>("/documents/project-counts").then(setCounts).catch(() => setCounts(null));
     Promise.all([api.get<D[]>("/documents").catch(() => [] as D[]), api.get<D[]>("/documents/shared").catch(() => [] as D[])])
       .then(([own, shared]) => setDocs([...own, ...shared.filter(s => !own.some(o => o.id === s.id))]));
   }, []);
@@ -35,11 +38,16 @@ export default function FocusPicker({ current, onApply, onClose }: { current: Ch
   const projectName = useMemo(() => new Map((projects ?? []).map(p => [p.id, p.name])), [projects]);
   const rows = useMemo(() => {
     if (tab === "project") return (projects ?? []).filter(p => every(`${p.name} ${p.external_id ?? ""}`, find))
-      .map(p => ({ id: p.id, label: p.name, hint: p.external_id ?? "", focus: { kind: "project", id: p.id, name: p.name } as ChatFocus }));
+      .map(p => {
+        const files = counts ? counts[p.id] ?? 0 : null;
+        const note = files === null ? "" : files === 0 ? "No files you can read" : `${files} file${files === 1 ? "" : "s"}`;
+        return { id: p.id, label: p.name, hint: [p.external_id, note].filter(Boolean).join(" | "), empty: files === 0,
+          focus: { kind: "project", id: p.id, name: p.name } as ChatFocus };
+      });
     return (docs ?? []).map(d => ({ d, hint: [d.project ?? (d.project_id ? projectName.get(d.project_id) : null) ?? "", d.department ?? ""].filter(Boolean).join(" | ") }))
       .filter(x => every(`${x.d.filename} ${x.hint}`, find))
-      .map(x => ({ id: x.d.id, label: x.d.filename, hint: x.hint, focus: { kind: "document", id: x.d.id, name: x.d.filename } as ChatFocus }));
-  }, [tab, find, projects, docs, projectName]);
+      .map(x => ({ id: x.d.id, label: x.d.filename, hint: x.hint, empty: false, focus: { kind: "document", id: x.d.id, name: x.d.filename } as ChatFocus }));
+  }, [tab, find, projects, docs, projectName, counts]);
   const loading = tab === "project" ? projects === null : docs === null;
   const count = (k: "project" | "document") => picked.filter(x => x.kind === k).length;
 
@@ -67,7 +75,7 @@ export default function FocusPicker({ current, onApply, onClose }: { current: Ch
                 className={`flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm ${on ? "bg-brand-100 font-medium text-slate-900" : "text-slate-700 hover:bg-brand-50"}`}>
                 <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-400"}`}>{on && <Icon name="check" className="h-3 w-3" />}</span>
                 <Icon name={o.focus.kind === "project" ? "target" : "file"} className="h-3.5 w-3.5 shrink-0 text-brand-700" />
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.hint && <span className="shrink-0 truncate text-xs text-slate-500">{o.hint}</span>}
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.hint && <span className={`shrink-0 truncate text-xs ${o.empty ? "italic text-amber-700" : "text-slate-500"}`}>{o.hint}</span>}
               </button>);
           })}
           {loading && <p className="p-4 text-center text-sm text-slate-500">Loading...</p>}

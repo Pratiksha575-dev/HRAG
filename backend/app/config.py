@@ -49,6 +49,7 @@ class Settings:
     vision_max_pictures: int   # most pictures read from one file (each takes a model call)
     vision_timeout: int    # seconds allowed for one picture
     vision_min_bytes: int  # smaller images (logos, icons) are not read
+    think: bool            # let a "thinking" model reason before answering (much slower)
 
 
 @lru_cache
@@ -90,4 +91,5 @@ def get_settings() -> Settings:
         vision_max_pictures=int(os.environ.get("HRAG_VISION_MAX_PICTURES", "6")),
         vision_timeout=int(os.environ.get("HRAG_VISION_TIMEOUT", "180")),
         vision_min_bytes=int(os.environ.get("HRAG_VISION_MIN_BYTES", "8000")),
+        think=os.environ.get("HRAG_THINK", "false").lower() == "true",
     )

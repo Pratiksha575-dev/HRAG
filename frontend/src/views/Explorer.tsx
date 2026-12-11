@@ -43,8 +43,8 @@ function DeptTiles({ departments, colour, mine, onOpen }: { departments: api.Exp
 }
 
 /** The chosen unit: who heads it, and its departments with a box to narrow them down and a choice of order. */
-function UnitPanel({ title, code, note, colour, departments, mine, sort, onSort, onOpen }: {
-  title: string; code?: string | null; note: string; colour: string; departments: api.ExploreDept[]; mine?: string | null;
+function UnitPanel({ title, code, note, about, colour, departments, mine, sort, onSort, onOpen }: {
+  title: string; code?: string | null; note: string; about?: string | null; colour: string; departments: api.ExploreDept[]; mine?: string | null;
   sort: Sort; onSort: (s: Sort) => void; onOpen: (id: string) => void;
 }) {
   const p = useProfile();
@@ -63,6 +63,7 @@ function UnitPanel({ title, code, note, colour, departments, mine, sort, onSort,
         </div>
         {code && <span className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] text-white" style={{ backgroundColor: colour }}>{code}</span>}
       </div>
+      {about && <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-[13px] leading-relaxed text-slate-700">{about}</p>}
       {departments.length > 1 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Input className="!w-auto min-w-0 flex-1 basis-48" placeholder={`Find a ${word} here`} aria-label={`Find a ${word} in ${title}`} value={find} onChange={e => setFind(e.target.value)} />
@@ -80,13 +81,12 @@ function UnitPanel({ title, code, note, colour, departments, mine, sort, onSort,
     </section>);
 }
 
-/** "7 laboratories below": the units under a head named by what they are (in the organisation's own word), or "units" when mixed. */
-function below(p: Record<string, string>, group: { head: Unit; units: Unit[] }): string {
+/** The units under a head, named by what they are (in the organisation's own word), or "units" when mixed. */
+function unitsWord(p: Record<string, string>, group: { head: Unit; units: Unit[] }): string {
   const under = group.units.filter(u => u.id !== group.head.id);
   const kinds = new Set(under.map(u => u.kind));
   const word = kinds.size === 1 ? (p[`unit_${[...kinds][0]}`] ?? "unit").toLowerCase() : "unit";
-  const plural = under.length === 1 ? word : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word + "s";
-  return `${plural} below`;
+  return under.length === 1 ? word : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word + "s";
 }
 
 /** The organisation as a map: a row of its top branches, the units of the chosen one as a list, the departments of the
@@ -151,8 +151,8 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
   const needle = find.trim().toLowerCase();
   const hit = (text: string) => text.toLowerCase().includes(needle);
   const matches = !needle ? [] : groups.flatMap(g => g.units.map(u => {
-    const unitHit = hit(u.name) || hit(u.code ?? "");
-    const departments = unitHit ? u.departments : u.departments.filter(d => hit(d.name) || d.heads.some(hit) || d.projects.some(j => hit(j.name) || hit(j.reference ?? "")));
+    const unitHit = hit(u.name) || hit(u.code ?? "") || (needle.length > 3 && hit(u.about ?? ""));
+    const departments = unitHit ? u.departments : u.departments.filter(d => hit(d.name) || (needle.length > 3 && hit(d.about ?? "")) || d.heads.some(hit) || d.projects.some(j => hit(j.name) || hit(j.reference ?? "")));
     return departments.length || unitHit ? { g, u, departments } : null;
   })).filter(Boolean) as { g: Group<Unit>; u: Unit; departments: api.ExploreDept[] }[];
 
@@ -171,7 +171,7 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
         </div>
         <div className="relative w-full sm:w-80">
           <span className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400"><Icon name="search" /></span>
-          <Input className="!pl-9" placeholder={`Find a ${word}, unit, head or project`} aria-label="Search the organisation" value={find} onChange={e => setFind(e.target.value)} />
+          <Input className="!pl-9" placeholder={`Find a ${word}, unit, topic or project`} aria-label="Search the organisation" value={find} onChange={e => setFind(e.target.value)} />
         </div>
       </div>
 
@@ -183,17 +183,18 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
         const t = sum(group.units);
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 bg-surface px-4 py-3" style={{ borderLeftColor: group.colour }}>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-80">
               <p className="text-[11px] text-slate-500">{unitKindLabel(p, group.head.kind)}{group.head.code ? ` - ${group.head.code}` : ""}</p>
               <h3 className="font-display text-xl text-slate-900">{nameOf(group)}</h3>
               {!group.own && <p className="text-xs text-slate-600">{headLine(group.head)}</p>}
             </div>
             <dl className="flex gap-6 text-center">
-              {([[t.units - 1, below(p, group)], [t.departments, `${word}${t.departments === 1 ? "" : "s"}`],
+              {([[t.units - 1, unitsWord(p, group)], [t.departments, `${word}${t.departments === 1 ? "" : "s"}`],
                 [t.people, t.people === 1 ? "person" : "people"], [t.projects, t.projects === 1 ? "project" : "projects"]] as const)
-                .filter(([v, label]) => v > 0 || !label.endsWith("below")).map(([v, label]) => (
+                .filter(([v], i) => v > 0 || i > 0).map(([v, label]) => (
                   <div key={label}><dd className="text-2xl leading-tight text-slate-900">{v}</dd><dt className="text-[11px] text-slate-500">{label}</dt></div>))}
             </dl>
+            {group.head.about && <p className="w-full max-w-4xl whitespace-pre-line border-t border-slate-200 pt-2 text-[13px] leading-relaxed text-slate-700">{group.head.about}</p>}
           </div>);
       })()}
 
@@ -215,13 +216,14 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
                         {u.code && <span className="shrink-0 rounded px-1.5 font-mono text-[10px] text-white" style={{ backgroundColor: group.colour }}>{u.code}</span>}
                       </span>
                       <span className="block truncate text-xs text-slate-600" title={u.heads.join(", ")}>{u.heads.length ? u.heads.join(", ") : "No head assigned"}</span>
-                      <span className="block truncate text-[11px] text-slate-500">{n(t.departments, word)}<span className="md:hidden lg:inline"> | {t.people} people</span> | {n(t.projects, "project")}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{n(t.departments, word)}<span className="md:hidden xl:inline"> | {t.people} people</span> | {n(t.projects, "project")}</span>
                     </button>
                   </li>);
               })}
             </ul>)}
           <div ref={panel} className="min-w-0 scroll-mt-3">
             <UnitPanel key={current.id} title={group.own ? nameOf(group) : current.name} code={group.own ? null : current.code}
+              about={group.own || current.id === group.head.id ? null : current.about}
               note={group.own ? `Part of ${current.name}` : headLine(current)} colour={group.colour} departments={current.departments}
               mine={me.dept_id} sort={sort} onSort={setSort} onOpen={setOpen} />
           </div>
@@ -248,6 +250,7 @@ export default function Explorer({ me, go, intent }: { me: api.Me; go: Go; inten
             header={<><p className="text-xs text-white/75">{u.name}{d.id === me.dept_id ? " | your " + word : ""}</p>
               <h2 className="mt-1 font-display text-xl">{d.name}</h2>
               <p className="mt-1 text-sm text-white/85">{d.heads.length ? `${p.role_hod}: ${d.heads.join(", ")}` : "No head assigned"}</p></>}>
+            {d.about && <p className="whitespace-pre-line text-[13px] leading-relaxed text-slate-700">{d.about}</p>}
             <div className="grid grid-cols-3 gap-2">
               {([["People", d.people], ["Projects", d.projects.length], ["Documents", d.documents ?? "-"]] as const).map(([label, v]) => (
                 <div key={label} className="rounded-xl border border-slate-200 bg-surface p-3"><div className="text-2xl leading-tight text-slate-900">{v}</div><div className="text-[11px] text-slate-500">{label}</div></div>))}

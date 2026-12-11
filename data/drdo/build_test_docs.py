@@ -22,6 +22,8 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION  # noqa: E402
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE  # noqa: E402
 from pptx.util import Inches, Pt  # noqa: E402
 
+import build_experiment  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 NOTE = "SYNTHETIC TEST DATA: invented for trying out HRAG. Not a real result, budget or plan."
 matplotlib.rcParams["pdf.fonttype"] = 42          # real text in the PDF, so it can be read back
@@ -219,6 +221,9 @@ def main():
             make(s, folder / name)
             rows.append([f"docs/{s['lab']}/{name}", s["dept"], s["project"], level, "no", "yes" if level == "internal" else "no", "no", kind])
             print("wrote", folder / name)
+    # a large sheet of readings (stdlib only: build_experiment.py)
+    build_experiment.build()
+    rows.append(build_experiment.ROW)
     with open(HERE / "documents.csv", "w", newline="", encoding="utf-8") as f:
         csv.writer(f).writerows(rows)
 

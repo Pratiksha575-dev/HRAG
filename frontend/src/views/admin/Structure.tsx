@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "../../api";
 import { childMap, colourOf, below } from "../../components/orgshape";
 import { Button, Card, Icon, Input, Select, unitKindLabel } from "../../components/ui";
+import { BOT_NAME } from "../../components/Brand";
 import { useProfile } from "../../profile";
 import type { Run, User } from "./types";
 
@@ -15,6 +16,7 @@ export default function Structure({ me, tree, users, run, onPeople }: { me: api.
   const [find, setFind] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState<Adding | null>(null);
+  const [detailing, setDetailing] = useState<string | null>(null);
 
   const kids = useMemo(() => childMap(tree), [tree]);
   const colour = useMemo(() => colourOf(tree), [tree]);
@@ -57,11 +59,13 @@ export default function Structure({ me, tree, users, run, onPeople }: { me: api.
           <span className="ml-auto flex flex-wrap gap-1 md:opacity-60 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
             {canUnits && <Action icon="plus" label={p.unit_department} onClick={() => start(u.id, "department")} />}
             {canUnits && <Action icon="plus" label="Unit" onClick={() => start(u.id, "unit")} />}
+            {canUnits && <Action icon="doc" label={u.about ? "Details" : "Add details"} onClick={() => setDetailing(detailing === u.id ? null : u.id)} />}
             {canUnits && <Action icon="edit" label="Rename" iconOnly onClick={() => setRenaming(u.id)} />}
             {me.role === "hq" && !u.departments.length && !children.length &&
               <Action icon="trash" label="Delete" iconOnly danger onClick={() => { if (confirm(`Delete ${u.name}?`)) run(() => api.del(`/org/branches/${u.id}`), "Unit deleted."); }} />}
           </span>
         </div>
+        {detailing === u.id && <div className="ml-4 mt-1 sm:ml-5"><Details unit={u} onClose={() => setDetailing(null)} run={run} /></div>}
         {shown && (
           <ul className="ml-4 mt-1 space-y-1 border-l-2 pl-3 sm:ml-5 sm:pl-4" style={{ borderColor: `${c}66` }}>
             {adding?.under === u.id && <li><Add parent={u} me={me} what={adding.what} onClose={() => setAdding(null)} run={run} /></li>}
@@ -78,10 +82,12 @@ export default function Structure({ me, tree, users, run, onPeople }: { me: api.
                     onClick={() => run(() => api.patch(`/org/departments/${d.id}`, { audit_wide: !d.audit_wide }), "Audit access updated.")}
                     className={`inline-flex items-center gap-1 rounded-full border px-2 text-[11px] ${d.audit_wide ? "border-mark bg-brand-50 font-semibold text-slate-800" : "border-dashed border-slate-300 text-slate-500 hover:border-brand-400"}`}>
                     <Icon name="shield" className="h-3 w-3" />{d.audit_wide ? "Reads activity log" : "No activity log"}</button>)}
-                <span className="ml-auto flex gap-1 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+                <span className="ml-auto flex gap-1 md:opacity-60 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+                  <Action icon="doc" label={d.about ? "Details" : "Add details"} onClick={() => setDetailing(detailing === d.id ? null : d.id)} />
                   <Action icon="edit" label="Rename" iconOnly onClick={() => setRenaming(d.id)} />
                   {canUnits && <Action icon="trash" label="Delete" iconOnly danger onClick={() => { if (confirm(`Delete ${d.name}?`)) run(() => api.del(`/org/departments/${d.id}`), "Department deleted."); }} />}
                 </span>
+                {detailing === d.id && <div className="w-full"><Details dept={d} onClose={() => setDetailing(null)} run={run} /></div>}
               </li>))}
             {children.map(unit)}
             {!depts.length && !children.length && adding?.under !== u.id && <li className="px-2 py-1 text-xs text-slate-400">Empty. Add a {p.unit_department.toLowerCase()} or a unit.</li>}
@@ -120,6 +126,44 @@ function InlineName({ initial, onSave, onCancel }: { initial: string; onSave: (v
   return <span className="flex flex-wrap items-center gap-1">
     <Input autoFocus className="!w-64 !py-1" aria-label="New name" value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") onCancel(); }} />
     <Action icon="check" label="Save" iconOnly onClick={save} /><Action icon="x" label="Cancel" iconOnly onClick={onCancel} /></span>;
+}
+
+/** What a unit or department says about itself: shown in Explorer, and VYOMA can answer from it. */
+function Details({ unit, dept, onClose, run }: { unit?: api.Branch; dept?: api.Dept; onClose: () => void; run: Run }) {
+  const target = (unit ?? dept)!;
+  const [about, setAbout] = useState(target.about ?? "");
+  const [code, setCode] = useState(unit?.code ?? "");
+  const [town, setTown] = useState(unit?.town ?? "");
+  const save = () => {
+    // only what was changed is sent, so the activity log says what was really edited
+    const changes: Record<string, string> = {};
+    if (about.trim() !== (target.about ?? "")) changes.about = about.trim();
+    if (unit && code.trim() !== (unit.code ?? "")) changes.code = code.trim();
+    if (unit && town.trim() !== (unit.town ?? "")) changes.town = town.trim();
+    onClose();
+    if (Object.keys(changes).length) run(() => api.patch(`/org/${unit ? "branches" : "departments"}/${target.id}`, changes), "Details saved.");
+  };
+  return (
+    <div className="space-y-2 rounded-xl border border-dashed border-brand-300 bg-brand-50 p-3" onKeyDown={e => { if (e.key === "Escape") onClose(); }}>
+      <p className="text-xs font-semibold text-slate-700">Details of {target.name}</p>
+      <label className="block"><span className="mb-1 block text-xs text-slate-600">Description: what it does, subjects, facilities, anything people should know</span>
+        <textarea autoFocus rows={4} maxLength={1500} value={about} onChange={e => setAbout(e.target.value)}
+          className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm" /></label>
+      {unit && <div className="flex flex-wrap gap-2">
+        <label className="block"><span className="mb-1 block text-xs text-slate-600">Short form</span>
+          <Input className="!w-40 !py-1" maxLength={32} value={code} onChange={e => setCode(e.target.value)} /></label>
+        <label className="block"><span className="mb-1 block text-xs text-slate-600">Town (only used when someone asks {BOT_NAME} where it is)</span>
+          <Input className="!w-64 !py-1" maxLength={80} value={town} onChange={e => setTown(e.target.value)} /></label>
+      </div>}
+      <p className="text-[11px] text-slate-500">{unit
+        ? `Anyone who signs in can be told this by ${BOT_NAME}. Do not write anything restricted.`
+        : `Shown to people who can see this department. Do not write anything restricted.`}</p>
+      <div className="flex gap-2">
+        <Button className="!py-1" onClick={save}>Save details</Button>
+        <Button variant="ghost" className="!py-1" onClick={onClose}>Cancel</Button>
+        <span className="ml-auto self-center text-[11px] text-slate-400">{about.length}/1500</span>
+      </div>
+    </div>);
 }
 
 function Add({ parent, me, what, onClose, run }: { parent: api.Branch | null; me: api.Me; what: Adding["what"]; onClose: () => void; run: Run }) {

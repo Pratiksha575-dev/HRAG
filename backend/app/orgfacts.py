@@ -2,7 +2,10 @@
 ("how do I upload a document?"), answered by the server: the chat model only reads what is inside documents.
 
 Pure functions, no database and no model. The caller supplies a View holding only what the person can already see on
-their own screens (Explorer, Administration), so nothing here can tell them more than the screens do.
+their own screens (Explorer, Administration), so nothing here can tell them more than the screens do. One addition: the
+published face of the organisation (`directory`: its units by name, what each does, which cluster and town) is the same
+for everyone, and is filled only when the organisation has written descriptions for its units. It never holds heads,
+departments, people, counts or files.
 
 Recognition is deliberately narrow: the WHOLE message has to be such a question, and any unit, department or project it
 names has to be one in the View. Anything else ("what is the budget of CDTRS?", "who owns the patent?") returns None
@@ -21,6 +24,7 @@ SHOWN = 40                                     # a longer list is summarised
 @dataclass(frozen=True)
 class Ask:
     kind: str                                  # howto | count | list | owner | partners | team | lead | head
+    #                                            about | which_cluster | where | topic   (a unit of the directory)
     noun: str = ""                             # what is counted or listed, or the how-to topic
     subject: str = ""                          # the project, department or unit named, as typed
 
@@ -34,6 +38,7 @@ class View:
     own_unit: Optional[str]
     own_dept: Optional[str]
     members: Callable[[str], Optional[list]]   # project id -> its team, None if the person may not see it
+    directory: Sequence[dict] = ()             # every unit: id, name, kind, code, parent_id, town, about
 
 
 # ------------------------------------------------------------------ recognising
@@ -52,7 +57,8 @@ _COUNT = re.compile(r"(?:how many|(?:what is the |what s the )?(?:total )?(?:num
 _LIST = re.compile(r"(?:list|show|display|name|give|see|view|get)(?: me| us)?(?: a list of| the list of| list of)?"
                    r"(?: all)?(?: of)?(?: the| our| my)?(?: all)? " + _NOUN + r"(?P<rest>.*)")
 _WHICH = re.compile(r"(?:what|which)(?: are)?(?: all)?(?: the| our| my)?(?: all)? " + _NOUN
-                    + r"(?P<rest>(?: (?:are|is|do|does|can|exist|we|i|in|under|of)\b.*)?)")
+                    + r"(?P<rest>(?: (?:are|is|do|does|can|exist|we|i|in|under|of|come|comes|fall|falls|belong|belongs)"
+                    + r"\b.*)?)")
 # what may follow the noun without narrowing the question
 _EVERYTHING = re.compile(
     r"(?: (?:are|is|be) there| do (?:we|you) have| (?:we|you) have| are available| available| exist| in total| total|"
@@ -60,11 +66,24 @@ _EVERYTHING = re.compile(
     r" can (?:i|we) (?:see|access|view|read)| (?:accessible|visible) (?:to )?(?:me|us)| (?:to )?me| here|"
     r" (?:in|within|of|at|across|under)(?: the| this| our)?(?: whole| entire)? "
     r"(?:organi[sz]ation|institute|institution|company|system|hrag)| stored| (?:are )?present| registered)")
-_PLACED = re.compile(r"(?: are| is)?(?: there)? (?:in|under|of|at|within)(?: the)? (?P<x>.+?)|"
+_PLACED = re.compile(r"(?: are| is)?(?: there)? (?:in|under|of|at|within|come under|comes under|fall under|belong to)"
+                     r"(?: the)? (?P<x>.+?)|"
                      r" (?:does|do) (?:the )?(?P<y>.+?) have")
 
 _TEAM_WORDS = r"(?:members?|team members?|team|people|persons?|staff)"
+_UNITS = r"(?:labs?|laborator\w+|clusters?|units?)"
 _PATTERNS = (
+    ("topic", r"(?:which|what)(?: drdo)? " + _UNITS + r"(?: (?:is|are))? (?:works?|working|deals?|dealing|does research|"
+              r"do research|researching|focus(?:es|ed|ing)?) (?:on|with) (?P<x>.+)"),
+    ("topic", r"(?:which|what)(?: drdo)? " + _UNITS + r" (?:develops?|makes?|designs?|studies|study|handles?|researches|"
+              r"builds?|tests?) (?P<x>.+)"),
+    ("which_cluster", r"(?:(?:in|under) )?(?:which|what) cluster (?:is|does) (?P<x>.+?)(?: (?:in|under|a part of|part of|"
+                      r"belong to|belong|fall under|come under))?"),
+    ("which_cluster", r"(?P<x>.+?) (?:is in|is under|belongs to|comes under|falls under|is part of) (?:which|what) cluster"),
+    ("which_cluster", r"(?:what is )?(?:the )?cluster (?:of|for) (?P<x>.+)"),
+    ("where", r"where is (?P<x>.+?)(?: (?:located|situated|based))?"),
+    ("where", r"(?:which|what) (?:city|town|place) is (?P<x>.+?) (?:in|located in|based in)"),
+    ("where", r"(?:what is )?(?:the )?(?:location|city) of (?P<x>.+)"),
     ("partners", r"(?:who|which (?:departments?|labs?|laborator\w+)|what departments?)(?: all)? (?:is|are) "
                  r"(?:the )?(?:partners?|partner departments?|collaborators?) (?:of|on|in|for) (?P<x>.+)"),
     ("partners", r"(?:which (?:departments?|labs?)|what departments?|how many departments?)(?: all)?(?: (?:is|are))? "
@@ -88,6 +107,17 @@ _PATTERNS = (
     ("head", r"who is (?:the )?(?P<x>director general)"),
 )
 _COMPILED = [(kind, re.compile(rx)) for kind, rx in _PATTERNS]
+# tried after counts and lists, since "what is ..." would otherwise take "what is the number of labs"
+_ABOUT = [re.compile(rx) for rx in (
+    r"what (?:does|do) (?P<x>.+?) (?:do|work on|stand for|research|develop)",
+    r"what (?:work|research) (?:does|is done by) (?P<x>.+?)(?: do)?",
+    r"what (?:work |research )?is done (?:at|in) (?P<x>.+)",
+    r"(?:what is |what are )?(?:the )?(?:full form|work|role|function|mandate|areas of work|research areas?) of (?P<x>.+)",
+    r"(?:(?:give|share|show)(?: me)? )?(?:some )?(?:information|info|details?) (?:about|on|of|regarding) (?P<x>.+)",
+    r"(?:(?:what do you know|describe) )?(?:more )?about (?P<x>.+)",
+    r"describe (?P<x>.+)",
+    r"what is (?P<x>.+)",
+)]
 
 _HOW = r"how (?:do|can|should|would) (?:i|we|you|one)|how to"
 _THING = r"(?:documents?|files?|papers?|reports?|pdfs?|information|content|data)"
@@ -116,6 +146,10 @@ _POLITE = re.compile(r"^(?:(?:please|pls|kindly|ok|okay|so|and|now|also|can you|
                      r"i want to know|i would like to know|do you know|can i know|may i know|tell me|let me know) )+")
 
 
+# no unit is called anything with these words: such a question is about what is inside the documents
+_OF_CONTENTS = re.compile(r"\b(?:budget|cost|projects?|programmes?|results?|reports?|documents?|files?|about)\b")
+
+
 def _plain(message: str) -> str:
     text = smalltalk.without_greeting(message).lower().replace("’", "'").replace("'s ", " is ")
     q = " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
@@ -134,7 +168,8 @@ def detect(message: str) -> Optional[Ask]:
     for kind, rx in _COMPILED:
         found = rx.fullmatch(q)
         if found:
-            return Ask(kind, subject=found.group("x").strip())
+            noun = "cluster" if kind == "topic" and re.search(r"\bclusters?\b", q) else ""
+            return Ask(kind, noun, found.group("x").strip())
     for kind, rx in (("count", _COUNT), ("list", _LIST), ("list", _WHICH)):
         found = rx.fullmatch(q)
         if not found:
@@ -149,6 +184,10 @@ def detect(message: str) -> Optional[Ask]:
         if placed:
             return Ask(kind, noun, (placed.group("x") or placed.group("y")).strip())
         return None                            # "list the projects that use lidar": about contents
+    for rx in _ABOUT:
+        found = rx.fullmatch(q)
+        if found and not _OF_CONTENTS.search(found.group("x")):
+            return Ask("about", subject=found.group("x").strip())
     return None
 
 
@@ -205,17 +244,17 @@ def _find_places(view: View, typed: str) -> tuple:
         for i in range(1, len(words) - 1):
             if words[i] in ("of", "in", "at"):
                 above, _ = _find_places(view, " ".join(words[i + 1:]))
-                inside = {x for u in above for x in _below(view, u)}
+                inside = {x for u in above for x in _below(view.units, u)}
                 _, mine = _find_places(view, " ".join(words[:i]))
                 return [], [d for d in mine if d["unit_id"] in inside]
     return units, depts
 
 
-def _below(view: View, unit: dict) -> set:
-    """Ids of the unit and every visible unit under it."""
+def _below(units: Sequence[dict], unit: dict) -> set:
+    """Ids of the unit and every unit under it, among those given."""
     ids = {str(unit["id"])}
     while True:
-        more = {str(u["id"]) for u in view.units if str(u["parent_id"]) in ids} - ids
+        more = {str(u["id"]) for u in units if str(u["parent_id"]) in ids} - ids
         if not more:
             return ids
         ids |= more
@@ -232,6 +271,175 @@ def _subject_project(view: View, typed: str, history: Sequence[str]) -> Optional
                 return named[0] if len(named) == 1 else None
         return None
     return _find_project(view, typed)
+
+
+# ------------------------------------------------------------------ units of the published directory
+def _key(text: str) -> str:
+    return "".join(w for w in listing._words(text) if w not in ("and", "the"))
+
+
+def _unit_names(unit: dict) -> set:
+    name = unit["name"]
+    forms = {_key(name), _key(name.split(",")[0]), _key(re.sub(r"\([^)]*\)", " ", name)), _key(unit.get("code") or "")}
+    return forms - {""}
+
+
+def _starts(unit: dict, wanted: str) -> bool:
+    words = [w for w in listing._words(unit["name"]) if w not in ("and", "the")]
+    return len(wanted) >= 4 and any("".join(words[:i]) == wanted for i in range(1, len(words)))
+
+
+_THAT_UNIT = frozenset({"it", "this lab", "that lab", "this laboratory", "that laboratory", "this cluster",
+                        "that cluster", "this unit", "that unit"})
+
+
+def _unit_named(view: View, typed: str, history: Sequence[str] = ()) -> Optional[dict]:
+    """The one unit called this: its name, its short form, or ("naval cluster") the words its name starts with."""
+    units = list(view.directory or view.units)
+    if typed in _THAT_UNIT:                    # "where is it?": the unit last asked about
+        for earlier in reversed(history):
+            ask = detect(earlier)
+            named = _unit_named(view, ask.subject) if ask and ask.subject and ask.subject not in _THAT_UNIT else None
+            if named:
+                return named
+        return None
+    words = [w for w in typed.split() if w != "the"]
+    if words[:1] in (["my"], ["our"]):
+        own, _ = _find_places(view, typed)
+        return next((u for u in units if str(u["id"]) == str(own[0]["id"])), None) if len(own) == 1 else None
+    wanted = _key(typed)
+    if len(wanted) < 2:
+        return None
+    found = [u for u in units if wanted in _unit_names(u)]
+    if not found and words and words[-1] in ("cluster", "lab", "laboratory"):
+        kind = "cluster" if words[-1] == "cluster" else "laboratory"
+        core = _key(" ".join(words[:-1]))
+        found = [u for u in units if u["kind"] == kind and (core in _unit_names(u) or _starts(u, core))]
+    return found[0] if len(found) == 1 else None
+
+
+def _called_as(unit: dict) -> str:
+    code = unit.get("code")
+    return f"{unit['name']} ({code})" if code and f"({code})" not in unit["name"] else unit["name"]
+
+
+def _cluster_of(units: Sequence[dict], unit: dict) -> Optional[dict]:
+    by_id = {str(u["id"]): u for u in units}
+    seen = set()
+    while unit and str(unit["id"]) not in seen:
+        seen.add(str(unit["id"]))
+        unit = by_id.get(str(unit.get("parent_id")))
+        if unit and unit["kind"] == "cluster":
+            return unit
+    return None
+
+
+# words that say nothing about the subject, and the everyday names of a few subjects
+_NOT_TOPIC = frozenset("the a an and of for in on research technology technologies system systems defence drdo".split())
+_SAME_AS = {"ai": "artificial intelligence", "uav": "unmanned", "uavs": "unmanned", "drone": "unmanned",
+            "drones": "unmanned", "tank": "armoured", "tanks": "armoured"}
+
+
+def _on_topic(view: View, typed: str) -> List[dict]:
+    """Units whose name or published description has every word of the subject."""
+    words = [x for w in typed.split() if w not in _NOT_TOPIC for x in _SAME_AS.get(w, w).split()]
+    stems = [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words]
+    if not stems:
+        return []
+    found = []
+    for unit in view.directory or view.units:
+        text = " ".join(listing._words(f"{unit['name']} {unit.get('about') or ''}"))
+        if unit.get("about") and all(re.search(r"\b" + s + (r"\b" if len(s) <= 3 else ""), text) for s in stems):
+            found.append(unit)
+    return found
+
+
+def _unit_fact(ask: Ask, view: View, labels: Mapping[str, str], history: Sequence[str]) -> Optional[str]:
+    units = list(view.directory or view.units)
+    if ask.kind == "topic":
+        if _subject_project(view, ask.subject, history):
+            return _project_fact(Ask("partners", subject=ask.subject), view, labels, history)
+        found = _on_topic(view, ask.subject)
+        wanted = "cluster" if ask.noun == "cluster" else "laboratory"
+        found = [u for u in found if u["kind"] == wanted] or found
+        if not found:
+            return None                        # not in any published description: the documents may say
+        lines = []
+        for u in found[:SHOWN]:
+            above = _cluster_of(units, u)
+            place = f", {above['name']}" if above else ""
+            lines.append(f"- **{_called_as(u)}**{place}" + (f": {u['about']}" if len(found) <= 4 else ""))
+        return "\n".join([f"From the published descriptions, on {ask.subject}:", ""] + lines)
+
+    unit = _unit_named(view, ask.subject, history)
+    if unit is None:
+        described = _department_fact(ask, view, labels)
+        if described:
+            return described
+        whole = {_key(labels["org_name"]), _key(labels.get("org_short_name") or "")}
+        if ask.kind != "about" or not view.directory or _key(ask.subject) not in whole:
+            return None
+        clusters = sorted(u["name"] for u in units if u["kind"] == "cluster")
+        labs = sum(u["kind"] == "laboratory" for u in units)
+        return "\n".join([f"{labels['org_name']} has {_plural(len(clusters), labels['unit_cluster'])} and "
+                          f"{_plural(labs, labels['unit_laboratory'])}.", ""] + _bullets(clusters))
+
+    name = _called_as(unit)
+    above = _cluster_of(units, unit)
+    if ask.kind == "which_cluster":
+        if unit["kind"] == "cluster":
+            return f"{name} is itself a {labels['unit_cluster'].lower()}."
+        return f"{name} belongs to the {_called_as(above)}." if above else None
+    if ask.kind == "where":
+        if not unit.get("town"):
+            return None
+        verb = "has its headquarters in" if unit["kind"] == "cluster" else "is in"
+        return f"{name} {verb} {unit['town']}."
+    if not unit.get("about"):
+        return None                            # nothing published about it: leave it to the document search
+    kind = labels.get(f"unit_{unit['kind']}", "unit").lower()
+    place = f" in the {above['name']}" if above else f" of {labels['org_name']}"
+    parts = [f"**{name}** is a {kind}{place}.", "", unit["about"]]
+    if unit["kind"] == "cluster":
+        inside = _below(units, unit)
+        labs = sorted(_called_as(u) for u in units if str(u["id"]) in inside and u["kind"] == "laboratory")
+        if labs:
+            parts += ["", f"Its {_plural(len(labs), labels['unit_laboratory'])}:", ""] + _bullets(labs)
+    return "\n".join(parts)
+
+
+def _department_fact(ask: Ask, view: View, labels: Mapping[str, str]) -> Optional[str]:
+    """"Tell me about the coatings department": its description, only for a department this person sees on screen."""
+    if ask.kind != "about" or not {"department", "dept", "division"} & set(ask.subject.split()):
+        return None
+    _, departments = _find_places(view, ask.subject)
+    if len(departments) != 1 or not departments[0].get("about"):
+        return None
+    found = departments[0]
+    kind = labels["unit_department"].lower()
+    return "\n".join([f"**{found['name']}** is a {kind} of {found['unit']}.", "", found["about"]])
+
+
+def _published_units(ask: Ask, view: View, labels: Mapping[str, str]) -> Optional[str]:
+    """"How many laboratories are there?", "list the labs under the naval cluster": the same answer for everyone."""
+    scope, where = list(view.directory), f"in {labels['org_name']}"
+    if ask.subject:
+        top = _unit_named(view, ask.subject)
+        if top is None:
+            return None
+        inside = _below(scope, top)
+        scope = [u for u in scope if str(u["id"]) in inside and str(u["id"]) != str(top["id"])]
+        where = f"under the {top['name']}"
+    kinds = ("laboratory", "cluster") if ask.noun == "unit" else (ask.noun,)
+    word = "unit" if ask.noun == "unit" else labels[f"unit_{ask.noun}"]
+    names = sorted(_called_as(u) for u in scope if u["kind"] in kinds)
+    if not names:
+        return f"There is no {word.lower()} {where}."
+    head = f"There {'is' if len(names) == 1 else 'are'} {_plural(len(names), word)} {where}."
+    if ask.kind == "count":
+        return head
+    # a list a person asked for is given in full (an organisation has a few dozen units, not thousands)
+    return "\n".join([head, ""] + [f"- {n}" for n in names])
 
 
 # ------------------------------------------------------------------ replying
@@ -260,12 +468,14 @@ def _bullets(items: Sequence[str]) -> List[str]:
 
 
 def _count_or_list(ask: Ask, view: View, labels: Mapping[str, str]) -> Optional[str]:
+    if ask.noun in ("laboratory", "cluster", "unit") and view.directory:
+        return _published_units(ask, view, labels)
     units, depts, projects = list(view.units), _departments(view), list(view.projects)
     where = _where(view, labels)
     if ask.subject:
         found_units, found_depts = _find_places(view, ask.subject)
         if len(found_units) == 1:
-            inside = _below(view, found_units[0])
+            inside = _below(view.units, found_units[0])
             units = [u for u in units if str(u["id"]) in inside and u is not found_units[0]]
             depts = [d for d in depts if d["unit_id"] in inside]
             where = f"under {found_units[0]['name']}"
@@ -451,6 +661,8 @@ def reply(ask: Ask, view: View, labels: Mapping[str, str], history: Sequence[str
     """The answer, or None when it names nothing this person can see (the question then goes to the document search)."""
     if ask.kind == "howto":
         return how_to(ask.noun, view.role, labels)
+    if ask.kind in ("about", "which_cluster", "where", "topic"):
+        return _unit_fact(ask, view, labels, history)
     if ask.kind in ("count", "list"):
         # "how many people are in CDTRS?" is about a project's team, not a department
         if ask.noun == "people" and ask.subject:

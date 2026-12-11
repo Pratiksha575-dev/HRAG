@@ -154,5 +154,6 @@ def get_session(session_id: UUID, user: CurrentUser = Depends(get_current_user))
         # department DISPLAY NAMES only (never ids): the same thing the live answer showed
         r["restricted_depts"] = sorted(names[i] for i in meta.get("restricted_dept_ids", []) if i in names)
         r["citations"] = meta.get("citations", [])      # server-side restricted ids are never sent
+        r["charts"], r["note"] = meta.get("charts", []), meta.get("note", "")
         out.append(r)
     return out

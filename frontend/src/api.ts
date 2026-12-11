@@ -68,19 +68,24 @@ export async function downloadFile(path: string, filename: string): Promise<void
 export const upload = <T,>(p: string, f: FormData) => call<T>("POST", p, undefined, f);
 
 export interface Citation { n?: number; chunk_id?: number | null; document_id?: string; filename?: string; department?: string; level?: string; snippet?: string; [k: string]: unknown }
+export interface ChartSpec {
+  type: "bar" | "line" | "pie"; title: string; x: string; unit: string; labels: string[];
+  series: { name: string; values: (number | null)[] }[]; source: number; filename: string;
+}
 export interface ChatReply {
+  charts?: ChartSpec[]; note?: string;
   session_id: string; message_id: string; status: "answered" | "restricted" | "no_match" | "guard_blocked" | "smalltalk" | "general" | "listing";
   suggestions?: string[]; clarify?: boolean;
   answer: string; citations: Citation[]; restricted: { dept_names: string[]; can_request_access: boolean } | null;
 }
-export interface Dept { id: string; name: string; rag_schema: string; branch_id?: string; audit_wide?: boolean }
-export interface Branch { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; departments: Dept[] }
+export interface Dept { id: string; name: string; rag_schema: string; branch_id?: string; audit_wide?: boolean; about?: string | null }
+export interface Branch { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; town?: string | null; about?: string | null; departments: Dept[] }
 export const LEVELS = ["public", "cluster", "lab", "internal", "confidential"] as const;
 export type LevelName = (typeof LEVELS)[number];
 
 /* ---------------------------------------------------------------- streaming chat (NDJSON) */
 export type StreamEvent =
-  | { type: "stage"; stage: "searching" | "writing" | "verifying" }
+  | { type: "stage"; stage: "searching" | "reading" | "writing" | "verifying"; done?: number; total?: number }
   | { type: "sources"; citations: Citation[] }
   | { type: "token"; text: string }
   | ({ type: "final" } & ChatReply & { timings_ms?: { retrieval: number; generation: number; total: number } })
@@ -131,8 +136,8 @@ export const viewDocument = (id: string, chunk?: number) => get<DocView>(`/docum
 
 /* ---------------------------------------------------------------- explorer and dashboard */
 export interface ExploreProject { id: string; name: string; reference: string | null; owner: boolean; partners: number }
-export interface ExploreDept { id: string; name: string; heads: string[]; people: number; projects: ExploreProject[]; documents: number | null }
-export interface ExploreUnit { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; heads: string[]; departments: ExploreDept[] }
+export interface ExploreDept { id: string; name: string; about?: string | null; heads: string[]; people: number; projects: ExploreProject[]; documents: number | null }
+export interface ExploreUnit { id: string; name: string; kind: UnitKind; code: string | null; parent_id: string | null; about?: string | null; heads: string[]; departments: ExploreDept[] }
 /* ---------------------------------------------------------------- requests, co-working and the bell */
 export interface News { inbox: number; mine: number; grants: number; cowork: number; accounts: number; total: number }
 export const NO_NEWS: News = { inbox: 0, mine: 0, grants: 0, cowork: 0, accounts: 0, total: 0 };

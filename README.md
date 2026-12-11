@@ -25,7 +25,7 @@ Client version **0.3.0**. This page is the starting point for everyone; deeper m
    ```
 
 4. Double-click `start_backend.bat` (keep it open), then `start_frontend.bat`. The server address is
-   `http://localhost:8000`. Sign in as `dg.niart`, `head.cai.ml` or `sci.cai.ml`
+   `http://localhost:8000`. Sign in as `admin`, `head.cai.ml` or `sci.cai.ml`
    (more in `docs/NIART_LOGINS.md`).
 
 **Working on the code.** Make your own branch (`git checkout -b my-change`) and never commit `.env`. Start with
@@ -200,6 +200,7 @@ password; the theme switch is below the menu.
 | Go from a project to its files | **Explorer**: open a department, then **Open its documents** on the department or on a project |
 | Add a person | Heads and directors: **Administration > Accounts > ask for a new account**. Headquarters approves it |
 | Let a staff member read confidential files | **Administration > People**: set clearance (set it back to remove) |
+| Add or edit information about a cluster, laboratory or department | **Administration > Structure > Add details** (or **Details**): description, and for units the short form and town. Headquarters: any; a director: their own unit and below; a head of department: their department. It shows in **Explorer**, and VYOMA can answer from it |
 
 ## 6. Asking VYOMA
 
@@ -213,9 +214,16 @@ password; the theme switch is below the menu.
 | *hello*, *what can I see?* | An instant reply |
 | *list the documents shared with me* (or by a department, or for a project) | An instant list; numbers open the files |
 | *explain in detail* | A longer answer to your previous question |
+| *total budget*, *difference in loss % of A and B*, *average*, *highest*, *profit this month*, *change between 30 and 120 days* | Worked out by HRAG from the tables in your files (not by the AI model), with every figure used |
+| *draw a line chart of adhesion against time*, *pie chart of the budget* | A bar, line or pie chart drawn from your files. The **Chart type** list on the chart redraws it as column, horizontal bar, line, area, pie or doughnut (those that suit the figures), with a table view and *Save picture* |
+| *summarise this report*, *explain the X project*, *compare these two* | The whole of the files is read (as far as you may), then explained in VYOMA's own words. The headings follow what the document is about |
+| *give me insights from the exposure readings*, *anything unusual in this data?*, *average of each material* (a large sheet) | HRAG reads every row and says what stands out: differences between groups, change over time, figures that move together, odd readings, blanks, with charts. Rows are not listed |
+| *which material degraded the most?*, *which lost the most strength?* (a large sheet) | How far each group moved from the first stage to the last, figure by figure |
+| The model says "not found" but the lines are there | The matching lines are quoted word for word, with their sources |
 | *what risks are noted?* right after asking about a project | An answer about that same project |
 | *how many projects are there?*, *list all labs*, *who owns X?*, *who is working on it?*, *who heads my department?* | An instant reply from the organisation's records, limited to what your screens show |
 | *how do I upload a document?*, *what are the privacy levels?* | Instant instructions that fit your role |
+| *what does DMRL do?*, *tell me about the naval cluster*, *which cluster is NMRL in?*, *where is NSTL?*, *which lab works on sonar?* | An instant reply from the published descriptions of the units |
 
 **Ask about projects and files.** Above the question box, *Ask about projects or files...* opens a list of the
 projects and files you can see (the same ones as on *Documents*, which also has an *Ask* link beside every file and one
@@ -224,11 +232,29 @@ through one report, workbook or deck, or two related ones. Wording does not have
 even if the question is phrased differently. It only narrows the search: you still get nothing you may not read, and a
 file that holds restricted passages shows the usual *restricted* notice. Choosing is recorded in the audit log (the
 choice, never the text). The x on the chip, or *New chat*, goes back to everything.
+The list shows how many files of each project you can read (*No files you can read* if none). Asking about a project
+that holds no file at all gets a reply saying so, with its owning department and partners.
 
 **Your conversations.** Hover over a conversation in *History* (on a small screen the buttons are always there) to rename
 or delete it. Under each of your questions are **Edit** (replaces that question and everything after it with the new
 reply) and **Delete** (removes the question and its reply). Deleting cannot be undone; access requests you already sent
 stay. Nobody else can see or change your conversations.
+
+**Figures and charts** come from tables: Excel and CSV sheets, tables in Word, PowerPoint and PDF files, and the data
+behind Office charts. A table needs a header row naming its columns. When a file does not hold what the question needs
+(for example costs but no revenue for a profit), VYOMA says so. Restricted passages are never added up; the answer says
+when a file holds some.
+
+**Summaries and explanations** read every passage you may read of the files meant (up to eight at a time). A long file is
+read part by part first, which takes a while the first time (about half a minute for every few pages without a graphics
+card); the notes are kept, so the next request is much quicker. Figures in a summary are checked against the files; the
+wording is the model's own, so check important points.
+
+**Large sheets of readings** (20 rows or more, with a header row) are not sent to the AI model: HRAG reads every row and computes the overview and the answers itself. It reports patterns, not causes. Columns it recognises: words that sort the readings into up to 12 kinds (material, batch), a stage the readings are taken along (days, hours, cycles) and the measured figures. To try it: `data/drdo/docs/nmrl/NM-T2_exposure_readings.xlsx` (invented, 144 rows, 10 columns; `python data\drdo\build_experiment.py` rewrites it).
+
+**Laboratories and clusters.** When units have descriptions (the DRDO structure does), everyone who is signed in can
+ask what a laboratory or cluster does, which cluster it belongs to, where it is and which one works on a subject. Only
+the name, short form, description, cluster and town are told: never heads, departments, people, counts or files.
 
 Organisation questions are recognised only in common wordings like those above; anything else is searched for in the
 documents. Questions work best when they name the project or subject. Without a graphics card an answer takes roughly 15 to 45
@@ -377,7 +403,7 @@ Run these from `backend\` as `..\.venv\Scripts\python.exe -m app.cli <command>`.
 | `check-ollama` | Checks that the AI models answer |
 | `import-org FOLDER [--check\|--replace\|--require-change]` | Loads an organisation from a folder |
 | `reindex` | Reads and cuts all stored documents again (after an update that improves this) |
-| `empty-data documents\|everything` | Deletes data; cannot be undone |
+| `empty-data documents\|everything` | Deletes data and starts the activity log afresh; cannot be undone |
 
 **Backup** (into the `backups` folder):
 
@@ -397,7 +423,7 @@ A DRDO structure (organisation, seven clusters, 51 laboratories; departments, pr
 kept on the office machines only: `data/drdo/`, see `docs/DRDO_STRUCTURE.md`.
 It also holds a small TEST set for two laboratories (NMRL and DMRL: two departments each, ten test accounts, four
 projects and eight invented documents: two Excel workbooks (one with a chart), a PDF report with graphs and a PowerPoint
-deck with a chart, table and flow diagram per laboratory). `python data\drdouild_test_docs.py` rewrites them (developer
+deck with a chart, table and flow diagram per laboratory). `python data\drdo\build_test_docs.py` rewrites them (developer
 tool: needs openpyxl, python-pptx and matplotlib; the application needs none). Remove the test folder content when real data arrives.
 
 **Your own.** Sign in as headquarters, **Administration > Settings > Import your organisation**: download the example
@@ -417,7 +443,7 @@ Sign-in names: `docs/NIART_LOGINS.md`. Questions with expected results: `docs/NI
 
 | Sign in as | Role |
 |---|---|
-| `dg.niart` | Headquarters |
+| `admin` | Headquarters |
 | `dg.computing` | Cluster director general |
 | `dir.cai` | Laboratory director |
 | `head.cai.ml`, `head.cai.dl` | Department heads |
@@ -425,13 +451,15 @@ Sign-in names: `docs/NIART_LOGINS.md`. Questions with expected results: `docs/NI
 | `sci.cai.ml`, `sci.esrl.battery` | Scientists |
 | `head.hr` | Headquarters division head |
 
-**Showing the app.** With the NIART sample loaded and the server running, double-click `HRAG_demo.bat`. It signs in as
-sample users and asks questions, requests access, approves and denies, gives and revokes grants, starts co-working and
-asks for an account. Several of these are left waiting for you to accept by hand, and you show all of it with **two
-sign-ins**: `head.cai.ml` (a department head) and `dg.niart` (headquarters). The app can be opened twice, one window
-for each, so you never sign out. It ends with the steps to follow (also saved as `HRAG_demo_steps.txt`). It asks for the
-sample accounts' password, takes a few minutes the first time, and does not repeat what is already there. It changes the data of the server you point it at: take a backup first
-(section 12) if you want to return to the clean sample.
+**Showing the app (the demo).** With the DRDO structure and its test departments loaded (`data\drdo`) and Ollama
+running, double-click `HRAG_demo.bat` (it starts the server if it is off). It asks for the headquarters password and a password to give
+the ten test accounts. Then it uploads the test files and a few notes, asks VYOMA every kind of question (greetings,
+laboratories and clusters, figures, charts, summaries, comparisons, restricted and not-found ones), and creates access
+requests, grants (including one given and revoked), co-working invitations and account requests: some finished, some left
+waiting for you. You check it all with **two sign-ins**, `head.nmrl.coatings` and your headquarters account. Every answer
+is saved in `HRAG_demo_report.txt`, with a CHECK line where the right answer is known, and what is left for you in
+`HRAG_demo_steps.txt`. `HRAG_demo.bat quick` leaves out the slow summaries. Without a graphics card it takes 15 to 40
+minutes. It changes the data of the server you point it at, so take a backup first (section 12).
 
 **Meridian Institute** (`data/demo_org/`): a smaller sample with 3 laboratories, 9 departments and the same kind of
 documents: from `backend\`, `..\.venv\Scripts\python.exe ..\data\demo_org\seed_demo.py --password "<choose one>"`.
@@ -440,6 +468,43 @@ Logins and a demo script: `docs/DEMO.md`.
 ## 14. Configuration
 
 Settings are lines in `.env` on the server; restart the backend after changing them.
+
+### Installing Ollama and the models
+
+`HRAG_ai_setup.bat` does it. On a PC with internet, double-click it: it downloads Ollama 0.40.21 and the models
+(`nomic-embed-text`, `llama3.2`, `llava:7b`, `qwen3.5:4b`, `qwen3.5:9b`, `gpt-oss:20b`, about 35 GB) into the folder
+`HRAG_ai` beside it, after asking. Copy the bat and that folder to the server (an NTFS or exFAT drive), double-click it
+there and choose Install; it checks every file before using it. `HRAG_ai_setup.bat check` only reports what is there,
+and `HRAG_ai_setup.bat download gpt-oss:20b` fetches only what you name.
+
+### Changing the AI model
+
+Double-click `HRAG_model.bat` on the server, type the number of the model, and restart the backend. Nothing else changes:
+documents do not need re-loading, because search uses its own model (`nomic-embed-text`).
+
+A server without internet gets a model from a PC that has it. On the internet PC:
+
+```powershell
+ollama pull gpt-oss:20b
+```
+```powershell
+.\HRAG_model.bat pack gpt-oss:20b E:\models-to-carry
+```
+
+Carry the folder across and, on the server:
+
+```powershell
+.\HRAG_model.bat add E:\models-to-carry
+```
+
+The server needs an Ollama as new as the internet PC's, or newer. Bigger models want a graphics card: `qwen3.5:9b`
+or `gpt-oss:20b` on a 16 GB card. With such a card also set these in `.env`, so long documents are read in bigger
+pieces and detailed answers are not stopped early:
+
+```
+HRAG_NUM_CTX=8192
+HRAG_DETAIL_TOKENS=1200
+```
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -458,6 +523,7 @@ Settings are lines in `.env` on the server; restart the backend after changing t
 | `HRAG_HISTORY_TURNS` | 3 | Earlier questions of a conversation taken into account |
 | `HRAG_PUBLIC_ORG_WIDE` | true | Institute-wide content visible to the whole organisation |
 | `HRAG_MAX_UPLOAD_MB` / `HRAG_CHUNK_CHARS` | 25 / 900 | Largest upload / passage size |
+| `HRAG_THINK` | `false` | Let a "thinking" model (for example qwen3.5) reason before answering; much slower |
 | `HRAG_VISION_MODEL` | `llava:7b` | Ollama model that describes pictures inside Excel and PowerPoint files; empty = skip pictures |
 | `HRAG_VISION_MAX_PICTURES` / `HRAG_VISION_TIMEOUT` / `HRAG_VISION_MIN_BYTES` | 6 / 180 / 8000 | Pictures read per file / seconds per picture / smaller images (logos) are ignored |
 | `HRAG_CORS_ORIGINS` | `*` | Allowed browser origins |
@@ -513,9 +579,10 @@ They use a stand-in embedder and AI model, so Ollama is not needed.
 | `backend/app/retrieval.py` | Scoped search (database filter, vectors, keywords) |
 | `backend/app/chat_service.py`, `answering.py`, `guard.py` | Question to checked answer |
 | `backend/app/listing.py`, `smalltalk.py`, `suggest.py`, `viewer.py` | Shared-file lists, greetings, suggestions, source viewer |
-| `backend/app/orgfacts.py` | Organisation and how-to questions answered without the model |
+| `backend/app/orgfacts.py` | Organisation, laboratory and how-to questions answered without the model |
+| `backend/app/tables.py`, `datasets.py`, `quotes.py`, `summaries.py` | Calculations and charts; large-sheet insights; quoted lines; whole-file summaries |
 | `backend/app/routers/` | The web interface (interactive list at `http://<server>:8000/docs`) |
-| `db/001...014_*.sql` | Schema and migrations, applied in order; never edit an applied one |
+| `db/001...018_*.sql` | Schema and migrations, applied in order; never edit an applied one |
 | `frontend/src`, `frontend/electron` | React screens and the desktop shell |
 | `data/` | Sample organisations, importer format, optional large test corpus |
 | `scripts/` | Build, update, backup, network and offline scripts |
@@ -537,7 +604,8 @@ how to carry them there. `CLAUDE.md` records the project's decisions and history
 | `docs/MANUAL_TEST.md` | Checks to do by hand |
 | `docs/NIART_LOGINS.md`, `docs/NIART_TESTS.md` | NIART sign-ins and questions |
 | `docs/DEMO.md`, `docs/DEMO_TESTS.md` | Meridian demo |
-| `HRAG_demo.bat` | Fills the NIART sample with activity to show the app |
+| `HRAG_demo.bat` | Runs through the app on the DRDO test departments and leaves cases to finish by hand |
+| `HRAG_ai_setup.bat`, `HRAG_model.bat` | Install Ollama and the models; choose the answering model |
 | `data/README_IMPORT.md`, `data/README.md` | Import format; large dataset pipeline |
 | `frontend/README.md` | The desktop app, HTTPS and certificate pinning |
 
@@ -560,7 +628,10 @@ how to carry them there. `CLAUDE.md` records the project's decisions and history
 
 - The answer check catches patterns (figures, identifiers, names, unsupported claims), not meaning. A small model can still
   attach a true figure to the wrong thing. A larger model on a graphics card does better.
-- Questions that ask the model to compare or calculate figures are the weakest. Questions about *risks* are weak too:
+- Calculations and charts need tables with a header row; a figure written only in running text, or in a picture, is not
+  added up. Comparisons in words (not figures) rest on the model and are the weakest.
+- Reading a very long document (a few hundred pages) for the first time takes many minutes without a graphics card.
+- Questions that ask the model to compare or calculate from running text are still weak. Questions about *risks* are weak too:
   the small model can list the problem a project sets out to solve as one of its risks.
 - A script that asks the server to close the connection after each request (`Connection: close`) can lose the end of a
   very large reply on Windows. The desktop app and browsers keep the connection open and are not affected.

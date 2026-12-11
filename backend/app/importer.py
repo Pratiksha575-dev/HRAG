@@ -76,7 +76,8 @@ def _spreadsheets(folder: Path, out: dict) -> None:
         kind = (r.get("type") or r.get("kind") or "laboratory").lower()
         out["units"].append({"key": r.get("key") or r.get("name"), "name": r.get("name"),
                              "kind": KIND_WORDS.get(kind, kind), "parent": r.get("parent") or None,
-                             "code": r.get("code") or None})
+                             "code": r.get("code") or None, "town": r.get("town") or None,
+                             "about": r.get("about") or None})
     for r in _csv(folder / "departments.csv"):
         out["departments"].append({"key": r.get("key") or r.get("name"), "unit": r.get("unit"), "name": r.get("name"),
                                    "audit_wide": _flag(r.get("reads_activity_log"))})
@@ -121,6 +122,7 @@ def read(folder: Path, document_paths: Optional[set] = None) -> dict:
     out = {"folder": folder, "profile": dict(data.get("profile") or {})}
     for name in ("units", "departments", "people", "projects", "grants"):
         out[name] = list(data.get(name) or [])
+    out["retired"] = [str(n) for n in data.get("retired") or []]
     _spreadsheets(folder, out)
     out["documents"] = _csv(folder / "documents.csv")
 
@@ -266,11 +268,27 @@ def _load_structure(conn, spec: dict, password_for: Callable[[str], str], requir
         u = next(x for x in pending if not x.get("parent") or x["parent"] in ids["unit"])
         pending.remove(u)
         row = _one(conn, "SELECT id FROM branches WHERE name = %s", (u["name"],))
+        for old in u.get("former_names") or []:
+            row = row or _one(conn, "SELECT id FROM branches WHERE name = %s", (old,))
+        values = (u["name"], u.get("kind", "laboratory"), u.get("code"), ids["unit"].get(u.get("parent")),
+                  u.get("town") or None, u.get("about") or None)
         if not row:
-            row = _one(conn, "INSERT INTO branches(name, kind, code, parent_id) VALUES (%s,%s,%s,%s) RETURNING id",
-                       (u["name"], u.get("kind", "laboratory"), u.get("code"), ids["unit"].get(u.get("parent"))))
+            row = _one(conn, "INSERT INTO branches(name, kind, code, parent_id, town, about) "
+                             "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id", values)
             stats["units"] += 1
+        elif u.get("update"):                       # the file is the authority for this unit (name, place, notes)
+            conn.execute("UPDATE branches SET name = %s, kind = %s, code = %s, parent_id = %s, "
+                         "town = CASE WHEN about_edited THEN town ELSE %s END, "
+                         "about = CASE WHEN about_edited THEN about ELSE %s END WHERE id = %s", values + (row["id"],))
         ids["unit"][u["key"]] = row["id"]
+
+    for name in spec.get("retired") or []:          # closed or merged units go only when nothing at all is in them
+        conn.execute("DELETE FROM branches b WHERE b.name = %s "
+                     "AND NOT EXISTS (SELECT 1 FROM departments d WHERE d.branch_id = b.id) "
+                     "AND NOT EXISTS (SELECT 1 FROM branches c WHERE c.parent_id = b.id) "
+                     "AND NOT EXISTS (SELECT 1 FROM users u WHERE u.branch_id = b.id) "
+                     "AND NOT EXISTS (SELECT 1 FROM grants g WHERE g.grantee_type = 'branch' AND g.grantee_id = b.id)",
+                     (name,))
 
     dept_unit = {}
     for d in spec["departments"]:
@@ -344,11 +362,8 @@ def run(spec: dict, password, *, require_change: bool = False, replace: bool = F
     with db.connection() as conn:
         if replace:
             log(f"emptied: {maintenance.empty(conn, 'everything')}")
-            conn.execute("DELETE FROM audit_log")       # a new organisation starts with a clean record: only this import is logged next
-            log("audit log cleared")
+            log("activity log started afresh")
             if keep_only:
-                conn.execute("UPDATE audit_log SET user_id = NULL WHERE user_id IN (SELECT id FROM users WHERE id <> %s)",
-                             (keep_only,))
                 conn.execute("DELETE FROM users WHERE id <> %s", (keep_only,))
         ids = _load_structure(conn, spec, password_for, require_change, stats)
         audit.log(conn, actor_id, "import_organisation",

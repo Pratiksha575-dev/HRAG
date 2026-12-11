@@ -336,6 +336,12 @@ project it names has to be one the person can see; anything else ("what is the b
 search. "It" means the one project named earlier in the conversation. How-to replies fit the role and use the
 organisation's own titles. These replies have the status *smalltalk*.
 
+**Laboratories and clusters.** "What does DMRL do?", "which cluster is NMRL in?", "where is NSTL?" and "which lab
+works on sonar?" are answered from the published face of the organisation: each unit's name, short form, description,
+cluster and town. This is the one thing the chat tells that a person's screens may not: it is the same for everyone who
+is signed in, it exists only when descriptions were written (the DRDO structure has them), and it never holds heads,
+departments, people, counts or files. A name that is not a unit's goes to the document search.
+
 ### Your own conversations
 
 A person can rename or delete their conversations, delete one question together with its reply, and edit a question
@@ -559,7 +565,8 @@ added before this have no stored original.
 
 HQ can remove the sample data and feed the organisation's own: **documents** (all documents, chats and requests; keeps
 the structure and people) or **everything** (also units, departments, people except HQ accounts, projects, grants and
-names). In the app it needs the exact confirmation phrase and the password; from the command line:
+names). Either way the activity log starts afresh, leaving one entry that says who emptied the data (so it never
+describes things that no longer exist); replacing the organisation by import does the same. In the app it needs the exact confirmation phrase and the password; from the command line:
 `python -m app.cli empty-data documents|everything`. It cannot be undone.
 
 ---
@@ -680,3 +687,40 @@ still re-checks every candidate. Inside a chosen file or project the cosine floo
 against a differently worded question) and six sources are used; the answer rules and the output guard still say "not found"
 when the sources do not hold the answer. The organisation and "documents shared with me" shortcuts are skipped. The audit
 `query` entry records the focus ids (never text). `tests/test_focus_api.py` covers narrowing, no widening, unknown ids, audit.
+
+If nothing readable and nothing hidden matches and the chosen projects hold no file at all, the reply says they are empty
+(`chat_service._empty_choice`; project names, owner and partners only for projects on the caller's own Projects list). A
+project holding only unreadable files is never called empty: it stays "restricted". `GET /documents/project-counts` gives
+the picker the number of files per project with at least one passage the caller may read (scope filter + `decide()`).
+
+## Figures, charts, summaries and quoted lines (Dec 2026)
+
+All four work only on passages that passed the same two checks as ordinary search (SQL scope pre-filter, then
+`policy.decide()` per passage). `retrieval.document_passages` loads every readable passage of a file and reports which
+files also hold passages the caller may not read, so the answer can say it covers only part of them.
+
+- **Figures and charts** (`app/tables.py`): table lines (`a | b | c`) and chart-data lines are parsed from the passages;
+  totals, differences, averages, highest/lowest, change over stages, shares and profit are computed in code. The model is
+  not called (status `answered`, `meta.charts` holds chart specs which the client draws as SVG).
+- **Large sheets** (`app/datasets.py`): a table of 20 rows or more is read in full (all readable passages put back
+  together) and its overview is computed: kinds, stages, change over stages, correlations inside each kind, readings
+  far from their neighbours, blanks, charts of averages. Questions about averages, rankings, differences, counts and
+  charts of such a sheet are answered the same way. A summary that covers other files too gives the model this
+  overview in place of the rows. No model is called for the sheet itself.
+- **Summaries, explanations, comparisons** (`app/summaries.py`): the whole readable text of the files is given to the
+  model; when it does not fit the context window it is noted part by part first. Notes are cached in `summary_cache`
+  (db/016) under a hash of the exact text read, and go when the document goes. The output is checked by
+  `guard.check_summary` (citations and figures only). The headings are not fixed: the model is asked to take them
+  from the document (section titles found in the text are listed to it) and to write sentences rather than lines.
+- **Quoted lines** (`app/quotes.py`): when the model answers "not found" although the passages use every key word of the
+  question, the matching lines are copied word for word.
+- **Streaming**: a refusal is not streamed while it is being written, and the model is stopped when it repeats itself.
+
+Units also carry `town` and `about` (db/017): the explorer shows the description, and the town is only told when
+somebody asks the chat where a unit is; an import file may mark a unit `update` (the file
+is the authority for it), give `former_names`, and list `retired` units, which are removed only when empty.
+
+Units and departments can be described in **Administration > Structure** (db/018: `departments.about`). Units: HQ and
+the director above them (`PATCH /org/branches/{id}`); departments: also their own head. A unit edited there is marked
+`about_edited`, and importing a file again no longer overwrites its description or town. A unit's description is told
+by the chat to anyone signed in; a department's only to people whose own screens show that department.

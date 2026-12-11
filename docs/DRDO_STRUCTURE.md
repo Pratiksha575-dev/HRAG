@@ -1,14 +1,27 @@
 # DRDO structure in HRAG
 
-DRDO as the organisation, its seven technology clusters and their 51 laboratories. Built from
+DRDO as the organisation, its seven technology clusters and their 49 laboratories. Built from
 the names DRDO publishes by `data/drdo/build_drdo.py` into `data/drdo/org.json`.
 
 **What is not here, on purpose.** Departments, projects and people of the laboratories are not public, so none are
-invented. Headquarters keeps the demonstration divisions and accounts so the application can be tried at once. Feed the
-rest from CSV when you have it.
+invented. Feed them from CSV when you have them.
 
-**Check the cluster of each laboratory** against your own records: it follows DRDO's published technology clusters as
-far as the public pages show them. Correct anything in Administration > Structure, or in the CSV.
+**Where this comes from.** Names, short forms and clusters follow the technology cluster pages on drdo.gov.in and
+DRDO's list of establishments dated 20.08.2026; the one or two lines about each unit are our own summaries of DRDO's
+pages, read on 10.12.2026. Check them against your own records: a laboratory's cluster can be corrected in
+Administration > Structure.
+
+**Years and extra lines.** Cluster descriptions follow DRDO's technology cluster pages. For DMRL's year and spin-offs
+and ADE's year the source is DRDO's own notices and pages, and for NMRL's origin DRDO's history page. The other
+founding years (GTRE, CEMILAC, ARDE, CVRDE, PXE, DLRL, IRDE, LRDE, DRDL, DFRL) come from Wikipedia, so check them
+before relying on them. Where sources disagreed or none was found, no year is shown.
+
+**Units with weaker evidence.** CHESS, DIBER, DIHAR and DRL are not on the current cluster pages (they are in the list of
+establishments, and their cluster here is our best reading). The DFRL entry keeps the name in DRDO's list; one other DRDO
+page calls it the Defence Institute of Biodefence Technology. DYSL-QT is shown at Pune; the list gives a Mumbai address.
+
+**Updating an older load.** Importing this folder again (without `--replace`) renames and moves units to match, adds the
+new ones and removes closed ones (ATR, DARE, LASTEC, ANURAG, DTRL, SITAR, JCB, PGAD) only where they hold nothing.
 
 ## Loading it
 
@@ -30,76 +43,58 @@ keys to use in `departments.csv` (`unit` column) are the keys in `org.json` (for
 
 ## Sign-ins at headquarters
 
-`dg.drdo` (headquarters, sees everything), and `head.<division>` / `staff.<division>` for the eight divisions, as in
-`docs/NIART_LOGINS.md`. The first password is what you type at import time.
+An import keeps the headquarters accounts that already exist, so sign in as before (for example `admin`).
 
 ## Clusters and laboratories
 
-| Cluster | Laboratory | Town |
+| Cluster (short form) | Laboratory (short form) | Town |
 |---|---|---|
-| Aeronautical Systems Cluster | Aeronautical Development Establishment (ADE) | Bengaluru |
-| Aeronautical Systems Cluster | Aerial Delivery Research & Development Establishment (ADRDE) | Agra |
-| Aeronautical Systems Cluster | Aeronautical Test Range (ATR) | Chitradurga |
-| Aeronautical Systems Cluster | Centre for Airborne Systems (CABS) | Bengaluru |
-| Aeronautical Systems Cluster | Combat Aircraft Systems Development & Integration Centre (CASDIC) | Bengaluru |
-| Aeronautical Systems Cluster | Centre for Military Airworthiness & Certification (CEMILAC) | Bengaluru |
-| Aeronautical Systems Cluster | Gas Turbine Research Establishment (GTRE) | Bengaluru |
-| Armament & Combat Engineering Systems Cluster | Armament Research & Development Establishment (ARDE) | Pune |
-| Armament & Combat Engineering Systems Cluster | Combat Vehicles Research & Development Establishment (CVRDE) | Chennai |
-| Armament & Combat Engineering Systems Cluster | High Energy Materials Research Laboratory (HEMRL) | Pune |
-| Armament & Combat Engineering Systems Cluster | Proof & Experimental Establishment (PXE) | Balasore |
-| Armament & Combat Engineering Systems Cluster | Research & Development Establishment (Engineers) (R&DE(E)) | Pune |
-| Armament & Combat Engineering Systems Cluster | Terminal Ballistics Research Laboratory (TBRL) | Chandigarh |
-| Armament & Combat Engineering Systems Cluster | Vehicles Research & Development Establishment (VRDE) | Ahmednagar |
-| Armament & Combat Engineering Systems Cluster | Centre for Fire, Explosive & Environment Safety (CFEES) | Delhi |
-| Armament & Combat Engineering Systems Cluster | Centre for High Energy Systems & Sciences (CHESS) | Hyderabad |
-| Armament & Combat Engineering Systems Cluster | Defence Terrain Research Laboratory (DTRL) | Delhi |
-| Electronics & Communication Systems Cluster | Defence Avionics Research Establishment (DARE) | Bengaluru |
-| Electronics & Communication Systems Cluster | Defence Electronics Applications Laboratory (DEAL) | Dehradun |
-| Electronics & Communication Systems Cluster | Defence Electronics Research Laboratory (DLRL) | Hyderabad |
-| Electronics & Communication Systems Cluster | Instruments Research & Development Establishment (IRDE) | Dehradun |
-| Electronics & Communication Systems Cluster | Laser Science & Technology Centre (LASTEC) | Delhi |
-| Electronics & Communication Systems Cluster | Electronics & Radar Development Establishment (LRDE) | Bengaluru |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Advanced Numerical Research & Analysis Group (ANURAG) | Hyderabad |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Centre for Artificial Intelligence & Robotics (CAIR) | Bengaluru |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Microwave Tube Research & Development Centre (MTRDC) | Bengaluru |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Scientific Analysis Group (SAG) | Delhi |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Society for Integrated Circuit Technology & Applied Research (SITAR) | Bengaluru |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Solid State Physics Laboratory (SSPL) | Delhi |
-| Micro Electronic Devices, Computational Systems & Cyber Systems Cluster | Joint Cipher Bureau (JCB) | Delhi |
-| Missiles & Strategic Systems Cluster | Advanced Systems Laboratory (ASL) | Hyderabad |
-| Missiles & Strategic Systems Cluster | Defence Research & Development Laboratory (DRDL) | Hyderabad |
-| Missiles & Strategic Systems Cluster | Research Centre Imarat (RCI) | Hyderabad |
-| Missiles & Strategic Systems Cluster | Integrated Test Range (ITR) | Balasore |
-| Missiles & Strategic Systems Cluster | Programme Air Defence (PGAD) | Hyderabad |
-| Naval Systems & Materials Cluster | Naval Physical & Oceanographic Laboratory (NPOL) | Kochi |
-| Naval Systems & Materials Cluster | Naval Science & Technological Laboratory (NSTL) | Visakhapatnam |
-| Naval Systems & Materials Cluster | Naval Materials Research Laboratory (NMRL) | Ambarnath |
-| Naval Systems & Materials Cluster | Defence Metallurgical Research Laboratory (DMRL) | Hyderabad |
-| Naval Systems & Materials Cluster | Defence Materials & Stores Research & Development Establishment (DMSRDE) | Kanpur |
-| Naval Systems & Materials Cluster | Defence Laboratory, Jodhpur (DLJ) | Jodhpur |
-| Life Sciences Cluster | Defence Food Research Laboratory (DFRL) | Mysuru |
-| Life Sciences Cluster | Defence Institute of Bio-Energy Research (DIBER) | Haldwani |
-| Life Sciences Cluster | Defence Institute of High Altitude Research (DIHAR) | Leh |
-| Life Sciences Cluster | Defence Institute of Physiology & Allied Sciences (DIPAS) | Delhi |
-| Life Sciences Cluster | Defence Institute of Psychological Research (DIPR) | Delhi |
-| Life Sciences Cluster | Defence Research & Development Establishment (DRDE) | Gwalior |
-| Life Sciences Cluster | Institute of Nuclear Medicine & Allied Sciences (INMAS) | Delhi |
-| Life Sciences Cluster | Defence Research Laboratory (DRL) | Tezpur |
-| Life Sciences Cluster | Defence Bioengineering & Electromedical Laboratory (DEBEL) | Bengaluru |
-| Life Sciences Cluster | Snow & Avalanche Study Establishment (SASE) | Chandigarh |
-
-## Test set (NMRL and DMRL)
-
-Two laboratories carry a small invented TEST set so the application and the reading of Excel, PowerPoint and PDF files can
-be tried: two departments each (`nmrl.coatings`, `nmrl.polymers`, `dmrl.alloys`, `dmrl.heat`), ten accounts
-(`dir.nmrl`, `head.nmrl.coatings`, `staff.nmrl.coatings`, and so on), four projects (`NM-T1`, `NM-T2`, `DM-T1`, `DM-T2`)
-and eight documents per the two projects `NM-T1` and `DM-T1`: a results workbook with a chart, a budget workbook with a
-chart, a PDF test report with two graphs, and a PowerPoint deck (chart, table, flow diagram, speaker notes). Every file
-says it is synthetic. Files: `data/drdo/docs/` and `documents.csv` (also in `HRAG_drdo_test_files.zip`; unzip it into
-`data\drdo`). Rebuild them with `python data\drdo\build_test_docs.py` (developer PC: openpyxl, python-pptx, matplotlib).
-Remove these departments, accounts and projects once real data is loaded.
-
-Questions to try (signed in as `head.nmrl.coatings`): "Which coating had the highest adhesion after 120 days?", "What is
-the total budget of the anti-fouling coating trial?", "In the review presentation, what are the steps of the test
-process?", "What does Figure 1 in the test report show?". Sign-in password: the one given at import.
+| Aeronautical Systems Cluster (Aero) | Aeronautical Development Establishment (ADE) | Bengaluru |
+| Aeronautical Systems Cluster (Aero) | Aerial Delivery Research & Development Establishment (ADRDE) | Agra |
+| Aeronautical Systems Cluster (Aero) | Centre for Airborne Systems (CABS) | Bengaluru |
+| Aeronautical Systems Cluster (Aero) | Centre for Military Airworthiness & Certification (CEMILAC) | Bengaluru |
+| Aeronautical Systems Cluster (Aero) | Gas Turbine Research Establishment (GTRE) | Bengaluru |
+| Armament & Combat Engineering Systems Cluster (ACE) | Armament Research & Development Establishment (ARDE) | Pune |
+| Armament & Combat Engineering Systems Cluster (ACE) | Combat Vehicles Research & Development Establishment (CVRDE) | Chennai |
+| Armament & Combat Engineering Systems Cluster (ACE) | High Energy Materials Research Laboratory (HEMRL) | Pune |
+| Armament & Combat Engineering Systems Cluster (ACE) | Proof & Experimental Establishment (PXE) | Balasore |
+| Armament & Combat Engineering Systems Cluster (ACE) | Research & Development Establishment (Engineers) (R&DE(Engrs)) | Pune |
+| Armament & Combat Engineering Systems Cluster (ACE) | Vehicles Research & Development Establishment (VRDE) | Ahilyanagar |
+| Armament & Combat Engineering Systems Cluster (ACE) | Centre for Fire, Explosive & Environment Safety (CFEES) | Delhi |
+| Armament & Combat Engineering Systems Cluster (ACE) | Centre for High Energy Systems & Sciences (CHESS) | Hyderabad |
+| Electronics & Communication Systems Cluster (ECS) | Defence Electronics Applications Laboratory (DEAL) | Dehradun |
+| Electronics & Communication Systems Cluster (ECS) | Defence Electronics Research Laboratory (DLRL) | Hyderabad |
+| Electronics & Communication Systems Cluster (ECS) | Electronics & Radar Development Establishment (LRDE) | Bengaluru |
+| Electronics & Communication Systems Cluster (ECS) | Instruments Research & Development Establishment (IRDE) | Dehradun |
+| Electronics & Communication Systems Cluster (ECS) | Microwave Tube Research & Development Centre (MTRDC) | Bengaluru |
+| Electronics & Communication Systems Cluster (ECS) | Combat Aircraft Systems Development & Integration Centre (CASDIC) | Bengaluru |
+| Electronics & Communication Systems Cluster (ECS) | DRDO Young Scientist Laboratory - Cognitive Technologies (DYSL-CT) | Chennai |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | Centre for Artificial Intelligence & Robotics (CAIR) | Bengaluru |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | Institute for Systems Studies & Analyses (ISSA) | Delhi |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | Scientific Analysis Group (SAG) | Delhi |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | Solid State Physics Laboratory (SSPL) | Delhi |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | DRDO Young Scientist Laboratory - Artificial Intelligence (DYSL-AI) | Bengaluru |
+| Micro Electronic Devices, Computational Systems & Cyber Security Cluster (MCC) | DRDO Young Scientist Laboratory - Quantum Technologies (DYSL-QT) | Pune |
+| Missiles & Strategic Systems Cluster (MSS) | Advanced Systems Laboratory (ASL) | Hyderabad |
+| Missiles & Strategic Systems Cluster (MSS) | Defence Research & Development Laboratory (DRDL) | Hyderabad |
+| Missiles & Strategic Systems Cluster (MSS) | Research Centre Imarat (RCI) | Hyderabad |
+| Missiles & Strategic Systems Cluster (MSS) | Integrated Test Range (ITR) | Balasore |
+| Missiles & Strategic Systems Cluster (MSS) | Terminal Ballistics Research Laboratory (TBRL) | Chandigarh |
+| Missiles & Strategic Systems Cluster (MSS) | DRDO Young Scientist Laboratory - Asymmetric Technologies (DYSL-AT) | Hyderabad |
+| Naval Systems & Materials Cluster (NS&M) | Naval Physical & Oceanographic Laboratory (NPOL) | Kochi |
+| Naval Systems & Materials Cluster (NS&M) | Naval Science & Technological Laboratory (NSTL) | Visakhapatnam |
+| Naval Systems & Materials Cluster (NS&M) | Naval Materials Research Laboratory (NMRL) | Ambarnath |
+| Naval Systems & Materials Cluster (NS&M) | Defence Metallurgical Research Laboratory (DMRL) | Hyderabad |
+| Naval Systems & Materials Cluster (NS&M) | Defence Materials & Stores Research & Development Establishment (DMSRDE) | Kanpur |
+| Naval Systems & Materials Cluster (NS&M) | Defence Laboratory, Jodhpur (DLJ) | Jodhpur |
+| Naval Systems & Materials Cluster (NS&M) | DRDO Young Scientist Laboratory - Smart Materials (DYSL-SM) | Hyderabad |
+| Soldier Support Systems Cluster (SSS) | Defence Bioengineering & Electromedical Laboratory (DEBEL) | Bengaluru |
+| Soldier Support Systems Cluster (SSS) | Defence Institute of Physiology & Allied Sciences (DIPAS) | Delhi |
+| Soldier Support Systems Cluster (SSS) | Defence Institute of Psychological Research (DIPR) | Delhi |
+| Soldier Support Systems Cluster (SSS) | Defence Research & Development Establishment (DRDE) | Gwalior |
+| Soldier Support Systems Cluster (SSS) | Institute of Nuclear Medicine & Allied Sciences (INMAS) | Delhi |
+| Soldier Support Systems Cluster (SSS) | Defence Geoinformatics Research Establishment (DGRE) | Chandigarh |
+| Soldier Support Systems Cluster (SSS) | Defence Food Research Laboratory (DFRL) | Mysuru |
+| Soldier Support Systems Cluster (SSS) | Defence Institute of Bio-Energy Research (DIBER) | Haldwani |
+| Soldier Support Systems Cluster (SSS) | Defence Institute of High Altitude Research (DIHAR) | Leh |
+| Soldier Support Systems Cluster (SSS) | Defence Research Laboratory (DRL) | Tezpur |

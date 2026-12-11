@@ -200,9 +200,12 @@ class CoworkApiTests(unittest.TestCase):
         cited = lambda: {c["filename"] for c in self.ok("cw_hod_a", "/chat", {"message": question})["citations"]}
         self.assertNotIn("pebbles.txt", cited())                                    # not shared yet
         given = self.grant("cw_hod_b", self.b, "dept", self.a["id"], p)
-        with mock.patch.object(chat_service, "OTHER_DEPTS", 0):
-            self.assertNotIn("pebbles.txt", cited())              # outranked by the asker's own department's files
-        found = cited()
+        # "what is it about" reads every file of the project the asker may read, the partner's shared one included
+        self.assertIn("pebbles.txt", cited())
+        with mock.patch.object(chat_service.summaries, "kind", return_value=None):  # the ordinary passage search
+            with mock.patch.object(chat_service, "OTHER_DEPTS", 0):
+                self.assertNotIn("pebbles.txt", cited())          # outranked by the asker's own department's files
+            found = cited()
         self.assertIn("pebbles.txt", found)
         self.assertTrue(any(name.startswith("esker") for name in found))
         self.ok("cw_hod_b", f"/grants/{given['id']}/revoke", None)

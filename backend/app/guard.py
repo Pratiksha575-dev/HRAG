@@ -61,6 +61,7 @@ _COMMON = frozenset("the and that this with for from was were are has have had i
                     "result results resulted resulting lead leads leading led cause causes caused causing due because "
                     "therefore thereby thanks means meant".split())
 _POINTING = frozenset("it its this that the a an".split())          # they do not make a repeated point new
+_NO_NEWS = frozenset("it its this that the an is are was were of percent".split())   # nor these ("a" can name a row)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 # the words of "No information on X is available in the documents" that are not X
 _DENIAL_WORDS = frozenset(
@@ -95,7 +96,7 @@ def _without_repeats(text: str) -> str:
     """Drop a long line the model has already written word for word, a point that only says again, in the same words,
     part of an earlier line ("It is a desktop application that ..." right under that very sentence), and a point that
     is just an earlier sentence once more, however short."""
-    seen, said, whole, kept = set(), [], set(), []
+    seen, said, whole, kept, bags = set(), [], set(), [], []
     for line in text.split("\n"):
         key = " ".join(CITE.sub(" ", line).lower().split()).strip(" -*•.")
         if len(key) > 60 and key in seen:
@@ -105,6 +106,10 @@ def _without_repeats(text: str) -> str:
         point = re.match(r"\s*[-*•]\s", line)
         if point and ((len(words) >= 6 and any(run in earlier for earlier in said)) or (len(words) >= 3 and run in whole)):
             continue
+        bag = {w for w in re.findall(r"[a-z0-9]+(?:\.\d+)?", key) if w not in _NO_NEWS}
+        if point and len(bag) >= 3 and any(bag <= earlier for earlier in bags):
+            continue
+        bags.append(bag)
         if not point:
             for sentence in SENTENCE_END.split(line):
                 own = re.findall(r"[a-z0-9]+(?:\.\d+)?", CITE.sub(" ", sentence).lower())
@@ -202,6 +207,108 @@ def check_answer(answer: str, source_text: str, n_sources: int) -> GuardResult:
     return GuardResult(True, kept, dropped)
 
 
+# "**Money**", "Results:", "## Next steps": a heading line of an explanation
+_HEADING = re.compile(r"^\s*(?:#{1,4}\s+.+|\*\*[^*]+\*\*:?|[A-Z][A-Za-z ,&]{2,40}[:?]?)\s*$")
+_EMPTY_PART = re.compile(r"\b(?:no (?:\w+ ){0,3}(?:information|details?|mention|data) (?:is|are|was|were )?|"
+                         r"(?:is|are|was|were) not (?:provided|mentioned|stated|given|specified|discussed)|"
+                         r"(?:does|do) not (?:\w+ )?(?:provide|mention|state|give|specify|discuss|contain))", re.I)
+
+
+# small models often write the part's name as a point ("- Results")
+_NAMED_PART = re.compile(r"^\s*(?:[-*•]\s+)?(what was done|results|money|risks(?: and open points)?|next steps|in common|"
+                         r"differences)\s*[?:]?\s*$", re.I)
+
+
+def _without_empty_parts(lines: List[str]) -> List[str]:
+    """Headings with nothing left under them go."""
+    out: List[str] = []
+    waiting = None
+    for line in lines:
+        named = _NAMED_PART.match(line)
+        if named:
+            line = f"**{named.group(1)[0].upper()}{named.group(1)[1:]}**"
+        if _HEADING.match(line) and not re.match(r"\s*[-*•]\s", line):
+            waiting = line
+            continue
+        if line.strip() and waiting is not None:
+            out += [""] + [waiting] if out else [waiting]
+            waiting = None
+        out.append(line)
+    return out
+
+
+# what a small model adds of its own when asked for its own words: conclusions, and which way a figure went
+_OWN_CONCLUSION = re.compile(r"\b(?:suggest(?:s|ing)?|indicat(?:es|ing)|impl(?:ies|ying)|highlight(?:s|ed)? the importance|"
+                             r"comprehensive understanding|critical (?:component|role|part)|part of a larger)\b", re.I)
+_UP = re.compile(r"\b(?:increas\w+|rose|rises?|rising|grew|grows?|growing|improv\w+|gain(?:ed|s)?)\b", re.I)
+_DOWN = re.compile(r"\b(?:decreas\w+|fell|falls?|falling|drop(?:ped|s|ping)?|declin\w+|reduc\w+|lost|deteriorat\w+)\b",
+                   re.I)
+_FROM_TO = re.compile(r"\bfrom\s+(\d+(?:\.\d+)?)\D{0,20}?\bto\s+(\d+(?:\.\d+)?)", re.I)
+
+
+_ANY_SUBJECT = {"time", "day", "days", "stage", "mater", "value", "resul", "study", "trial", "test", "each", "every",
+                "speci", "sampl", "coati", "perfo"}
+
+
+def _unfounded(sentence: str, sources: List[str]) -> str:
+    """Why a sentence of a summary says more than the files do, or ""."""
+    if _wrong_way(sentence):
+        return "figures compared the wrong way round"
+    found = _OWN_CONCLUSION.search(sentence)
+    if found and not any(found.group(0).lower() in s.lower() for s in sources):
+        return "a conclusion of its own"
+    for way, up in ((_UP, True), (_DOWN, False)):
+        if not way.search(sentence):
+            continue
+        pair = _FROM_TO.search(sentence)
+        if pair:                                     # the figures themselves show which way it went
+            if (float(pair.group(2)) > float(pair.group(1))) != up:
+                return "a change the wrong way round"
+            continue
+        about = _words(sentence) - _ANY_SUBJECT          # "over time" is no evidence about hardness
+        if not any(way.search(s) and about & _words(s) for s in sources):
+            return "a change the files do not state"
+    return ""
+
+
+def check_summary(answer: str, source_text: str, n_sources: int) -> GuardResult:
+    """For an explanation or summary, which is meant to be in the model's own words: citations must point somewhere,
+    and a sentence holding a figure, id, e-mail or URL that the passages do not hold is left out. (The word-for-word
+    checks of check_answer would delete most of an honest paraphrase.) So is a conclusion of the model's own, or an
+    "increased"/"decreased" that no passage states and no figures in the sentence show. So are the lines a small model writes to say that
+    a part has nothing in it, with the heading over them."""
+    reasons: List[str] = []
+
+    def bad_cite(m: "re.Match") -> str:
+        if 1 <= int(m.group(1)) <= n_sources:
+            return m.group(0)
+        reasons.append(f"invalid citation [{m.group(1)}]")
+        return ""
+    cleaned = CITE.sub(bad_cite, strip_markup(answer)).strip()
+    allowed, low = _numbers(source_text), source_text.lower()
+    said = SENTENCE_END.split(source_text.replace("\n", " "))
+    out = []
+    for line in cleaned.split("\n"):
+        good = []
+        for sentence in SENTENCE_END.split(line):
+            # stricter than for a short answer: any figure of two digits or more has to be in the passages
+            wrong = [t for t in _numbers(sentence) if (len(re.sub(r"\D", "", t)) >= 2 or "." in t) and t not in allowed]
+            wrong += [m.group(0) for rx in (IDENT, EMAIL, URL) for m in rx.finditer(sentence)
+                      if m.group(0).lower() not in low]
+            if wrong:
+                reasons.append("not in the sources: " + ", ".join(sorted(wrong)))
+            elif _EMPTY_PART.search(sentence) and not re.search(r"\d", sentence):
+                continue
+            elif _unfounded(sentence, said):
+                reasons.append(_unfounded(sentence, said))
+            else:
+                good.append(sentence)
+        if good or not line.strip():
+            out.append(" ".join(good))
+    kept = BLANKS.sub("\n\n", "\n".join(_without_empty_parts(out))).strip()
+    return GuardResult(bool(kept), kept or cleaned, reasons)
+
+
 def _words(text: str) -> set:
     found = re.findall(r"[a-z0-9]+", CITE.sub(" ", text).lower())
     return {w[:5] for w in found if (len(w) > 2 or w.isdigit()) and w not in _COMMON}
@@ -221,6 +328,19 @@ def _contradicts(sentence: str, said: list) -> bool:
         has, timed = _words(earlier), _DURATION.search(earlier)
         if all(w[:5] in has or (timed and w in _LASTING) for w in missing):
             return True                                    # nothing named at all ("no information is available") too
+    return False
+
+
+# "510 C, which was also above 540 C": two figures of one unit in one sentence, compared the wrong way round
+_AGAINST = re.compile(r"(?<![\w.-])(\d+(?:\.\d+)?)\s*([A-Za-z%]+)\b[^\d]{0,30}?"
+                      r"\b(above|below|higher than|lower than|more than|less than)\s+(\d+(?:\.\d+)?)\s*([A-Za-z%]+)")
+
+
+def _wrong_way(sentence: str) -> bool:
+    for first, unit, word, second, other in _AGAINST.findall(sentence):
+        if unit == other and float(first) != float(second) and \
+                (float(first) > float(second)) != (word in ("above", "higher than", "more than")):
+            return True
     return False
 
 
@@ -256,6 +376,8 @@ def _supported(text: str, source_text: str):
                 if not any(verb in x.lower() and len(mine & w) / len(mine) >= 0.6 for x, w in zip(sentences, stated)):
                     why = "outcome not stated in the sources"
             compared = _COMPARED.search(sentence)
+            if not why and _wrong_way(sentence):
+                why = "figures compared the wrong way round"
             if not why and compared:
                 mine, word = _words(sentence), compared.group(1).lower()
                 if not any(word in x.lower() and len(mine & w) / len(mine) >= 0.6 for x, w in zip(sentences, stated)):

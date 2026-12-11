@@ -17,3 +17,7 @@ docs/HRAG_User_Manual.*
 
 # written by HRAG_demo.bat
 HRAG_demo_steps.txt
+HRAG_demo_report.txt
+# Ollama installer and models packed for the offline PC (HRAG_ai_setup.bat)
+HRAG_ai/
+HRAG_demo_error.txt

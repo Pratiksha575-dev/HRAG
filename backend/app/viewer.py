@@ -12,7 +12,7 @@ A document the owning department marked view-only can be downloaded only by that
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from uuid import UUID
 
 from psycopg import sql
@@ -118,6 +118,30 @@ def shared_documents(user_row: dict, policy_user: User) -> List[dict]:
             "ORDER BY d.created_at DESC", (list(readable),)).fetchall()
     return [{**d, "department": names.get(str(d["dept_id"]), ""), "level": readable[d["id"]].name.lower()}
             for d in docs]
+
+
+def project_file_counts(user_row: dict, policy_user: User) -> Dict[str, int]:
+    """Project id -> how many of its files hold at least one passage the caller may read right now. A project that is
+    not in the answer has none for this person (it may have none at all, or only files they may not read)."""
+    with db.connection() as conn:
+        places, leaves, _ = access.load_org(conn)
+        scopes = access.scopes_for(conn, policy_user, places, datetime.now(timezone.utc))
+        found: Dict[str, set] = {}
+        for leaf, schema in leaves.items():
+            here = [s for s in scopes if s.leaf_id == leaf]
+            if not here or not SCHEMA_RE.match(schema):
+                continue
+            anything, args = _scope_sql(here)
+            rows = conn.execute(                           # first line: the filter built from the scopes
+                sql.SQL("SELECT DISTINCT document_id, project_id, level, shareable, partner_shared FROM {}.chunks "
+                        "WHERE project_id IS NOT NULL AND (" + anything + ")").format(sql.Identifier(schema)),
+                args).fetchall()
+            for r in rows:
+                label = ChunkLabel(leaf, str(r["project_id"]), Level[r["level"].upper()], bool(r["shareable"]),
+                                   bool(r["partner_shared"]))
+                if decide(scopes, label):                  # second line: the policy engine
+                    found.setdefault(label.project_id, set()).add(r["document_id"])
+    return {project: len(files) for project, files in found.items()}
 
 
 def view_document(user_row: dict, policy_user: User, doc_id: UUID, focus_chunk: Optional[int] = None) -> dict:

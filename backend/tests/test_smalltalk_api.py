@@ -435,18 +435,25 @@ class ChatMannersApiTests(unittest.TestCase):
         self.assertNotIn("detailed explanation", prompt)
 
     def test_not_found_is_said_politely_and_names_only_what_was_asked_about(self):
-        r, _ = self.ask("sm_emp", "vanilla pollination trial greenhouse rows",
+        r, _ = self.ask("sm_emp", "vanilla pollination trial greenhouse rows warranty",
                         Spy(reply="I'm sorry, I could not find that information in the documents available to you."))
         self.assertEqual((r["status"], r["citations"]), ("no_match", []))
         self.assertIn("I'm sorry, I couldn't find that information about the Vanilla Pollination project", r["answer"])
-        r, _ = self.ask("sm_emp", "greenhouse rows fruit set doubled", Spy(reply="No."))     # no project named
+        r, _ = self.ask("sm_emp", "greenhouse rows fruit set doubled warranty", Spy(reply="No."))     # no project named
         self.assertIn("I'm sorry, I couldn't find any information about this", r["answer"])
 
     def test_not_found_reply_is_shown_once_without_sources(self):
-        r, llm = self.ask("sm_emp", "vanilla pollination trial greenhouse rows",
+        r, llm = self.ask("sm_emp", "vanilla pollination trial greenhouse rows warranty",
                           Spy(reply="Could not find that in the documents.\n- No information is provided [1]."))
         self.assertEqual((r["status"], r["citations"], llm.calls), ("no_match", [], 1))
         self.assertNotIn("No information is provided", r["answer"])
+
+    def test_a_refusal_is_replaced_by_the_lines_when_the_document_has_them(self):
+        r, llm = self.ask("sm_emp", "vanilla pollination trial greenhouse rows", Spy(reply="No."))
+        self.assertEqual((r["status"], llm.calls), ("answered", 1))
+        self.assertIn("quoted as written", r["answer"])
+        self.assertIn("doubled the fruit set in greenhouse rows. [1]", r["answer"])
+        self.assertEqual([c["filename"] for c in r["citations"]], ["pollination_notes.txt"])
 
     @staticmethod
     def general_on():
