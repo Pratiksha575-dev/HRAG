@@ -172,6 +172,7 @@ On first start the app asks for the **server address** (`http://localhost:8000` 
 | **Home** | Ask a question, see what is waiting for you, activity counts | Everyone |
 | **Chat** | Talk to VYOMA; open sources; request access; rename or delete conversations; edit or delete your questions | Everyone |
 | **Documents** | Files folded under their projects, plus *Shared with you by others*; upload, share, view-only, delete | Everyone (actions follow role) |
+| **Analyse** | A CSV or Excel file from your own PC (not stored), or a stored one you may download (open it, press **Analyse**): insights and charts, check and clean, compare two files, search, printable report | Everyone |
 | **Requests & grants** | *To decide*, *Co-working* / *Joint projects*, *My requests*, *Grants* / *Shared with me*; the bell counts news | Everyone |
 | **Explorer** | A map of the part of the organisation you may see: a row of its top branches, the units of the chosen one, and that unit's departments with a find box and sorting | Everyone |
 | **Administration** | Tabs: Structure, People, Accounts, Projects, Settings | Heads, directors, headquarters (Settings: headquarters) |
@@ -192,6 +193,8 @@ password; the theme switch is below the menu.
 |---|---|
 | Get access to something VYOMA called restricted | Press **Request access** on the reply; watch *My requests* |
 | Approve a request | Bell, then **Requests & grants > To decide**; choose level, person or department, expiry |
+| Check, clean, compare or search a data file | **Analyse**: choose the file, then the tab you need. Cleaned data, differences and search results download as Excel or CSV |
+| Save a data report as PDF | **Analyse > Overview > Printable report**, then **Print or save as PDF** |
 | Share files with another department | **Requests & grants > Grants**: pick the receiver, optional project, level and expiry |
 | Work together on a project | **Requests & grants > Co-working**: invite, or ask to join; the other head accepts |
 | See what others shared with me | **Documents**, or ask VYOMA to *list the documents shared with me* |

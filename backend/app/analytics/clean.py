@@ -1,12 +1,13 @@
 """Quality score and rule-driven cleaning. The file itself is never changed: a cleaned copy is returned."""
 from __future__ import annotations
 
+import re
 from collections import Counter
 from statistics import mean, median
 from typing import Dict, List, Optional
 
 from .analyse import _quartiles
-from .table import Table, missing, number, when
+from .table import Table, bad, missing, number, when
 
 CASES = ("none", "upper", "lower", "title")
 MISSING = ("keep", "median", "mean", "mode", "value", "remove")
@@ -14,35 +15,45 @@ ERRORS = ("keep", "blank", "remove")
 RANGE = ("keep", "blank", "cap", "remove")
 OUTLIERS = ("keep", "cap", "remove")
 LOG_LIMIT = 50_000
-OPTIONS = {"empty_rows": True, "duplicates": True, "placeholders": True}
+OPTIONS = {"empty_rows": True, "duplicates": True, "placeholders": True, "standardise": True}
 
 
-def _bad(value: str, kind: str, day_first: bool) -> bool:
-    """A filled cell that does not match its column's type."""
+def standard(value: str, kind: str, day_first: bool) -> str:
+    """One way of writing a number or date: no currency sign or thousands commas, dates as yyyy-mm-dd. Digits are kept
+    as written; a code with a leading zero ("007") and anything that does not read as its type are left alone."""
     if kind in ("Integer", "Decimal"):
         x = number(value)
-        return x is None or (kind == "Integer" and x != int(x))
+        digits = re.sub(r"[^0-9.eE+%-]", "", value).lstrip("+")
+        if x is None or re.match(r"-?0\d", digits):
+            return value
+        if value.strip().startswith("(") and x < 0:
+            digits = "-" + digits.lstrip("-")
+        return digits.replace("-+", "-")
     if kind in ("Date", "DateTime"):
-        return when(value, day_first) is None
-    return False
+        d = when(value, day_first)
+        if d is None:
+            return value
+        return d.strftime("%Y-%m-%d" if kind == "Date" else "%Y-%m-%d %H:%M:%S")
+    return value
 
 
 def quality(table: Table, rows: List[List[str]]) -> dict:
     """Four shares between 0 and 1, and their average."""
     cells = len(rows) * len(table.columns) or 1
-    filled = errors = texts = untidy = 0
+    filled = typed = errors = texts = untidy = 0
     for r in rows:
         for column, value in zip(table.columns, r):
             if missing(value):
                 continue
             filled += 1
-            if _bad(value, column.type, table.day_first):
+            typed += column.type != "Text"
+            if bad(value, column.type, table.day_first):
                 errors += 1
             if column.type == "Text":
                 texts += 1
                 untidy += value != " ".join(value.split())
     repeats = len(rows) - len({tuple(r) for r in rows})
-    out = {"completeness": filled / cells, "validity": 1 - errors / (filled or 1),
+    out = {"completeness": filled / cells, "validity": 1 - errors / (typed or 1),
            "uniqueness": 1 - repeats / (len(rows) or 1), "consistency": 1 - untidy / (texts or 1)}
     out["overall"] = mean(out.values())
     return {**{k: round(v, 4) for k, v in out.items()}, "missing": cells - filled if rows else 0,
@@ -132,11 +143,15 @@ def clean(table: Table, changes: Optional[dict] = None, options: Optional[dict] 
                 put(i, " ".join(value.split()), "Spaces trimmed")
             if options["placeholders"] and r[c] and missing(r[c]):
                 put(i, "", "Placeholder made blank")
+            if options["standardise"] and not text and not missing(r[c]):
+                new = standard(r[c], kind, table.day_first)
+                if new != r[c]:
+                    put(i, new, "Number standardised" if numeric else "Date standardised")
             if text and rule["case"] != "none" and not missing(r[c]):
                 new = {"upper": str.upper, "lower": str.lower, "title": str.title}[rule["case"]](r[c])
                 if new != r[c]:
                     put(i, new, "Letter case changed")
-            if not missing(r[c]) and _bad(r[c], kind, table.day_first):
+            if not missing(r[c]) and bad(r[c], kind, table.day_first):
                 if rule["errors"] == "blank":
                     put(i, "", "Type error made blank")
                 elif rule["errors"] == "remove":
@@ -196,7 +211,7 @@ def clean(table: Table, changes: Optional[dict] = None, options: Optional[dict] 
                 fill = _text(round(x) if kind == "Integer" else round(x, 6), kind)
         elif action == "mode" and present:
             fill = Counter(present).most_common(1)[0][0]
-        elif action == "value" and rule["fill"] and not _bad(rule["fill"], kind, table.day_first):
+        elif action == "value" and rule["fill"] and not bad(rule["fill"], kind, table.day_first):
             fill = rule["fill"]
         if fill is not None:
             for i in gaps:

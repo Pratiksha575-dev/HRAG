@@ -64,6 +64,11 @@ Mark each one Pass or Fail. Steps marked (changes data) leave something behind i
 | M29 | `sci.cai.ml` | Look for Administration and Audit log | Not offered |
 | M30 | `admin` | Audit log | Plain sentences describing what you just did |
 | M31 | any | Dark theme, narrow window, Ctrl + / Ctrl - / Ctrl 0 | Layout stays usable; zoom works |
+| M32 | any | Analyse: choose a CSV or XLSX file | Insights, charts and column types; changing a type or role redraws them |
+| M33 | any | Check and clean, then Download Excel | Score before and after; the download holds the cleaned rows and the changes |
+| M34 | any | Compare with an edited copy, matching by an ID column | Added, deleted and changed rows are right |
+| M35 | any | Search with two conditions, then download | Only matching rows |
+| M36 | any | Overview > Printable report > Print or save as PDF | A light-coloured PDF with figures and charts |
 
 Do **not** press "Replace and import" or "empty data" under Administration > Settings: they erase your organisation.
 

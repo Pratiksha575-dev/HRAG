@@ -1,6 +1,8 @@
 # Plan: the Excel analytics modules inside HRAG (all six)
 
-Status: **proposed, nothing built yet** (written 11 December 2026).
+Status: **built** (11 December 2026) for files picked from the PC and for stored files the person may download.
+Not built: pattern (regex)
+cleaning rules, dashboard filters, files beyond 100,000 rows.
 
 The source is the "Unified Data Analytics" Excel/VBA workbook. VBA runs only inside Excel, so its rules are rewritten in
 Python on the HRAG server, with a new **Analyse** screen in the client. All figures are computed by code, never by the

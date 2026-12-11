@@ -34,6 +34,7 @@ export default function SourceViewer({ docId, chunkId, filename, onClose }: { do
               <span>{data.document.department}</span>{data.document.project && <span>- {data.document.project}</span>}
               {data.document.doc_type && <Badge>{data.document.doc_type}</Badge>}<span>{fmt(data.document.created_at)}</span></p>}
           </div>
+          {data?.download.allowed && /\.(csv|tsv|xlsx|xlsm)$/i.test(data.document.filename) && <button onClick={() => { const detail = { id: docId, filename: data.document.filename }; onClose(); window.dispatchEvent(new CustomEvent("hrag:analyse", { detail })); }} className="inline-flex items-center gap-1.5 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-brand-400"><Icon name="chart" /> Analyse</button>}
           {data?.download.allowed && <button onClick={() => api.download(docId, data.document.filename).catch(e => setErr(errMsg(e)))} className="inline-flex items-center gap-1.5 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-brand-400"><Icon name="download" /> Download</button>}
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-200/60"><Icon name="x" className="h-5 w-5" /></button>
         </header>

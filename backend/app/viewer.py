@@ -167,8 +167,10 @@ def view_document(user_row: dict, policy_user: User, doc_id: UUID, focus_chunk: 
     }
 
 
-def download_document(user_row: dict, policy_user: User, doc_id: UUID) -> Tuple[str, bytes]:
-    """(filename, original bytes). Every download, and every refusal, is recorded."""
+def download_document(user_row: dict, policy_user: User, doc_id: UUID,
+                      action: str = "document_download") -> Tuple[str, bytes]:
+    """(filename, original bytes). Every download, and every refusal, is recorded. The Analyse screen reads a stored
+    file through here too (action "document_analyse"): the same rule, only the record differs."""
     with db.connection() as conn:
         doc, _, allowed, scopes, _ = _open(conn, policy_user, doc_id)
         block = _download_block(conn, user_row, doc, allowed, scopes)
@@ -176,7 +178,7 @@ def download_document(user_row: dict, policy_user: User, doc_id: UUID) -> Tuple[
         if block is None:
             data = bytes(conn.execute("SELECT content FROM document_files WHERE document_id = %s",
                                       (doc_id,)).fetchone()["content"])
-        audit.log(conn, str(user_row["id"]), "document_download" if block is None else "document_download_refused",
+        audit.log(conn, str(user_row["id"]), action if block is None else f"{action}_refused",
                   detail={"document_id": str(doc_id), "filename": doc["filename"]})
     if block is not None:
         raise ViewError(404 if block == NOT_STORED else 403, block)

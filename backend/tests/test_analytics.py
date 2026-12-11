@@ -110,6 +110,27 @@ class CleanTests(unittest.TestCase):
         self.assertEqual(back.rows, [["'=1+1", "-5", "'@x", "007"]])
 
 
+class StandardiseTests(unittest.TestCase):
+    DATA = ('Code,Paid,Amount\n' + ''.join(f'00{i},{i:02d}/03/2025,"1,{i:03d}.50"\n' for i in range(1, 10))).encode()
+
+    def test_dates_and_numbers_written_one_way(self):
+        t = table.read("p.csv", self.DATA)
+        r = clean.clean(t, options={})
+        self.assertEqual(r["rows"][0], ["001", "2025-03-01", "1001.50"])
+        self.assertEqual(clean.clean(t, options={"standardise": False})["rows"][0][2], "1,001.50")
+        self.assertEqual([clean.standard(v, "Decimal", True) for v in ("(3)", "₹ 5", "45%", "007", "abc")],
+                         ["-3", "5", "45%", "007", "abc"])
+        back = table.read("x.xlsx", export.to_xlsx([("S", ["Code", "Paid", "Amount"], r["rows"])]))
+        self.assertEqual(back.rows[0], ["001", "2025-03-01", "1001.5"])
+
+    def test_column_profile(self):
+        t = table.read("m.csv", MESSY)
+        columns = {c["name"]: c for c in analyse.analyse(t)["columns"]}
+        self.assertEqual((columns["City"]["placeholders"], columns["Name"]["untidy"]), (3, 1))
+        self.assertEqual(columns["City"]["common"], "Pune")
+        self.assertTrue(0 < columns["Name"]["quality"] < 1)
+
+
 class CompareTests(unittest.TestCase):
     OLD = b"ID,Name,Amount,Note\n1,Pen,10,a\n2,Ink,\"1,200\",b\n3,Pad,5,c\n"
     NEW = b"id,Name,Amount,Extra\n2,Ink,1200,x\n1,Pen,12,y\n4,Clip,1,z\n"

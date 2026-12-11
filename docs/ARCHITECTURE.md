@@ -724,3 +724,14 @@ Units and departments can be described in **Administration > Structure** (db/018
 the director above them (`PATCH /org/branches/{id}`); departments: also their own head. A unit edited there is marked
 `about_edited`, and importing a file again no longer overwrites its description or town. A unit's description is told
 by the chat to anyone signed in; a department's only to people whose own screens show that department.
+
+## Analyse screen (Dec 2026)
+
+`app/analytics/` reads a CSV or XLSX sent with the request (`table.py`: headings, column types and roles), computes
+insights and charts (`analyse.py`, reusing `datasets.py`), a quality score and rule-driven cleaning (`clean.py`), the
+differences between two files (`compare.py`) and a search with up to three conditions (`search.py`). `export.py` writes
+CSV and XLSX with the standard library; a cell that could be read as a formula is neutralised. `routers/analytics.py`
+needs a signed-in user and keeps nothing: no database writes, no files, no model. Files are limited by
+`HRAG_MAX_UPLOAD_MB`, 100,000 rows and 200 columns. The report is a client page printed to PDF (`views/analyse/Report.tsx`).
+A stored document (`document_id`) is read through `viewer.download_document`, so only someone who may download it
+may analyse it; checked on every request and audited as `document_analyse`. Not covered: pattern (regex) cleaning rules, dashboard filters.

@@ -514,3 +514,10 @@ Test sheet (invented, 144 x 10): data/drdo/build_experiment.py -> NM-T2_exposure
 Same day: "which degraded/changed the most" is computed from first-to-last-stage movement (llama3.2 said Viton when it was
 Nitrile); "what does this show" gives the overview; a question naming another file (note, report) is left to that file;
 ResultChart has a Chart type list (column, horizontal bar, line, area, pie, doughnut; pie only for parts of one whole).
+
+### Analyse screen (user's request, 2026-12-11)
+The Excel modules of docs/ANALYSIS_PLAN.md for files picked from the PC (never stored): backend/app/analytics/,
+routers/analytics.py, views/Analyse.tsx + views/analyse/ (insights, check and clean, compare, search, printable report).
+A stored CSV/XLSX can be analysed too (viewer's Analyse button), only under the download rule, re-checked on every
+request and audited (document_analyse). No pattern rule, no filters.
+HRAG_update_v4.bat + GUIDE_2026-12-11.txt replace v3.

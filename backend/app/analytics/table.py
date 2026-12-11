@@ -15,7 +15,7 @@ ROW_LIMIT = 100_000
 COLUMN_LIMIT = 200
 TYPES = ("Integer", "Decimal", "Date", "DateTime", "Text")
 ROLES = ("Measure", "Category", "Date", "ID", "Text", "Ignore")
-_MISSING = {"", "na", "n/a", "null", "none", "nil", "nan", "-", "--", "?", "#n/a"}
+_MISSING = {"", "na", "n/a", "null", "none", "nil", "nan", "-", "--", "?", "#n/a", "missing", "#null!"}
 _NUMBER = re.compile(r"^\(?[-+]?\s*[₹$€£]?\s*[-+]?(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?\s*%?\)?$")
 _ID_NAME = re.compile(r"(?:^id$|^id[_ ]|[_ .]id$|key$|code$|[_ ]no$|[a-z]I[Dd]$)")
 _DATE_FORMS = ("%Y-%m-%d", "%Y/%m/%d", "%d-%b-%Y", "%d %b %Y", "%d-%B-%Y", "%d %B %Y", "%b %d, %Y", "%d-%b-%y")
@@ -78,6 +78,16 @@ def when(cell: str, day_first: bool = True) -> Optional[datetime]:
         return date.replace(hour=clock[0], minute=clock[1], second=clock[2]) if date else None
     except ValueError:
         return None
+
+
+def bad(value: str, kind: str, day_first: bool) -> bool:
+    """A filled cell that does not match its column's type."""
+    if kind in ("Integer", "Decimal"):
+        x = number(value)
+        return x is None or (kind == "Integer" and x != int(x))
+    if kind in ("Date", "DateTime"):
+        return when(value, day_first) is None
+    return False
 
 
 def _try(text: str, form: str) -> Optional[datetime]:

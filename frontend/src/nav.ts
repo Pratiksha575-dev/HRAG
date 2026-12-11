@@ -12,6 +12,7 @@ export interface Intent {
   project?: string;          // documents: unfold this project's files
   find?: string;             // administration: search for this person or place
   section?: string;          // administration, requests and grants: open this tab
+  analyse?: { id: string; filename: string };   // analyse: a stored CSV or Excel file
   viewDoc?: { id: string; filename: string };
 }
 export type Go = (tab: Tab, intent?: Omit<Intent, "n">) => void;

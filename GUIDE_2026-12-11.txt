@@ -1,0 +1,26 @@
+HRAG - UPDATE THE OFFICE PC (11 December 2026)
+==============================================
+
+NEW: the Analyse screen. A CSV or Excel file from your own PC (it is not stored), or one stored in HRAG
+that you may download (open the document and press Analyse): insights and charts,
+check and clean, compare two files, search, and a report you can save as PDF.
+
+WHAT TO COPY
+------------
+  HRAG_update_v4.bat        every change so far; it builds the new app (.exe). Replaces v3.
+  HRAG_build_kit.zip        tools to build the .exe without internet (used only if needed)
+  GUIDE_2026-12-11.txt      this file
+
+STEPS ON THE OFFICE PC
+----------------------
+1. Close the backend window and every open HRAG app.
+2. Back up first, in PowerShell from the HRAG folder:
+
+     powershell -ExecutionPolicy Bypass -File scripts\backup_database.ps1
+
+3. Double-click HRAG_update_v4.bat (or drag the HRAG folder onto it).
+4. Start start_backend.bat again.
+5. Install the new app on every PC: frontend\release\HRAG Client Setup 0.3.0.exe
+
+If HRAG_update_v3.bat was never run there, also do STEP 1, 2, 4 and 5 of GUIDE_2026-12-10.txt (AI models,
+DRDO descriptions, choosing a model, demo), using HRAG_update_v4.bat wherever it says v3.

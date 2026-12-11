@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as api from "../../api";
 import { Button, Card, ErrorBox, Field, Select, errMsg } from "../../components/ui";
 import type { Analysis } from "../Analyse";
-import { cell, show } from "./shared";
+import { addSource, type Source, cell, show } from "./shared";
 
 /* The chosen file against a second one: rows added, deleted and changed, matched by key columns or by position. */
 
@@ -13,7 +13,7 @@ interface Compared {
 }
 const TINT = { added: "bg-emerald-50", deleted: "bg-rose-50", changed: "" };
 
-export default function ComparePanel({ file, data }: { file: File; data: Analysis }) {
+export default function ComparePanel({ file, data }: { file: Source; data: Analysis }) {
   const [other, setOther] = useState<File | null>(null);
   const [sheet, setSheet] = useState("");
   const [keys, setKeys] = useState<string[]>([]);
@@ -24,7 +24,7 @@ export default function ComparePanel({ file, data }: { file: File; data: Analysi
 
   const form = () => {
     const f = new FormData();
-    f.append("file", file); f.append("other", other!);
+    addSource(f, file); f.append("other", other!);
     if (data.sheet) f.append("sheet", data.sheet);
     if (sheet) f.append("other_sheet", sheet);
     f.append("keys", JSON.stringify(keys));

@@ -119,6 +119,13 @@ export default function App() {
     main.current?.scrollTo({ top: 0 });
   };
 
+  // the viewer of a stored file (opened from several screens) asks for it to be analysed
+  useEffect(() => {
+    const open = (e: Event) => { setDoc(null); go("analyse", { analyse: (e as CustomEvent<{ id: string; filename: string }>).detail }); };
+    window.addEventListener("hrag:analyse", open);
+    return () => window.removeEventListener("hrag:analyse", open);
+  }, []);
+
   if (cfg === null) return null;
   if (!server || changing) {
     return <Setup initial={cfg} onDone={u => { api.setBase(u); setServer(u); setCfg({ ...cfg, serverUrl: u }); setChanging(false); logout(); }} />;
@@ -215,7 +222,7 @@ export default function App() {
           {cur.id === "chat" && <Chat me={me} intent={intent} consumed={() => setIntent(null)} go={go} />}
           {cur.id === "explore" && <Explorer me={me} go={go} intent={intent} />}
           {cur.id === "upload" && <Upload me={me} intent={intent} go={go} />}
-          {cur.id === "analyse" && <Analyse />}
+          {cur.id === "analyse" && <Analyse intent={intent} />}
           {cur.id === "access" && <Access me={me} news={news} refresh={refreshNews} intent={intent} />}
           {cur.id === "admin" && <Admin me={me} intent={intent} refreshNews={refreshNews} />}
           {cur.id === "audit" && <Audit me={me} />}

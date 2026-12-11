@@ -85,6 +85,25 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(self.get("dl_out", self.poster).status_code, 403)
         self.assertEqual(self.get("dl_hod", self.poster).status_code, 200)
 
+    def test_analyse_a_stored_file_only_with_the_download_rule(self):
+        sheet = self.upload("kiln.csv", b"Kiln,Hours\nA,4\nB,6\n")
+        secret = self.upload("price.csv", b"Item,Price\nFrit,5150\n", default_level="confidential")
+        ask = lambda who, doc, path="/analytics/analyse": self.c.post(path, data={"document_id": doc}, headers=self.h(who))
+        r = ask("dl_emp", sheet)
+        self.assertEqual((r.status_code, r.json()["filename"], r.json()["rows"]), (200, "kiln.csv", 2), r.text)
+        self.assertEqual(ask("dl_emp", sheet, "/analytics/search/download").status_code, 200)
+        for path in ("/analytics/analyse", "/analytics/clean/download", "/analytics/search"):
+            r = ask("dl_emp", secret, path)
+            self.assertEqual(r.status_code, 404, path)          # nothing of it is readable: it does not exist
+            self.assertNotIn(b"5150", r.content)
+            self.assertEqual(ask("dl_emp", self.mixed, path).status_code, 403, path)   # partly readable
+        self.assertEqual(ask("dl_out", sheet).status_code, 404)
+        self.assertEqual(ask("dl_hod", secret).status_code, 200)
+        r = self.c.post("/analytics/compare", data={"document_id": sheet}, headers=self.h("dl_emp"),
+                        files={"other": ("new.csv", b"Kiln,Hours\nA,5\nB,6\n")})
+        self.assertEqual(r.json()["counts"]["changed"], 1, r.text)
+        self.assertEqual(self.c.post("/analytics/analyse", headers=self.h("dl_emp")).status_code, 422)
+
     def test_outsiders_get_not_found(self):
         for doc in (self.plain, self.mixed):
             self.assertEqual(self.get("dl_out", doc).status_code, 404)

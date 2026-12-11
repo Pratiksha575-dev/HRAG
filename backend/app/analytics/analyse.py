@@ -7,7 +7,7 @@ from statistics import mean, median, pstdev
 from typing import List, Optional
 
 from .. import datasets, tables
-from .table import Table, missing, number, when
+from .table import Table, bad, missing, number, when
 
 TOP = 12                    # bars on a category chart
 SHOWN = 4                   # measures and categories described
@@ -34,13 +34,23 @@ def column_summary(table: Table, i: int) -> dict:
     filled = [v.strip() for v in table.values(i) if not missing(v)]
     out = {"name": column.name, "type": column.type, "role": column.role, "missing": len(table.rows) - len(filled),
            "distinct": len(set(filled)), "example": filled[0][:40] if filled else "", "stats": None}
+    values = table.values(i)
+    rows = len(values) or 1
+    out["placeholders"] = sum(1 for v in values if v.strip() and missing(v))       # "NA", "?", "-" and the like
+    out["untidy"] = sum(1 for v in values if not missing(v) and v != " ".join(v.split())) if column.type == "Text" else 0
+    common = Counter(filled).most_common(1)
+    out["common"], out["common_share"] = (common[0][0][:40], common[0][1] / len(filled)) if common else ("", 0)
+    wrong = sum(1 for v in filled if bad(v, column.type, table.day_first))
+    out["errors"] = wrong
+    # as the workbook scores a column: completeness, validity and tidiness
+    out["quality"] = max(0.0, 1 - out["missing"] / rows - wrong / rows - 0.5 * out["untidy"] / (len(filled) or 1))
     if column.type in ("Integer", "Decimal"):
         values = sorted(x for x in (number(v) for v in filled) if x is not None)
         if values:
             q1, q3 = _quartiles(values)
             reach = 1.5 * (q3 - q1)
             out["stats"] = {"sum": sum(values), "mean": mean(values), "median": median(values), "min": values[0],
-                            "max": values[-1], "std": pstdev(values),
+                            "max": values[-1], "std": pstdev(values), "q1": q1, "q3": q3,
                             "outliers": sum(1 for x in values if x < q1 - reach or x > q3 + reach) if reach else 0}
     return out
 

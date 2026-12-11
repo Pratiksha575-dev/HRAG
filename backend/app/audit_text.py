@@ -145,6 +145,10 @@ class Describer:
             text = f"Downloaded {self.document(d)}"
         elif action == "document_download_refused":
             text, tone = f"Was refused a download of {self.document(d)}", "warn"
+        elif action == "document_analyse":
+            text = f"Analysed {self.document(d)}"
+        elif action == "document_analyse_refused":
+            text, tone = f"Was refused an analysis of {self.document(d)}", "warn"
         elif action == "document_view_only":
             text = f"{'Made' if d.get('view_only') else 'Allowed downloads of'} {self.document(d)}" + \
                    (" view only" if d.get("view_only") else "")

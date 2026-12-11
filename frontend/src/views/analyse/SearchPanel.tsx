@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as api from "../../api";
 import { Button, Card, ErrorBox, Input, Select, errMsg } from "../../components/ui";
 import type { Analysis } from "../Analyse";
-import { cell, show } from "./shared";
+import { addSource, type Source, cell, show } from "./shared";
 
 /* Up to three conditions (all or any) and a word to look for anywhere; the matching rows can be downloaded. */
 
@@ -10,7 +10,7 @@ const OPERATORS = ["contains", "equals", "not equals", "starts with", "ends with
 interface Condition { column: string; op: string; value: string; value2: string }
 interface Found { columns: string[]; total: number; of: number; rows: string[][]; truncated: boolean }
 
-export default function SearchPanel({ file, data, columns }: { file: File; data: Analysis; columns: object }) {
+export default function SearchPanel({ file, data, columns }: { file: Source; data: Analysis; columns: object }) {
   const blank = (): Condition => ({ column: data.columns[0].name, op: "contains", value: "", value2: "" });
   const [conditions, setConditions] = useState<Condition[]>([blank()]);
   const [match, setMatch] = useState("all");
@@ -21,7 +21,7 @@ export default function SearchPanel({ file, data, columns }: { file: File; data:
 
   const form = () => {
     const f = new FormData();
-    f.append("file", file);
+    addSource(f, file);
     if (data.sheet) f.append("sheet", data.sheet);
     f.append("columns", JSON.stringify(columns));
     // a condition left empty is not a condition

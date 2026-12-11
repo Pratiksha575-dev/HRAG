@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
+import type { Intent } from "../nav";
+import { addSource, keyOf, type Source } from "./analyse/shared";
 import ResultChart from "../components/ResultChart";
 import { Button, Card, ErrorBox, Field, Select, Tabs, errMsg } from "../components/ui";
 import CleanPanel from "./analyse/CleanPanel";
@@ -15,7 +17,8 @@ const ROLES = ["Measure", "Category", "Date", "ID", "Text", "Ignore"];
 
 export interface Column {
   name: string; type: string; role: string; missing: number; distinct: number; example: string;
-  stats: { sum: number; mean: number; median: number; min: number; max: number; std: number; outliers: number } | null;
+  placeholders: number; untidy: number; errors: number; common: string; common_share: number; quality: number;
+  stats: { sum: number; mean: number; median: number; min: number; max: number; std: number; q1: number; q3: number; outliers: number } | null;
 }
 export interface Analysis {
   filename: string; sheets: string[]; sheet: string; rows: number; truncated: boolean; columns: Column[]; preview: string[][];
@@ -29,8 +32,8 @@ const NONE: Choices = { sheet: "", columns: {}, measure: "", group: "" };
 const show = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const cell = "border-b border-slate-200 px-2 py-1 text-left";
 
-export default function Analyse() {
-  const [file, setFile] = useState<File | null>(null);
+export default function Analyse({ intent }: { intent?: Intent | null }) {
+  const [file, setFile] = useState<Source | null>(null);
   const [choices, setChoices] = useState<Choices>(NONE);
   const [data, setData] = useState<Analysis | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -39,11 +42,11 @@ export default function Analyse() {
   const [report, setReport] = useState(false);
   const latest = useRef(0);
 
-  const run = async (f: File, next: Choices) => {
+  const run = async (f: Source, next: Choices) => {
     const mine = ++latest.current;
     setChoices(next); setBusy(true); setErr(null);
     const form = new FormData();
-    form.append("file", f);
+    addSource(form, f);
     if (next.sheet) form.append("sheet", next.sheet);
     if (next.measure) form.append("measure", next.measure);
     if (next.group) form.append("group", next.group);
@@ -57,7 +60,9 @@ export default function Analyse() {
       if (mine === latest.current) setBusy(false);
     }
   };
-  const pick = (f: File | undefined) => { if (f) { setFile(f); setData(null); run(f, NONE); } };
+  const pick = (f: Source | undefined) => { if (f) { setFile(f); setData(null); run(f, NONE); } };
+  // arrived from a stored file's "Analyse" button
+  useEffect(() => { if (intent?.analyse) pick({ id: intent.analyse.id, name: intent.analyse.filename }); }, [intent?.n]);
   const change = (patch: Partial<Choices>) => file && run(file, { ...choices, ...patch });
   const setColumn = (name: string, key: "type" | "role", value: string) =>
     change({ columns: { ...choices.columns, [name]: { ...choices.columns[name], [key]: value } } });
@@ -66,7 +71,7 @@ export default function Analyse() {
     <div className="space-y-4">
       <Card>
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="CSV or Excel file from this PC (not stored)">
+          <Field label="CSV or Excel file from this PC (not stored). For a file in HRAG, open it and press Analyse.">
             <input type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm" className="text-sm" onChange={e => { pick(e.target.files?.[0]); e.target.value = ""; }} />
           </Field>
           {data && data.sheets.length > 1 && <Field label="Sheet">
@@ -80,9 +85,9 @@ export default function Analyse() {
         { id: "overview", label: "Overview", icon: "chart" }, { id: "clean", label: "Check and clean", icon: "check" }, { id: "compare", label: "Compare", icon: "doc" }, { id: "search", label: "Search", icon: "search" }]} />}
       {data && tab === "overview" && <div className="flex justify-end"><Button variant="ghost" onClick={() => setReport(true)}>Printable report</Button></div>}
       {data && report && <Report data={data} onClose={() => setReport(false)} />}
-      {data && file && tab === "search" && <SearchPanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
-      {data && file && tab === "clean" && <CleanPanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
-      {data && file && tab === "compare" && <ComparePanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} />}
+      {data && file && tab === "search" && <SearchPanel key={`${keyOf(file)} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
+      {data && file && tab === "clean" && <CleanPanel key={`${keyOf(file)} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
+      {data && file && tab === "compare" && <ComparePanel key={`${keyOf(file)} ${data.sheet}`} file={file} data={data} />}
       {data && tab === "overview" && (<>
         {data.truncated && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Only the first {show(data.rows)} rows were read.</p>}
         <Card title="Insights">
@@ -112,13 +117,16 @@ export default function Analyse() {
 
         <Card title="Columns">
           <div className="overflow-auto"><table className="doc-table w-full border-collapse text-xs">
-            <thead><tr>{["Column", "Type", "Role", "Empty", "Different", "Example", "Total", "Average", "Median", "Lowest", "Highest", "Unusual"].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
+            <thead><tr>{["Column", "Type", "Role", "Empty", "Different", "Example", "Total", "Average", "Median", "Lowest", "Q1", "Q3", "Highest", "Std dev", "Unusual", "Type errors", "NA, ?, -", "Untidy text", "Most common", "Quality"].map(h => <th key={h} className={cell}>{h}</th>)}</tr></thead>
             <tbody>{data.columns.map(c => <tr key={c.name}>
               <td className={`${cell} font-medium text-slate-900`}>{c.name}</td>
               <td className={cell}><Select aria-label={`Type of ${c.name}`} className="!px-1 !py-0.5 !text-xs" value={c.type} onChange={e => setColumn(c.name, "type", e.target.value)}>{TYPES.map(t => <option key={t}>{t}</option>)}</Select></td>
               <td className={cell}><Select aria-label={`Role of ${c.name}`} className="!px-1 !py-0.5 !text-xs" value={c.role} onChange={e => setColumn(c.name, "role", e.target.value)}>{ROLES.map(t => <option key={t}>{t}</option>)}</Select></td>
               <td className={cell}>{show(c.missing)}</td><td className={cell}>{show(c.distinct)}</td><td className={cell}>{c.example}</td>
-              {(["sum", "mean", "median", "min", "max", "outliers"] as const).map(k => <td key={k} className={`${cell} text-right tabular-nums`}>{c.stats && c.role !== "ID" ? show(c.stats[k]) : ""}</td>)}
+              {(["sum", "mean", "median", "min", "q1", "q3", "max", "std", "outliers"] as const).map(k => <td key={k} className={`${cell} text-right tabular-nums`}>{c.stats && c.role !== "ID" ? show(c.stats[k]) : ""}</td>)}
+            
+              <td className={cell}>{show(c.errors)}</td><td className={cell}>{show(c.placeholders)}</td><td className={cell}>{show(c.untidy)}</td>
+              <td className={cell}>{c.common && `${c.common} (${Math.round(c.common_share * 100)}%)`}</td><td className={`${cell} text-right`}>{Math.round(c.quality * 100)}%</td>
             </tr>)}</tbody>
           </table></div>
         </Card>

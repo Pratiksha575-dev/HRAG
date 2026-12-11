@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../api";
 import { Button, Card, ErrorBox, Input, Select, errMsg } from "../../components/ui";
 import type { Analysis } from "../Analyse";
-import { cell, show, small } from "./shared";
+import { addSource, type Source, cell, show, small } from "./shared";
 
 /* Quality score, cleaning rules per column, before and after, the change log, and the cleaned copy as a download.
  * The file on the PC is never changed. */
@@ -18,11 +18,11 @@ const CHOICES: Record<"case" | "missing" | "errors" | "range" | "outliers", [str
   range: [["keep", "Keep"], ["blank", "Make empty"], ["cap", "Set to limit"], ["remove", "Remove row"]],
   outliers: [["keep", "Keep"], ["cap", "Set to limit"], ["remove", "Remove row"]],
 };
-const OPTIONS = [["duplicates", "Remove repeated rows"], ["empty_rows", "Remove empty rows"], ["placeholders", "Make NA, null, ? empty"]] as const;
+const OPTIONS = [["duplicates", "Remove repeated rows"], ["empty_rows", "Remove empty rows"], ["placeholders", "Make NA, null, ? empty"], ["standardise", "Write numbers and dates one way"]] as const;
 
-export default function CleanPanel({ file, data, columns }: { file: File; data: Analysis; columns: object }) {
+export default function CleanPanel({ file, data, columns }: { file: Source; data: Analysis; columns: object }) {
   const [rules, setRules] = useState<Record<string, Partial<Rule>>>({});
-  const [options, setOptions] = useState<Record<string, boolean>>({ duplicates: true, empty_rows: true, placeholders: true });
+  const [options, setOptions] = useState<Record<string, boolean>>({ duplicates: true, empty_rows: true, placeholders: true, standardise: true });
   const [out, setOut] = useState<Cleaned | null>(null);
   const [pending, setPending] = useState(false);       // rules edited since the last run
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export default function CleanPanel({ file, data, columns }: { file: File; data: 
 
   const form = () => {
     const f = new FormData();
-    f.append("file", file);
+    addSource(f, file);
     if (data.sheet) f.append("sheet", data.sheet);
     f.append("columns", JSON.stringify(columns));
     f.append("rules", JSON.stringify(rules));
