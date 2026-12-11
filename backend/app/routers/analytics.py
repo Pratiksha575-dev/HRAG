@@ -3,14 +3,25 @@ from __future__ import annotations
 
 import json
 from typing import Optional
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
-from ..analytics import analyse, table
+from ..analytics import analyse, clean, compare, export, table
 from ..config import get_settings
 from ..deps import CurrentUser, get_current_user
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
+
+
+def _json(text: Optional[str], name: str, kind: type = dict):
+    try:
+        value = json.loads(text) if text else kind()
+        if not isinstance(value, kind):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(422, f"{name} is not valid")
+    return value
 
 
 def _read(file: UploadFile, sheet: Optional[str], columns: Optional[str]) -> table.Table:
@@ -18,12 +29,7 @@ def _read(file: UploadFile, sheet: Optional[str], columns: Optional[str]) -> tab
     data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(413, f"File exceeds the {get_settings().max_upload_mb} MB limit")
-    try:
-        changes = json.loads(columns) if columns else {}
-        if not isinstance(changes, dict):
-            raise ValueError
-    except ValueError:
-        raise HTTPException(422, "columns must be a JSON object")
+    changes = _json(columns, "columns")
     try:
         found = table.read(file.filename or "file", data, sheet)
     except table.Unreadable as e:
@@ -32,9 +38,78 @@ def _read(file: UploadFile, sheet: Optional[str], columns: Optional[str]) -> tab
     return found
 
 
+_TYPES = {"csv": "text/csv; charset=utf-8",
+          "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
+
+def _attachment(source: str, what: str, form: str, data: bytes) -> Response:
+    name = f"{source.rsplit('.', 1)[0]} - {what}.{form}"
+    return Response(data, media_type=_TYPES[form],
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
 # plain functions: the work is arithmetic, so FastAPI runs it off the event loop
 @router.post("/analyse")
 def analyse_file(file: UploadFile = File(...), sheet: Optional[str] = Form(None), columns: Optional[str] = Form(None),
                  measure: Optional[str] = Form(None), group: Optional[str] = Form(None),
                  user: CurrentUser = Depends(get_current_user)):
     return analyse.analyse(_read(file, sheet, columns), measure, group)
+
+
+SHOWN = 500                 # differences and log lines sent to the screen; a download holds them all
+
+
+def _cleaned(file, sheet, columns, rules, options):
+    found = _read(file, sheet, columns)
+    return found, clean.clean(found, _json(rules, "rules"), _json(options, "options"))
+
+
+@router.post("/clean")
+def clean_file(file: UploadFile = File(...), sheet: Optional[str] = Form(None), columns: Optional[str] = Form(None),
+               rules: Optional[str] = Form(None), options: Optional[str] = Form(None),
+               user: CurrentUser = Depends(get_current_user)):
+    found, result = _cleaned(file, sheet, columns, rules, options)
+    rows = result.pop("rows")
+    return {**result, "columns": [{"name": c.name, "type": c.type, "role": c.role} for c in found.columns],
+            "log": result["log"][:SHOWN], "preview": [[c[:80] for c in r] for r in rows[:50]],
+            "truncated": found.truncated}
+
+
+@router.post("/clean/download")
+def clean_download(file: UploadFile = File(...), sheet: Optional[str] = Form(None), columns: Optional[str] = Form(None),
+                   rules: Optional[str] = Form(None), options: Optional[str] = Form(None),
+                   form: str = Form("xlsx", pattern="^(csv|xlsx)$"), user: CurrentUser = Depends(get_current_user)):
+    found, result = _cleaned(file, sheet, columns, rules, options)
+    header = [c.name for c in found.columns]
+    data = export.to_csv(header, result["rows"]) if form == "csv" else export.to_xlsx([
+        ("Cleaned", header, result["rows"]), ("Changes", ["Row", "Column", "Was", "Now", "Action"], result["log"])])
+    return _attachment(found.filename, "cleaned", form, data)
+
+
+def _compared(file, other, sheet, other_sheet, keys, ignore_case):
+    first, second = _read(file, sheet, None), _read(other, other_sheet, None)
+    try:
+        return first, second, compare.compare(first, second, [str(k) for k in _json(keys, "keys", list)], ignore_case)
+    except table.Unreadable as e:
+        raise HTTPException(422, str(e))
+
+
+@router.post("/compare")
+def compare_files(file: UploadFile = File(...), other: UploadFile = File(...), sheet: Optional[str] = Form(None),
+                  other_sheet: Optional[str] = Form(None), keys: Optional[str] = Form(None),
+                  ignore_case: bool = Form(False), user: CurrentUser = Depends(get_current_user)):
+    first, second, result = _compared(file, other, sheet, other_sheet, keys, ignore_case)
+    return {**result, "total": len(result["differences"]), "differences": result["differences"][:SHOWN],
+            "other_sheets": second.sheets, "other_sheet": second.sheet,
+            "truncated": first.truncated or second.truncated}
+
+
+@router.post("/compare/download")
+def compare_download(file: UploadFile = File(...), other: UploadFile = File(...), sheet: Optional[str] = Form(None),
+                     other_sheet: Optional[str] = Form(None), keys: Optional[str] = Form(None),
+                     ignore_case: bool = Form(False), form: str = Form("xlsx", pattern="^(csv|xlsx)$"),
+                     user: CurrentUser = Depends(get_current_user)):
+    first, _, result = _compared(file, other, sheet, other_sheet, keys, ignore_case)
+    header, rows = compare.as_rows(result)
+    data = export.to_csv(header, rows) if form == "csv" else export.to_xlsx([("Differences", header, rows)])
+    return _attachment(first.filename, "differences", form, data)

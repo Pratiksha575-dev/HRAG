@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import * as api from "../api";
 import ResultChart from "../components/ResultChart";
-import { Card, ErrorBox, Field, Select, errMsg } from "../components/ui";
+import { Card, ErrorBox, Field, Select, Tabs, errMsg } from "../components/ui";
+import CleanPanel from "./analyse/CleanPanel";
+import ComparePanel from "./analyse/ComparePanel";
 
 /* A file from this PC, analysed by the server and not stored. The file stays in this screen's memory and is sent again
  * when a choice changes. Every figure is computed by code on the server. */
@@ -30,6 +32,7 @@ export default function Analyse() {
   const [data, setData] = useState<Analysis | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"overview" | "clean" | "compare">("overview");
   const latest = useRef(0);
 
   const run = async (f: File, next: Choices) => {
@@ -69,7 +72,11 @@ export default function Analyse() {
         <div className="mt-3"><ErrorBox msg={err} /></div>
       </Card>
 
-      {data && (<>
+      {data && <Tabs label="What to do with the file" value={tab} onChange={setTab} tabs={[
+        { id: "overview", label: "Overview", icon: "chart" }, { id: "clean", label: "Check and clean", icon: "check" }, { id: "compare", label: "Compare", icon: "doc" }]} />}
+      {data && file && tab === "clean" && <CleanPanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} columns={choices.columns} />}
+      {data && file && tab === "compare" && <ComparePanel key={`${file.name} ${file.lastModified} ${data.sheet}`} file={file} data={data} />}
+      {data && tab === "overview" && (<>
         {data.truncated && <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Only the first {show(data.rows)} rows were read.</p>}
         <Card title="Insights">
           <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{data.insights.map(x => <li key={x}>{x}</li>)}</ul>

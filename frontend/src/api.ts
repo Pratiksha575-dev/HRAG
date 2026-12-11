@@ -46,10 +46,10 @@ export const put = <T,>(p: string, b: unknown) => call<T>("PUT", p, b);
 export const del = <T,>(p: string) => call<T>("DELETE", p);
 /** Fetches the original file with the sign-in token and hands it to the system's save dialog. */
 export const download = (id: string, filename: string) => downloadFile(`/documents/${id}/download`, filename);
-export async function downloadFile(path: string, filename: string): Promise<void> {
+export async function downloadFile(path: string, filename: string, form?: FormData): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(base + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await fetch(base + path, { method: form ? "POST" : "GET", body: form, headers: token ? { Authorization: `Bearer ${token}` } : {} });
   } catch {
     throw new ApiError(0, "Cannot reach the server. Check the address and that the server PC is on.");
   }

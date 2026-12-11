@@ -11,7 +11,7 @@ except ImportError:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import cli, db  # noqa: E402
-from app.analytics import analyse, table  # noqa: E402
+from app.analytics import analyse, clean, compare, export, table  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 SITES = ("North", "South", "East")
@@ -76,6 +76,57 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(r["correlation"]["names"], ["Units", "Amount"])
 
 
+MESSY = ("Name,City,Score\n  Asha ,pune,10\nRavi,NA,abc\nRavi,NA,abc\n,NA,\nMeena,Delhi,\n"
+         + "".join(f"P{i},Pune,{10 + i % 3}\n" for i in range(12)) + "Zed,Pune,900\n=1+1,Pune,11\n").encode()
+
+
+class CleanTests(unittest.TestCase):
+    def test_default_rules_score_and_log(self):
+        t = table.read("m.csv", MESSY)
+        t.columns[2].type, t.columns[2].role = "Integer", "Measure"
+        t.columns[1].role = "Category"
+        r = clean.clean(t)
+        self.assertLess(r["before"]["overall"], r["after"]["overall"])
+        self.assertEqual((r["after"]["duplicates"], r["after"]["type_errors"], r["after"]["missing"]), (0, 0, 0))
+        self.assertEqual(r["rows"][0], ["Asha", "pune", "10"])
+        actions = {x["action"] for x in r["summary"]}
+        self.assertTrue({"Empty row removed", "Duplicate row removed", "Type error made blank", "Spaces trimmed",
+                         "Missing filled", "Unusual value kept"} <= actions)
+        self.assertEqual(len(t.rows), len(table.read("m.csv", MESSY).rows))      # the original is untouched
+
+    def test_own_rules(self):
+        t = table.read("m.csv", MESSY)
+        t.columns[2].type, t.columns[2].role = "Integer", "Measure"
+        r = clean.clean(t, {"City": {"case": "upper"}, "Score": {"max": 100, "range": "cap", "missing": "remove",
+                                                                 "case": "nonsense"}}, {"duplicates": False})
+        self.assertIn("100", [x[2] for x in r["rows"]])
+        self.assertEqual(r["rows"][0][1], "PUNE")
+        self.assertNotIn("Meena", [x[0] for x in r["rows"]])
+
+    def test_exports_neutralise_formulas(self):
+        rows = [["=1+1", "-5", "@x", "007"]]
+        self.assertIn("'=1+1,-5,'@x,007", export.to_csv(["a", "b", "c", "d"], rows).decode("utf-8-sig"))
+        back = table.read("x.xlsx", export.to_xlsx([("S", ["a", "b", "c", "d"], rows)]))
+        self.assertEqual(back.rows, [["'=1+1", "-5", "'@x", "007"]])
+
+
+class CompareTests(unittest.TestCase):
+    OLD = b"ID,Name,Amount,Note\n1,Pen,10,a\n2,Ink,\"1,200\",b\n3,Pad,5,c\n"
+    NEW = b"id,Name,Amount,Extra\n2,Ink,1200,x\n1,Pen,12,y\n4,Clip,1,z\n"
+
+    def test_by_key(self):
+        r = compare.compare(table.read("a.csv", self.OLD), table.read("b.csv", self.NEW), ["ID"])
+        self.assertEqual(r["counts"], {"added": 1, "deleted": 1, "changed": 1, "unchanged": 1})
+        self.assertEqual((r["only_old"], r["only_new"], r["by_column"]), (["Note"], ["Extra"], {"Amount": 1}))
+        self.assertIn(["changed", "2", "3", "1", "Pen", "10 -> 12"], compare.as_rows(r)[1])
+
+    def test_row_by_row_and_bad_key(self):
+        a, b = table.read("a.csv", self.OLD), table.read("b.csv", self.NEW)
+        self.assertEqual(compare.compare(a, b)["counts"]["changed"], 3)
+        with self.assertRaises(table.Unreadable):
+            compare.compare(a, b, ["Note"])
+
+
 class EndpointTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -103,3 +154,18 @@ class EndpointTests(unittest.TestCase):
     def test_bad_input(self):
         self.assertEqual(self.post(self.h, name="a.xls").status_code, 422)
         self.assertEqual(self.post(self.h, columns="[1]").status_code, 422)
+
+    def test_clean_and_compare(self):
+        files = {"file": ("m.csv", MESSY)}
+        r = self.c.post("/analytics/clean", headers=self.h, files=files)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIn("after", r.json())
+        r = self.c.post("/analytics/clean/download", headers=self.h, files=files, data={"form": "csv"})
+        self.assertIn("m%20-%20cleaned.csv", r.headers["content-disposition"])
+        two = {"file": ("a.csv", CompareTests.OLD), "other": ("b.csv", CompareTests.NEW)}
+        r = self.c.post("/analytics/compare", headers=self.h, files=two, data={"keys": '["ID"]'})
+        self.assertEqual(r.json()["total"], 3, r.text)
+        r = self.c.post("/analytics/compare/download", headers=self.h, files=two)
+        self.assertEqual(r.content[:2], b"PK")
+        for path in ("/analytics/clean", "/analytics/compare/download"):
+            self.assertEqual(self.c.post(path, files=two).status_code, 401)
