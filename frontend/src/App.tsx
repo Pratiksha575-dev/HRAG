@@ -10,6 +10,7 @@ import { APP_NAME, PLACEHOLDER, ProfileProvider, type Profile } from "./profile"
 import { toggleTheme, useDark } from "./theme";
 import Access from "./views/Access";
 import Admin from "./views/Admin";
+import Analyse from "./views/Analyse";
 import Audit from "./views/Audit";
 import AuthShell from "./views/AuthShell";
 import Chat from "./views/Chat";
@@ -30,6 +31,7 @@ const TABS: TabDef[] = [
   { id: "chat", label: "Chat", icon: "chat", title: "Chat", subtitle: "Ask questions. Answers come only from content you may see.", group: "Workspace" },
   { id: "explore", label: "Explorer", icon: "target", title: "Organisation explorer", subtitle: "Browse your part of the organisation, its people and projects.", group: "Workspace" },
   { id: "upload", label: "Documents", icon: "doc", title: "Documents", subtitle: "Upload files and choose who can read each part.", group: "Workspace" },
+  { id: "analyse", label: "Analyse", icon: "chart", title: "Analyse", subtitle: "Figures and charts from a CSV or Excel file on this PC. The file is not stored.", group: "Workspace" },
   { id: "access", label: "Requests & grants", icon: "share", title: "Requests and grants", subtitle: "Ask for access, decide requests, co-work on projects and see what is shared.", group: "Workspace" },
   { id: "admin", label: "Administration", icon: "org", title: "Administration", subtitle: "Structure, people, accounts, clearance and projects.", roles: MGR, group: "Manage" },
   { id: "audit", label: "Audit log", icon: "shield", title: "Audit log", subtitle: "Who did what, and when.", roles: MGR, group: "Manage" },
@@ -213,6 +215,7 @@ export default function App() {
           {cur.id === "chat" && <Chat me={me} intent={intent} consumed={() => setIntent(null)} go={go} />}
           {cur.id === "explore" && <Explorer me={me} go={go} intent={intent} />}
           {cur.id === "upload" && <Upload me={me} intent={intent} go={go} />}
+          {cur.id === "analyse" && <Analyse />}
           {cur.id === "access" && <Access me={me} news={news} refresh={refreshNews} intent={intent} />}
           {cur.id === "admin" && <Admin me={me} intent={intent} refreshNews={refreshNews} />}
           {cur.id === "audit" && <Audit me={me} />}

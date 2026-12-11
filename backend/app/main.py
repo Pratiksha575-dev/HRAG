@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import chat_service, db
 from .config import get_settings
-from .routers import (access_requests, account_requests, admin, audit_view, auth, chat, coprojects, cowork, documents,
+from .routers import (access_requests, account_requests, admin, analytics, audit_view, auth, chat, coprojects, cowork, documents,
                       grants, notifications, org, overview, projects)
 
 
@@ -44,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(coprojects.router)
     app.include_router(cowork.router)
     app.include_router(notifications.router)
+    app.include_router(analytics.router)
 
     @app.get("/health")
     def health():

@@ -199,7 +199,7 @@ export default function ResultChart({ chart }: { chart: ChartSpec }) {
           {tip && <div role="tooltip" className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded border border-slate-200 bg-surface px-2 py-1 text-xs text-slate-800 shadow"
             style={{ left: `${Math.min(85, Math.max(15, (tip.x / W) * 100))}%`, top: `${(tip.y / height) * 100}%` }}>{tip.text}</div>}
         </div>)}
-      <figcaption className="mt-1 text-[11px] text-slate-500">From {chart.filename} [{chart.source}]</figcaption>
+      <figcaption className="mt-1 text-[11px] text-slate-500">From {chart.filename}{chart.source > 0 ? ` [${chart.source}]` : ""}</figcaption>
     </figure>
   );
 }

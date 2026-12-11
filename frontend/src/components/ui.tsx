@@ -4,6 +4,7 @@ import { useProfile, type Profile } from "../profile";
 
 /* ------------------------------------------------------------------ icons (inline, offline) */
 const PATHS: Record<string, string> = {
+  chart: "M4 20h16M7 16v-5M12 16V5M17 16V9",
   home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M10 21v-6h4v6",
   chat: "M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12Z",
   doc: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",

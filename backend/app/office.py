@@ -413,8 +413,10 @@ def _when(serial: float, epoch: datetime) -> str:
     return moment.strftime("%Y-%m-%d") if serial == int(serial) else moment.strftime("%Y-%m-%d %H:%M")
 
 
-def _sheet_table(pkg: Package, path: str, strings: List[str], styles: List[str], epoch: datetime):
-    """(rows, cut, grid): the visible rows as lists, whether the sheet was cut short, and every cell by (row, column)."""
+def _sheet_table(pkg: Package, path: str, strings: List[str], styles: List[str], epoch: datetime,
+                 limit: int = ROWS_PER_SHEET, raw: bool = False):
+    """(rows, cut, grid): the visible rows as lists, whether the sheet was cut short, and every cell by (row, column).
+    raw: cells keep their spacing and characters, and no grid is built (the Analyse screen)."""
     rows: List[List[str]] = []
     grid: Dict[Tuple[int, int], str] = {}
     rownum = 0
@@ -457,14 +459,16 @@ def _sheet_table(pkg: Package, path: str, strings: List[str], styles: List[str],
                                 text = value.text
                             else:
                                 text = _when(number, epoch) if style == "date" else _number(number, style == "percent")
-                        text = _flat(text).replace("|", "/")
+                        if not raw:
+                            text = _flat(text).replace("|", "/")
                         if text and col not in hidden_cols:
                             cells[col] = text
-                            grid[(rownum, col)] = text
+                            if not raw:
+                                grid[(rownum, col)] = text
                     if cells:
                         row = [cells.get(i, "") for i in range(max(cells) + 1)]
-                        rows.append(row if row[0] else ["-"] + row[1:])
-                        cut = len(rows) >= ROWS_PER_SHEET
+                        rows.append(row if raw or row[0] else ["-"] + row[1:])
+                        cut = len(rows) >= limit
                 el.clear()
     return rows, cut, grid
 
@@ -491,6 +495,29 @@ def _resolver(grids: Dict[str, Dict[Tuple[int, int], str]]):
                     out.append(grid.get((r, c), ""))
         return out
     return resolve
+
+
+def sheet_rows(data: bytes, sheet: Optional[str], limit: int) -> Tuple[List[str], str, List[List[str]], bool]:
+    """(visible sheet names, the one read, its rows as they are, whether it was cut short)."""
+    pkg = Package(data)
+    book = pkg.xml("xl/workbook.xml")
+    if book is None:
+        raise ValueError("not a workbook")
+    rels = pkg.rels("xl/workbook.xml")
+    sheets = {}
+    for x in (x for x in book.iter() if _tag(x) == "sheet"):
+        target = rels.get(_rid(x) or "")
+        if x.get("state", "visible") == "visible" and target and target[1] in pkg.names:
+            sheets[x.get("name", "Sheet")] = target[1]
+    if not sheets:
+        raise ValueError("no visible sheet")
+    name = sheet if sheet in sheets else next(iter(sheets))
+    pr = next((x for x in book.iter() if _tag(x) == "workbookPr"), None)
+    epoch = datetime(1904, 1, 1) if pr is not None and pr.get("date1904") in ("1", "true") else datetime(1899, 12, 30)
+    shared = pkg.xml("xl/sharedStrings.xml")
+    strings = [_runs_text(si) for si in _kids(shared, "si")] if shared is not None else []
+    rows, cut, _ = _sheet_table(pkg, sheets[name], strings, _formats(pkg), epoch, limit=limit, raw=True)
+    return list(sheets), name, rows, cut
 
 
 def read_xlsx(data: bytes, pictures: bool = False) -> Tuple[str, int]:

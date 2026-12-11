@@ -1,5 +1,5 @@
 /** Moving between screens, optionally carrying something to do on arrival. */
-export type Tab = "home" | "chat" | "explore" | "upload" | "access" | "admin" | "audit";
+export type Tab = "home" | "chat" | "explore" | "upload" | "analyse" | "access" | "admin" | "audit";
 /** A project or a file chosen to ask about: the chat then answers from that alone. */
 export interface ChatFocus { kind: "document" | "project"; id: string; name: string }
 export interface Intent {
